@@ -6,9 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Search, MapPin, Star, Clock, Phone, Globe } from 'lucide-react';
+import { Search, MapPin, Star, Phone, Globe } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Header from '@/components/Header';
+
+type RestaurantType = 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck';
 
 interface Restaurant {
   id: string;
@@ -17,7 +19,7 @@ interface Restaurant {
   address: string;
   city: string;
   province: string;
-  restaurant_type: string;
+  restaurant_type: RestaurantType;
   cuisine_type: string;
   price_range: string;
   is_verified: boolean;
@@ -34,7 +36,7 @@ const Restaurants = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
   const [selectedCuisine, setSelectedCuisine] = useState('');
-  const [selectedType, setSelectedType] = useState('');
+  const [selectedType, setSelectedType] = useState<RestaurantType | ''>('');
 
   useEffect(() => {
     fetchRestaurants();
@@ -79,17 +81,17 @@ const Restaurants = () => {
   
   // Define restaurant types that match our enum
   const restaurantTypes = [
-    { value: 'casual_dining', label: 'Casual Dining' },
-    { value: 'fast_food', label: 'Fast Food' },
-    { value: 'fine_dining', label: 'Fine Dining' },
-    { value: 'takeaway', label: 'Takeaway' },
-    { value: 'cafe', label: 'Cafe' },
-    { value: 'bakery', label: 'Bakery' },
-    { value: 'food_truck', label: 'Food Truck' }
+    { value: 'casual_dining' as const, label: 'Casual Dining' },
+    { value: 'fast_food' as const, label: 'Fast Food' },
+    { value: 'fine_dining' as const, label: 'Fine Dining' },
+    { value: 'takeaway' as const, label: 'Takeaway' },
+    { value: 'cafe' as const, label: 'Cafe' },
+    { value: 'bakery' as const, label: 'Bakery' },
+    { value: 'food_truck' as const, label: 'Food Truck' }
   ];
 
-  const formatRestaurantType = (type: string) => {
-    const typeMap: Record<string, string> = {
+  const formatRestaurantType = (type: RestaurantType) => {
+    const typeMap: Record<RestaurantType, string> = {
       'casual_dining': 'Casual Dining',
       'fast_food': 'Fast Food',
       'fine_dining': 'Fine Dining',
@@ -146,7 +148,7 @@ const Restaurants = () => {
               </SelectContent>
             </Select>
 
-            <Select value={selectedType} onValueChange={setSelectedType}>
+            <Select value={selectedType} onValueChange={(value: RestaurantType | '') => setSelectedType(value)}>
               <SelectTrigger className="w-full lg:w-48">
                 <SelectValue placeholder="Type" />
               </SelectTrigger>

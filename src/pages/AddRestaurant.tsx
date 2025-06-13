@@ -13,6 +13,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
 
+type RestaurantType = 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck';
+
 const AddRestaurant = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -30,7 +32,7 @@ const AddRestaurant = () => {
     instagram: '',
     facebook: '',
     tiktok: '',
-    restaurant_type: '',
+    restaurant_type: '' as RestaurantType | '',
     cuisine_type: '',
     price_range: '',
     is_halaal_certified: false,
@@ -38,13 +40,13 @@ const AddRestaurant = () => {
   });
 
   const restaurantTypes = [
-    { value: 'casual_dining', label: 'Casual Dining' },
-    { value: 'fast_food', label: 'Fast Food' },
-    { value: 'fine_dining', label: 'Fine Dining' },
-    { value: 'takeaway', label: 'Takeaway' },
-    { value: 'cafe', label: 'Cafe' },
-    { value: 'bakery', label: 'Bakery' },
-    { value: 'food_truck', label: 'Food Truck' }
+    { value: 'casual_dining' as const, label: 'Casual Dining' },
+    { value: 'fast_food' as const, label: 'Fast Food' },
+    { value: 'fine_dining' as const, label: 'Fine Dining' },
+    { value: 'takeaway' as const, label: 'Takeaway' },
+    { value: 'cafe' as const, label: 'Cafe' },
+    { value: 'bakery' as const, label: 'Bakery' },
+    { value: 'food_truck' as const, label: 'Food Truck' }
   ];
 
   const provinces = [
@@ -67,6 +69,11 @@ const AddRestaurant = () => {
       return;
     }
 
+    if (!formData.restaurant_type) {
+      toast.error('Please select a restaurant type');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -74,6 +81,7 @@ const AddRestaurant = () => {
         .from('restaurants')
         .insert({
           ...formData,
+          restaurant_type: formData.restaurant_type as RestaurantType,
           owner_id: user.id
         })
         .select()
@@ -160,7 +168,7 @@ const AddRestaurant = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="restaurant_type">Restaurant Type *</Label>
-                  <Select value={formData.restaurant_type} onValueChange={(value) => handleInputChange('restaurant_type', value)}>
+                  <Select value={formData.restaurant_type} onValueChange={(value: RestaurantType) => handleInputChange('restaurant_type', value)}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select type" />
                     </SelectTrigger>
