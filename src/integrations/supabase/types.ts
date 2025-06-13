@@ -9,7 +9,383 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      menu_items: {
+        Row: {
+          allergens: string[] | null
+          category: string | null
+          created_at: string | null
+          description: string | null
+          id: string
+          image_url: string | null
+          is_available: boolean | null
+          name: string
+          price: number | null
+          restaurant_id: string
+          spice_level: Database["public"]["Enums"]["spice_level"] | null
+          updated_at: string | null
+          view_count: number | null
+        }
+        Insert: {
+          allergens?: string[] | null
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_available?: boolean | null
+          name: string
+          price?: number | null
+          restaurant_id: string
+          spice_level?: Database["public"]["Enums"]["spice_level"] | null
+          updated_at?: string | null
+          view_count?: number | null
+        }
+        Update: {
+          allergens?: string[] | null
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_available?: boolean | null
+          name?: string
+          price?: number | null
+          restaurant_id?: string
+          spice_level?: Database["public"]["Enums"]["spice_level"] | null
+          updated_at?: string | null
+          view_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string | null
+          full_name: string | null
+          id: string
+          location: string | null
+          review_score: number | null
+          reviewer_level: Database["public"]["Enums"]["reviewer_level"] | null
+          updated_at: string | null
+          user_type: Database["public"]["Enums"]["user_type"] | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          id: string
+          location?: string | null
+          review_score?: number | null
+          reviewer_level?: Database["public"]["Enums"]["reviewer_level"] | null
+          updated_at?: string | null
+          user_type?: Database["public"]["Enums"]["user_type"] | null
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          id?: string
+          location?: string | null
+          review_score?: number | null
+          reviewer_level?: Database["public"]["Enums"]["reviewer_level"] | null
+          updated_at?: string | null
+          user_type?: Database["public"]["Enums"]["user_type"] | null
+        }
+        Relationships: []
+      }
+      restaurant_staff: {
+        Row: {
+          bio: string | null
+          created_at: string | null
+          id: string
+          name: string
+          photo_url: string | null
+          restaurant_id: string
+          role: string
+          tip_enabled: boolean | null
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string | null
+          id?: string
+          name: string
+          photo_url?: string | null
+          restaurant_id: string
+          role: string
+          tip_enabled?: boolean | null
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string | null
+          id?: string
+          name?: string
+          photo_url?: string | null
+          restaurant_id?: string
+          role?: string
+          tip_enabled?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_staff_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurants: {
+        Row: {
+          address: string
+          average_rating: number | null
+          city: string
+          created_at: string | null
+          cuisine_type: string | null
+          delivery_services: Json | null
+          description: string | null
+          email: string | null
+          facebook: string | null
+          halaal_certificate_url: string | null
+          id: string
+          instagram: string | null
+          is_active: boolean | null
+          is_halaal_certified: boolean | null
+          is_verified: boolean | null
+          latitude: number | null
+          longitude: number | null
+          name: string
+          opening_hours: Json | null
+          owner_id: string | null
+          phone: string | null
+          postal_code: string | null
+          price_range: string | null
+          province: string
+          restaurant_type: Database["public"]["Enums"]["restaurant_type"]
+          tiktok: string | null
+          total_reviews: number | null
+          updated_at: string | null
+          website: string | null
+        }
+        Insert: {
+          address: string
+          average_rating?: number | null
+          city: string
+          created_at?: string | null
+          cuisine_type?: string | null
+          delivery_services?: Json | null
+          description?: string | null
+          email?: string | null
+          facebook?: string | null
+          halaal_certificate_url?: string | null
+          id?: string
+          instagram?: string | null
+          is_active?: boolean | null
+          is_halaal_certified?: boolean | null
+          is_verified?: boolean | null
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          opening_hours?: Json | null
+          owner_id?: string | null
+          phone?: string | null
+          postal_code?: string | null
+          price_range?: string | null
+          province: string
+          restaurant_type: Database["public"]["Enums"]["restaurant_type"]
+          tiktok?: string | null
+          total_reviews?: number | null
+          updated_at?: string | null
+          website?: string | null
+        }
+        Update: {
+          address?: string
+          average_rating?: number | null
+          city?: string
+          created_at?: string | null
+          cuisine_type?: string | null
+          delivery_services?: Json | null
+          description?: string | null
+          email?: string | null
+          facebook?: string | null
+          halaal_certificate_url?: string | null
+          id?: string
+          instagram?: string | null
+          is_active?: boolean | null
+          is_halaal_certified?: boolean | null
+          is_verified?: boolean | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          opening_hours?: Json | null
+          owner_id?: string | null
+          phone?: string | null
+          postal_code?: string | null
+          price_range?: string | null
+          province?: string
+          restaurant_type?: Database["public"]["Enums"]["restaurant_type"]
+          tiktok?: string | null
+          total_reviews?: number | null
+          updated_at?: string | null
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurants_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reviews: {
+        Row: {
+          content: string | null
+          created_at: string | null
+          id: string
+          is_featured: boolean | null
+          is_flagged: boolean | null
+          photos: string[] | null
+          rating: number
+          restaurant_id: string
+          tiktok_url: string | null
+          title: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string | null
+          id?: string
+          is_featured?: boolean | null
+          is_flagged?: boolean | null
+          photos?: string[] | null
+          rating: number
+          restaurant_id: string
+          tiktok_url?: string | null
+          title?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string | null
+          id?: string
+          is_featured?: boolean | null
+          is_flagged?: boolean | null
+          photos?: string[] | null
+          rating?: number
+          restaurant_id?: string
+          tiktok_url?: string | null
+          title?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          created_at: string | null
+          end_date: string | null
+          id: string
+          is_active: boolean | null
+          payment_reference: string | null
+          restaurant_id: string
+          start_date: string | null
+          tier: Database["public"]["Enums"]["subscription_tier"]
+        }
+        Insert: {
+          created_at?: string | null
+          end_date?: string | null
+          id?: string
+          is_active?: boolean | null
+          payment_reference?: string | null
+          restaurant_id: string
+          start_date?: string | null
+          tier: Database["public"]["Enums"]["subscription_tier"]
+        }
+        Update: {
+          created_at?: string | null
+          end_date?: string | null
+          id?: string
+          is_active?: boolean | null
+          payment_reference?: string | null
+          restaurant_id?: string
+          start_date?: string | null
+          tier?: Database["public"]["Enums"]["subscription_tier"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_favorites: {
+        Row: {
+          created_at: string | null
+          id: string
+          restaurant_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          restaurant_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          restaurant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_favorites_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -18,7 +394,23 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      restaurant_type:
+        | "casual_dining"
+        | "fast_food"
+        | "fine_dining"
+        | "takeaway"
+        | "cafe"
+        | "bakery"
+        | "food_truck"
+      reviewer_level:
+        | "foodie"
+        | "taste_tester"
+        | "flavor_explorer"
+        | "culinary_critic"
+        | "food_critic"
+      spice_level: "mild" | "medium" | "hot" | "extra_hot"
+      subscription_tier: "basic" | "sizzlin" | "super_hot"
+      user_type: "general" | "reviewer" | "owner" | "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -133,6 +525,26 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      restaurant_type: [
+        "casual_dining",
+        "fast_food",
+        "fine_dining",
+        "takeaway",
+        "cafe",
+        "bakery",
+        "food_truck",
+      ],
+      reviewer_level: [
+        "foodie",
+        "taste_tester",
+        "flavor_explorer",
+        "culinary_critic",
+        "food_critic",
+      ],
+      spice_level: ["mild", "medium", "hot", "extra_hot"],
+      subscription_tier: ["basic", "sizzlin", "super_hot"],
+      user_type: ["general", "reviewer", "owner", "admin"],
+    },
   },
 } as const

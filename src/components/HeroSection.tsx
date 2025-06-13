@@ -1,63 +1,70 @@
 
 import React, { useState } from 'react';
-import { Search, MapPin, Filter } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 
 const HeroSection = () => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [location, setLocation] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const navigate = useNavigate();
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigate(`/restaurants?search=${encodeURIComponent(searchTerm)}`);
+  };
 
   return (
-    <section className="relative bg-gradient-to-br from-green-50 to-yellow-50 py-20 px-4">
-      <div className="max-w-4xl mx-auto text-center">
-        <h1 className="text-4xl md:text-6xl font-bold text-foreground mb-6">
+    <section className="relative min-h-[80vh] flex items-center justify-center bg-gradient-to-br from-green-50 via-white to-amber-50">
+      <div className="absolute inset-0 bg-gradient-to-br from-green-600/5 to-amber-600/5"></div>
+      
+      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
           Discover Authentic
-          <span className="text-gradient block">Halaal Cuisine</span>
+          <span className="text-gradient block">Halaal Restaurants</span>
         </h1>
-        <p className="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto">
-          Find verified Halaal restaurants across South Africa. From local gems to franchise favorites, 
-          discover your next meal with confidence.
+        
+        <p className="text-xl text-gray-600 mb-12 max-w-2xl mx-auto leading-relaxed">
+          From local gems to franchise favorites, find verified Halaal dining experiences across South Africa with confidence and community reviews.
         </p>
-
-        {/* Search Bar */}
-        <div className="bg-white rounded-2xl p-6 shadow-xl max-w-3xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-5 w-5" />
-              <Input
-                placeholder="Restaurant or cuisine..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 h-12 border-0 bg-gray-50 focus:bg-white"
+        
+        <form onSubmit={handleSearch} className="max-w-2xl mx-auto mb-8">
+          <div className="relative flex items-center bg-white rounded-full shadow-lg border border-gray-200 overflow-hidden">
+            <div className="flex items-center px-6 py-4 flex-1">
+              <Search className="h-5 w-5 text-gray-400 mr-3" />
+              <input
+                type="text"
+                placeholder="Search restaurants, cuisine, or location..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="flex-1 outline-none text-gray-700 placeholder-gray-400"
               />
             </div>
-            <div className="relative">
-              <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-5 w-5" />
-              <Input
-                placeholder="Cape Town, Johannesburg..."
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="pl-10 h-12 border-0 bg-gray-50 focus:bg-white"
-              />
-            </div>
-            <Button className="h-12 gradient-halaal text-white font-semibold">
-              Search Restaurants
+            <Button 
+              type="submit"
+              className="gradient-halaal text-white m-2 px-8 py-3 rounded-full hover:shadow-lg transition-all"
+            >
+              Search
             </Button>
           </div>
-        </div>
-
-        {/* Quick Filters */}
-        <div className="flex flex-wrap justify-center gap-3 mt-8">
-          {['South African', 'Indian', 'Mediterranean', 'Fast Food', 'Fine Dining'].map((cuisine) => (
-            <Button
-              key={cuisine}
-              variant="outline"
-              className="rounded-full hover:bg-primary hover:text-white transition-colors"
-            >
-              {cuisine}
-            </Button>
-          ))}
+        </form>
+        
+        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+          <Button 
+            variant="outline" 
+            size="lg" 
+            className="border-2 hover:bg-green-50 transition-colors"
+            onClick={() => navigate('/restaurants')}
+          >
+            <MapPin className="mr-2 h-5 w-5" />
+            Browse All Restaurants
+          </Button>
+          <Button 
+            variant="outline" 
+            size="lg" 
+            className="border-2 hover:bg-amber-50 transition-colors"
+          >
+            Add Your Restaurant
+          </Button>
         </div>
       </div>
     </section>
