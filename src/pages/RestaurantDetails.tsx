@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Star, MapPin, Phone, Globe, Clock, Heart, Share2, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
+import Header from '@/components/Header';
 
 interface Restaurant {
   id: string;
@@ -175,22 +175,41 @@ const RestaurantDetails = () => {
     }
   };
 
+  const formatRestaurantType = (type: string) => {
+    const typeMap: Record<string, string> = {
+      'casual_dining': 'Casual Dining',
+      'fast_food': 'Fast Food',
+      'fine_dining': 'Fine Dining',
+      'takeaway': 'Takeaway',
+      'cafe': 'Cafe',
+      'bakery': 'Bakery',
+      'food_truck': 'Food Truck'
+    };
+    return typeMap[type] || type;
+  };
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
+        </div>
       </div>
     );
   }
 
   if (!restaurant) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Restaurant not found</h2>
-          <Link to="/restaurants">
-            <Button>Back to Restaurants</Button>
-          </Link>
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Restaurant not found</h2>
+            <Link to="/restaurants">
+              <Button>Back to Restaurants</Button>
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -198,6 +217,8 @@ const RestaurantDetails = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <Header />
+      
       {/* Header */}
       <div className="bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -221,7 +242,7 @@ const RestaurantDetails = () => {
                 )}
                 <Badge variant="outline">{restaurant.cuisine_type}</Badge>
                 <Badge variant="outline">
-                  {restaurant.restaurant_type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  {formatRestaurantType(restaurant.restaurant_type)}
                 </Badge>
               </div>
 

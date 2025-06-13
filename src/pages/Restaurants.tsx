@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Search, MapPin, Star, Clock, Phone, Globe } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import Header from '@/components/Header';
 
 interface Restaurant {
   id: string;
@@ -75,10 +76,35 @@ const Restaurants = () => {
 
   const cities = [...new Set(restaurants.map(r => r.city))];
   const cuisines = [...new Set(restaurants.map(r => r.cuisine_type).filter(Boolean))];
-  const types = ['casual_dining', 'fast_food', 'fine_dining', 'takeaway', 'cafe', 'bakery', 'food_truck'];
+  
+  // Define restaurant types that match our enum
+  const restaurantTypes = [
+    { value: 'casual_dining', label: 'Casual Dining' },
+    { value: 'fast_food', label: 'Fast Food' },
+    { value: 'fine_dining', label: 'Fine Dining' },
+    { value: 'takeaway', label: 'Takeaway' },
+    { value: 'cafe', label: 'Cafe' },
+    { value: 'bakery', label: 'Bakery' },
+    { value: 'food_truck', label: 'Food Truck' }
+  ];
+
+  const formatRestaurantType = (type: string) => {
+    const typeMap: Record<string, string> = {
+      'casual_dining': 'Casual Dining',
+      'fast_food': 'Fast Food',
+      'fine_dining': 'Fine Dining',
+      'takeaway': 'Takeaway',
+      'cafe': 'Cafe',
+      'bakery': 'Bakery',
+      'food_truck': 'Food Truck'
+    };
+    return typeMap[type] || type;
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <Header />
+      
       {/* Header */}
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -126,9 +152,9 @@ const Restaurants = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="">All Types</SelectItem>
-                {types.map(type => (
-                  <SelectItem key={type} value={type}>
-                    {type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                {restaurantTypes.map(type => (
+                  <SelectItem key={type.value} value={type.value}>
+                    {type.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -208,7 +234,7 @@ const Restaurants = () => {
                         <div className="flex flex-wrap gap-2">
                           <Badge variant="outline">{restaurant.cuisine_type}</Badge>
                           <Badge variant="outline">
-                            {restaurant.restaurant_type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                            {formatRestaurantType(restaurant.restaurant_type)}
                           </Badge>
                           {restaurant.price_range && (
                             <Badge variant="outline">{restaurant.price_range}</Badge>

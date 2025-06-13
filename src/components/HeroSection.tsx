@@ -62,6 +62,7 @@ const HeroSection = () => {
             variant="outline" 
             size="lg" 
             className="border-2 hover:bg-amber-50 transition-colors"
+            onClick={() => navigate('/add-restaurant')}
           >
             Add Your Restaurant
           </Button>

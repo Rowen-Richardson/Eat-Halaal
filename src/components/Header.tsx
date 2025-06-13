@@ -3,7 +3,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { User, LogOut } from 'lucide-react';
+import { User, LogOut, Plus } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,9 +36,9 @@ const Header = () => {
             <Link to="/restaurants" className="text-foreground hover:text-primary transition-colors">
               Discover
             </Link>
-            <a href="#" className="text-foreground hover:text-primary transition-colors">
+            <Link to="/add-restaurant" className="text-foreground hover:text-primary transition-colors">
               Add Restaurant
-            </a>
+            </Link>
             <a href="#" className="text-foreground hover:text-primary transition-colors">
               About
             </a>
@@ -47,26 +47,34 @@ const Header = () => {
           {/* User Actions */}
           <div className="flex items-center space-x-4">
             {user ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="flex items-center gap-2">
-                    <User className="h-4 w-4" />
-                    <span className="hidden sm:inline">
-                      {user.user_metadata?.full_name || user.email}
-                    </span>
+              <div className="flex items-center space-x-2">
+                <Link to="/add-restaurant">
+                  <Button variant="ghost" size="sm" className="hidden sm:flex">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Restaurant
                   </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem>
-                    <User className="mr-2 h-4 w-4" />
-                    Profile
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleSignOut}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    Sign Out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                </Link>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="flex items-center gap-2">
+                      <User className="h-4 w-4" />
+                      <span className="hidden sm:inline">
+                        {user.user_metadata?.full_name || user.email}
+                      </span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem>
+                      <User className="mr-2 h-4 w-4" />
+                      Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleSignOut}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             ) : (
               <>
                 <Button variant="ghost" size="sm" className="hidden sm:flex">
