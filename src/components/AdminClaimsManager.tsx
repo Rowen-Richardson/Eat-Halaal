@@ -19,7 +19,7 @@ interface RestaurantClaim {
   proof_of_ownership_url: string | null;
   halaal_certificate_url: string;
   additional_notes: string | null;
-  status: 'pending' | 'approved' | 'rejected';
+  status: string;
   created_at: string;
   restaurants: {
     name: string;
