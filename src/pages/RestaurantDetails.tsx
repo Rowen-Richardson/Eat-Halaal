@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Star, MapPin, Phone, Globe, Clock, Heart, Share2, ArrowLeft } from 'lucide-react';
+import { Star, MapPin, Phone, Globe, Clock, Heart, Share2, ArrowLeft, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
 import TikTokEmbed from '@/components/TikTokEmbed';
@@ -317,48 +316,76 @@ const RestaurantDetails = () => {
           <div className="lg:col-span-1 space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Contact Information</CardTitle>
+                <CardTitle className="text-xl font-bold text-gray-900">Contact Information</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-6">
+                {/* Phone Numbers */}
                 {restaurant.phone && (
-                  <div className="flex items-center gap-3">
-                    <Phone className="h-5 w-5 text-gray-400" />
-                    <div>
-                      <p className="font-medium">Phone</p>
-                      <a href={`tel:${restaurant.phone}`} className="text-green-600 hover:underline">
+                  <div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <Phone className="h-5 w-5 text-gray-600" />
+                      <h3 className="font-semibold text-gray-900">Phone Number</h3>
+                    </div>
+                    <div className="ml-7">
+                      <a 
+                        href={`tel:${restaurant.phone}`} 
+                        className="text-green-600 hover:text-green-700 hover:underline transition-colors"
+                      >
                         {restaurant.phone}
                       </a>
                     </div>
                   </div>
                 )}
 
+                {/* Email */}
+                {restaurant.email && (
+                  <div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <Mail className="h-5 w-5 text-gray-600" />
+                      <h3 className="font-semibold text-gray-900">E-mail Address</h3>
+                    </div>
+                    <div className="ml-7">
+                      <a 
+                        href={`mailto:${restaurant.email}`} 
+                        className="text-green-600 hover:text-green-700 hover:underline transition-colors"
+                      >
+                        {restaurant.email}
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                {/* Address */}
+                <div>
+                  <div className="flex items-center gap-2 mb-3">
+                    <MapPin className="h-5 w-5 text-gray-600" />
+                    <h3 className="font-semibold text-gray-900">Address</h3>
+                  </div>
+                  <div className="ml-7 text-gray-700">
+                    <p>{restaurant.address}</p>
+                    <p>{restaurant.city}, {restaurant.province}</p>
+                  </div>
+                </div>
+
+                {/* Website */}
                 {restaurant.website && (
-                  <div className="flex items-center gap-3">
-                    <Globe className="h-5 w-5 text-gray-400" />
-                    <div>
-                      <p className="font-medium">Website</p>
+                  <div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <Globe className="h-5 w-5 text-gray-600" />
+                      <h3 className="font-semibold text-gray-900">Website</h3>
+                    </div>
+                    <div className="ml-7">
                       <a
                         href={restaurant.website}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-green-600 hover:underline"
+                        className="text-green-600 hover:text-green-700 hover:underline transition-colors"
                       >
                         Visit Website
                       </a>
                     </div>
                   </div>
                 )}
-
-                <div className="flex items-center gap-3">
-                  <MapPin className="h-5 w-5 text-gray-400" />
-                  <div>
-                    <p className="font-medium">Address</p>
-                    <p className="text-sm text-gray-600">
-                      {restaurant.address}<br />
-                      {restaurant.city}, {restaurant.province}
-                    </p>
-                  </div>
-                </div>
               </CardContent>
             </Card>
 
