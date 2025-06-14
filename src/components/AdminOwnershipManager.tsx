@@ -84,6 +84,100 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
     }
   };
 
+  const approveClaim = async (claimId: string, userId: string) => {
+    if (!confirm('Are you sure you want to approve this claim? This will give the user ownership of the restaurant.')) {
+      return;
+    }
+
+    setProcessingId(claimId);
+    try {
+      // Update the claim status to approved
+      const { error: claimError } = await supabase
+        .from('restaurant_claims')
+        .update({ 
+          status: 'approved',
+          reviewed_at: new Date().toISOString()
+        })
+        .eq('id', claimId);
+
+      if (claimError) {
+        console.error('Error approving claim:', claimError);
+        toast.error('Failed to approve claim');
+        return;
+      }
+
+      // Update restaurant status with verification
+      const { error: restaurantError } = await supabase
+        .from('restaurants')
+        .update({
+          claim_status: 'verified',
+          owner_id: userId,
+          is_verified: true,
+          is_halaal_certified: true // Set to true when approving claim
+        })
+        .eq('id', restaurant.id);
+
+      if (restaurantError) {
+        console.error('Error updating restaurant:', restaurantError);
+        toast.error('Failed to update restaurant status');
+        return;
+      }
+
+      // Add user role
+      const { error: roleError } = await supabase
+        .from('user_roles')
+        .insert({
+          user_id: userId,
+          role: 'restaurant_owner',
+          restaurant_id: restaurant.id
+        });
+
+      if (roleError) {
+        console.error('Error adding user role:', roleError);
+      }
+
+      toast.success('Claim approved successfully');
+      fetchClaims();
+      onUpdate();
+    } catch (error) {
+      console.error('Error approving claim:', error);
+      toast.error('Failed to approve claim');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const rejectClaim = async (claimId: string) => {
+    const reason = prompt('Please provide a reason for rejection (optional):');
+    
+    setProcessingId(claimId);
+    try {
+      const { error } = await supabase
+        .from('restaurant_claims')
+        .update({ 
+          status: 'rejected',
+          rejection_reason: reason || null,
+          reviewed_at: new Date().toISOString()
+        })
+        .eq('id', claimId);
+
+      if (error) {
+        console.error('Error rejecting claim:', error);
+        toast.error('Failed to reject claim');
+        return;
+      }
+
+      toast.success('Claim rejected');
+      fetchClaims();
+      onUpdate();
+    } catch (error) {
+      console.error('Error rejecting claim:', error);
+      toast.error('Failed to reject claim');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
   const revokeApprovedClaim = async () => {
     if (!confirm('Are you sure you want to revoke the current ownership? This will allow new claims to be submitted.')) {
       return;
@@ -376,8 +470,30 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
                         </div>
                       </div>
                     </div>
-                    <div className="text-sm text-gray-500">
-                      {new Date(claim.created_at).toLocaleDateString()}
+                    <div className="flex flex-col gap-2">
+                      <div className="text-sm text-gray-500">
+                        {new Date(claim.created_at).toLocaleDateString()}
+                      </div>
+                      {claim.status === 'pending' && (
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            onClick={() => approveClaim(claim.id, claim.user_id)}
+                            disabled={processingId === claim.id}
+                            className="bg-green-600 hover:bg-green-700"
+                          >
+                            {processingId === claim.id ? 'Processing...' : 'Approve'}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => rejectClaim(claim.id)}
+                            disabled={processingId === claim.id}
+                          >
+                            Reject
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
