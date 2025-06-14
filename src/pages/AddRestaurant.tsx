@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -86,6 +85,7 @@ const AddRestaurant = () => {
   const [certificateFile, setCertificateFile] = useState<File | null>(null);
   const [restaurantImages, setRestaurantImages] = useState<File[]>([]);
   const [termsAccepted, setTermsAccepted] = useState(false);
+
   const [formData, setFormData] = useState<RestaurantData>({
     name: '',
     address: '',

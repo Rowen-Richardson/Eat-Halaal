@@ -13,8 +13,8 @@ interface Option {
 }
 
 interface MultiSelectDropdownProps {
-  options: Option[];
-  selectedValues: string[];
+  options?: Option[];
+  selectedValues?: string[];
   onSelectionChange: (values: string[]) => void;
   placeholder?: string;
   searchPlaceholder?: string;
@@ -29,7 +29,7 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
 
-  // Ensure options is always an array and properly initialized
+  // Ensure we always have valid arrays
   const safeOptions = Array.isArray(options) ? options : [];
   const safeSelectedValues = Array.isArray(selectedValues) ? selectedValues : [];
 
@@ -47,7 +47,7 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
 
   const selectedOptions = safeOptions.filter(option => safeSelectedValues.includes(option.value));
 
-  // Don't render if options is not properly initialized
+  // Don't render the Command component if options is empty or undefined
   if (!safeOptions || safeOptions.length === 0) {
     return (
       <div className="space-y-2">
