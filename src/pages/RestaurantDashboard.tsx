@@ -9,7 +9,7 @@ import RestaurantOverview from '@/components/dashboard/RestaurantOverview';
 import MenuVisibilitySettings from '@/components/MenuVisibilitySettings';
 import StaffManagement from '@/components/StaffManagement';
 import { Card, CardContent } from '@/components/ui/card';
-import { Shield, Clock, AlertCircle, Menu } from 'lucide-react';
+import { Shield, Clock, AlertCircle, Menu, Store } from 'lucide-react';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useAnalytics } from '@/hooks/useAnalytics';
 
@@ -217,13 +217,19 @@ const RestaurantDashboard = () => {
         <div className="flex items-center justify-center h-96">
           <div className="text-center">
             <h2 className="text-2xl font-bold text-gray-900 mb-4">No restaurant found</h2>
-            <p className="text-gray-600 mb-4">You need to have a restaurant registered and verified to access the dashboard.</p>
-            <div className="space-y-2">
+            <p className="text-gray-600 mb-6">You need to have a restaurant registered and verified to access the dashboard.</p>
+            <div className="space-y-4">
               <Link to="/add-restaurant">
-                <Button>Add Your Restaurant</Button>
+                <Button className="w-full">Add Your Restaurant</Button>
+              </Link>
+              <Link to="/claim-restaurant-search">
+                <Button variant="outline" className="w-full">
+                  <Store className="h-4 w-4 mr-2" />
+                  Claim Existing Restaurant
+                </Button>
               </Link>
               <p className="text-sm text-gray-500">
-                After adding, you'll need to claim and verify ownership to access the dashboard.
+                After adding or claiming, you'll need to verify ownership to access the dashboard.
               </p>
             </div>
           </div>
@@ -269,11 +275,19 @@ const RestaurantDashboard = () => {
                 </div>
               ) : null}
 
-              <Link to={`/claim-restaurant/${restaurant.id}`}>
-                <Button className="bg-green-600 hover:bg-green-700">
-                  {restaurant.claim_status === 'rejected' ? 'Resubmit Claim' : 'Claim Restaurant'}
-                </Button>
-              </Link>
+              <div className="space-y-3">
+                <Link to={`/claim-restaurant/${restaurant.id}`}>
+                  <Button className="bg-green-600 hover:bg-green-700 w-full">
+                    {restaurant.claim_status === 'rejected' ? 'Resubmit Claim' : 'Claim Restaurant'}
+                  </Button>
+                </Link>
+                <Link to="/claim-restaurant-search">
+                  <Button variant="outline" className="w-full">
+                    <Store className="h-4 w-4 mr-2" />
+                    Search for Different Restaurant
+                  </Button>
+                </Link>
+              </div>
             </CardContent>
           </Card>
         </div>
