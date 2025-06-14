@@ -67,7 +67,15 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
         return;
       }
 
-      setClaims(claimsData || []);
+      // Type assertion to handle the Supabase result properly
+      const typedClaims = (claimsData || []).map(claim => ({
+        ...claim,
+        profiles: Array.isArray(claim.profiles) && claim.profiles.length > 0 
+          ? claim.profiles[0] 
+          : claim.profiles || null
+      })) as RestaurantClaim[];
+
+      setClaims(typedClaims);
     } catch (error) {
       console.error('Error in fetchClaims:', error);
       toast.error('Failed to load claims');
