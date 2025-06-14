@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,7 +14,9 @@ import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 
 interface Profile {
-  full_name: string;
+  first_name: string;
+  surname: string;
+  cell_number: string;
   avatar_url: string;
   bio: string;
   location: string;
@@ -31,7 +32,9 @@ interface Restaurant {
 const ProfileSettings = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile>({
-    full_name: '',
+    first_name: '',
+    surname: '',
+    cell_number: '',
     avatar_url: '',
     bio: '',
     location: ''
@@ -61,7 +64,16 @@ const ProfileSettings = () => {
       if (error && error.code !== 'PGRST116') throw error;
       
       if (data) {
-        setProfile(data);
+        // Parse full_name into first_name and surname if it exists
+        const nameParts = data.full_name ? data.full_name.split(' ') : ['', ''];
+        setProfile({
+          first_name: nameParts[0] || '',
+          surname: nameParts.slice(1).join(' ') || '',
+          cell_number: data.cell_number || '',
+          avatar_url: data.avatar_url || '',
+          bio: data.bio || '',
+          location: data.location || ''
+        });
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -150,11 +162,17 @@ const ProfileSettings = () => {
         }
       }
 
+      // Combine first name and surname for full_name
+      const fullName = `${profile.first_name} ${profile.surname}`.trim();
+
       const { error } = await supabase
         .from('profiles')
         .upsert({
           id: user.id,
-          full_name: profile.full_name,
+          full_name: fullName,
+          first_name: profile.first_name,
+          surname: profile.surname,
+          cell_number: profile.cell_number,
           avatar_url: avatarUrl,
           bio: profile.bio,
           location: profile.location,
@@ -280,9 +298,9 @@ const ProfileSettings = () => {
               {/* Avatar Section */}
               <div className="flex items-center space-x-6">
                 <Avatar className="h-24 w-24">
-                  <AvatarImage src={profile.avatar_url} alt={profile.full_name} />
+                  <AvatarImage src={profile.avatar_url} alt={`${profile.first_name} ${profile.surname}`} />
                   <AvatarFallback className="text-xl bg-green-100 text-green-700">
-                    {profile.full_name?.charAt(0) || user.email?.charAt(0) || 'U'}
+                    {profile.first_name?.charAt(0) || user.email?.charAt(0) || 'U'}
                   </AvatarFallback>
                 </Avatar>
                 <div>
@@ -306,12 +324,23 @@ const ProfileSettings = () => {
               {/* Form Fields */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <Label htmlFor="fullName">Full Name</Label>
+                  <Label htmlFor="firstName">First Name *</Label>
                   <Input
-                    id="fullName"
-                    value={profile.full_name}
-                    onChange={(e) => setProfile(prev => ({ ...prev, full_name: e.target.value }))}
-                    placeholder="Enter your full name"
+                    id="firstName"
+                    value={profile.first_name}
+                    onChange={(e) => setProfile(prev => ({ ...prev, first_name: e.target.value }))}
+                    placeholder="Enter your first name"
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="surname">Surname *</Label>
+                  <Input
+                    id="surname"
+                    value={profile.surname}
+                    onChange={(e) => setProfile(prev => ({ ...prev, surname: e.target.value }))}
+                    placeholder="Enter your surname"
+                    required
                   />
                 </div>
                 <div>
@@ -323,6 +352,16 @@ const ProfileSettings = () => {
                     className="bg-gray-100"
                   />
                   <p className="text-xs text-gray-500 mt-1">Email cannot be changed from this page</p>
+                </div>
+                <div>
+                  <Label htmlFor="cellNumber">Cell Number (optional)</Label>
+                  <Input
+                    id="cellNumber"
+                    value={profile.cell_number}
+                    onChange={(e) => setProfile(prev => ({ ...prev, cell_number: e.target.value }))}
+                    placeholder="Enter your cell number"
+                    type="tel"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="location">Location</Label>
