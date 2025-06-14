@@ -14,15 +14,22 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Menu } from 'lucide-react';
 
+interface Profile {
+  first_name: string;
+  surname: string;
+}
+
 const Dashboard = () => {
   const { user } = useAuth();
   const [userRoles, setUserRoles] = useState<string[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     if (user) {
       fetchUserRoles();
+      fetchProfile();
     }
   }, [user]);
 
@@ -42,6 +49,40 @@ const Dashboard = () => {
     }
   };
 
+  const fetchProfile = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('first_name, surname, full_name')
+        .eq('id', user?.id)
+        .single();
+
+      if (error && error.code !== 'PGRST116') {
+        console.error('Error fetching profile:', error);
+        return;
+      }
+      
+      if (data) {
+        // Handle both old full_name format and new first_name/surname format
+        if (data.first_name && data.surname) {
+          setProfile({
+            first_name: data.first_name,
+            surname: data.surname
+          });
+        } else if (data.full_name) {
+          const nameParts = data.full_name.split(' ');
+          setProfile({
+            first_name: nameParts[0] || '',
+            surname: nameParts.slice(1).join(' ') || ''
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    }
+  };
+
+  const isProfileIncomplete = !profile?.first_name || !profile?.surname;
   const isAdmin = userRoles.includes('admin');
 
   if (!user) {
@@ -97,12 +138,25 @@ const Dashboard = () => {
           <div className="p-6 space-y-8">
             {/* Welcome Header */}
             <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-xl p-6 border border-green-200">
-              <h1 className="text-2xl font-bold text-gray-900 mb-2">
-                Welcome back! 👋
-              </h1>
-              <p className="text-gray-600">
-                Ready to discover amazing halaal restaurants and share your experiences?
-              </p>
+              {isProfileIncomplete ? (
+                <>
+                  <h1 className="text-2xl font-bold text-gray-900 mb-2">
+                    Welcome back! 👋
+                  </h1>
+                  <p className="text-gray-600">
+                    Please Update your Profile on the left!!!
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h1 className="text-2xl font-bold text-gray-900 mb-2">
+                    Welcome back, {profile.first_name} {profile.surname}! 👋
+                  </h1>
+                  <p className="text-gray-600">
+                    Ready to discover amazing halaal restaurants and share your experiences?
+                  </p>
+                </>
+              )}
             </div>
 
             {/* Overview Section */}

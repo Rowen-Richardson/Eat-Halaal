@@ -67,8 +67,8 @@ const ProfileSettings = () => {
         // Parse full_name into first_name and surname if it exists
         const nameParts = data.full_name ? data.full_name.split(' ') : ['', ''];
         setProfile({
-          first_name: nameParts[0] || '',
-          surname: nameParts.slice(1).join(' ') || '',
+          first_name: data.first_name || nameParts[0] || '',
+          surname: data.surname || nameParts.slice(1).join(' ') || '',
           cell_number: data.cell_number || '',
           avatar_url: data.avatar_url || '',
           bio: data.bio || '',

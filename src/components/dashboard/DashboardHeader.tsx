@@ -15,6 +15,8 @@ interface DashboardHeaderProps {
 
 interface Profile {
   full_name: string;
+  first_name: string;
+  surname: string;
   avatar_url: string;
   current_level: string;
   level_points: number;
@@ -33,7 +35,7 @@ const DashboardHeader = ({ user, isAdmin }: DashboardHeaderProps) => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('full_name, avatar_url, current_level, level_points')
+        .select('full_name, first_name, surname, avatar_url, current_level, level_points')
         .eq('id', user.id)
         .single();
 
@@ -55,21 +57,41 @@ const DashboardHeader = ({ user, isAdmin }: DashboardHeaderProps) => {
     return colors[level as keyof typeof colors] || colors['Foodie'];
   };
 
+  const getDisplayName = () => {
+    if (profile?.first_name && profile?.surname) {
+      return `${profile.first_name} ${profile.surname}`;
+    }
+    if (profile?.full_name) {
+      return profile.full_name;
+    }
+    return 'Food Lover';
+  };
+
+  const getAvatarFallback = () => {
+    if (profile?.first_name) {
+      return profile.first_name.charAt(0);
+    }
+    if (profile?.full_name) {
+      return profile.full_name.charAt(0);
+    }
+    return user.email?.charAt(0) || '👤';
+  };
+
   return (
     <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200">
       <CardContent className="p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Avatar className="h-16 w-16">
-              <AvatarImage src={profile?.avatar_url} alt={profile?.full_name || 'User'} />
+              <AvatarImage src={profile?.avatar_url} alt={getDisplayName()} />
               <AvatarFallback className="text-lg">
-                {profile?.full_name?.charAt(0) || user.email?.charAt(0) || '👤'}
+                {getAvatarFallback()}
               </AvatarFallback>
             </Avatar>
             
             <div>
               <h1 className="text-2xl font-bold text-gray-900">
-                Welcome back, {profile?.full_name || 'Food Lover'}! 👋
+                Welcome back, {getDisplayName()}! 👋
               </h1>
               <div className="flex items-center gap-2 mt-1">
                 <Badge className={getLevelBadgeColor(profile?.current_level || 'Foodie')}>
@@ -86,7 +108,7 @@ const DashboardHeader = ({ user, isAdmin }: DashboardHeaderProps) => {
           </div>
 
           <div className="flex items-center gap-3">
-            <Link to="/reviewer-dashboard">
+            <Link to="/profile-settings">
               <Button variant="outline" size="sm">
                 <Settings className="h-4 w-4 mr-2" />
                 Profile Settings
@@ -98,7 +120,7 @@ const DashboardHeader = ({ user, isAdmin }: DashboardHeaderProps) => {
                   <Shield className="h-4 w-4 mr-2" />
                   Admin Panel
                 </Button>
-              </Link>
+                </Link>
             )}
           </div>
         </div>
