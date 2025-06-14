@@ -5,10 +5,11 @@ import Header from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Users, Store, Copy, Settings, Shield } from 'lucide-react';
+import { Users, Store, Copy, Settings, Shield, BadgeCheck } from 'lucide-react';
 import DuplicateManager from '@/components/DuplicateManager';
 import AdminPanel from '@/components/AdminPanel';
 import AdminClaimsManager from '@/components/AdminClaimsManager';
+import RestaurantVerificationManager from '@/components/RestaurantVerificationManager';
 
 const AdminDashboard = () => {
   const { user } = useAuth();
@@ -38,10 +39,14 @@ const AdminDashboard = () => {
         </div>
 
         <Tabs defaultValue="claims" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="claims" className="flex items-center gap-2">
               <Shield className="h-4 w-4" />
               Claims
+            </TabsTrigger>
+            <TabsTrigger value="verification" className="flex items-center gap-2">
+              <BadgeCheck className="h-4 w-4" />
+              Verification
             </TabsTrigger>
             <TabsTrigger value="duplicates" className="flex items-center gap-2">
               <Copy className="h-4 w-4" />
@@ -64,6 +69,17 @@ const AdminDashboard = () => {
               </CardHeader>
               <CardContent>
                 <AdminClaimsManager />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="verification">
+            <Card>
+              <CardHeader>
+                <CardTitle>Restaurant Verification</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <RestaurantVerificationManager />
               </CardContent>
             </Card>
           </TabsContent>
