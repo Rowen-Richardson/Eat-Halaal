@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,9 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import FileUpload from '@/components/ui/file-upload';
 import { toast } from 'sonner';
-import { Shield, CheckCircle, AlertCircle, Clock } from 'lucide-react';
+import { Shield, CheckCircle, AlertCircle, Clock, CalendarIcon } from 'lucide-react';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 const ClaimRestaurant = () => {
   const { id } = useParams<{ id: string }>();
@@ -27,6 +32,7 @@ const ClaimRestaurant = () => {
     business_phone: '',
     proof_of_ownership_url: '',
     halaal_certificate_url: '',
+    halaal_certificate_expiry_date: null as Date | null,
     additional_notes: ''
   });
 
@@ -87,6 +93,7 @@ const ClaimRestaurant = () => {
           business_phone: claimData.business_phone || '',
           proof_of_ownership_url: claimData.proof_of_ownership_url || '',
           halaal_certificate_url: claimData.halaal_certificate_url || '',
+          halaal_certificate_expiry_date: claimData.halaal_certificate_expiry_date ? new Date(claimData.halaal_certificate_expiry_date) : null,
           additional_notes: claimData.additional_notes || ''
         });
 
@@ -148,6 +155,11 @@ const ClaimRestaurant = () => {
       return;
     }
 
+    if (!claimData.halaal_certificate_expiry_date) {
+      toast.error('Please provide the Halaal certificate expiration date');
+      return;
+    }
+
     setClaiming(true);
     setUploadingFiles(true);
 
@@ -176,12 +188,17 @@ const ClaimRestaurant = () => {
 
       console.log('Submitting claim with data:', updatedClaimData);
 
+      const submitData = {
+        ...updatedClaimData,
+        halaal_certificate_expiry_date: updatedClaimData.halaal_certificate_expiry_date?.toISOString().split('T')[0]
+      };
+
       if (existingClaim) {
         // Update existing claim
         const { error } = await supabase
           .from('restaurant_claims')
           .update({
-            ...updatedClaimData,
+            ...submitData,
             status: 'pending',
             updated_at: new Date().toISOString()
           })
@@ -199,7 +216,7 @@ const ClaimRestaurant = () => {
           .insert({
             restaurant_id: id,
             user_id: user.id,
-            ...updatedClaimData
+            ...submitData
           });
 
         if (error) {
@@ -418,6 +435,38 @@ const ClaimRestaurant = () => {
               />
 
               <div>
+                <Label>Halaal Certificate Expiration Date *</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !claimData.halaal_certificate_expiry_date && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {claimData.halaal_certificate_expiry_date ? (
+                        format(claimData.halaal_certificate_expiry_date, "PPP")
+                      ) : (
+                        <span>Pick expiration date</span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={claimData.halaal_certificate_expiry_date || undefined}
+                      onSelect={(date) => setClaimData(prev => ({ ...prev, halaal_certificate_expiry_date: date || null }))}
+                      disabled={(date) => date < new Date()}
+                      initialFocus
+                      className={cn("p-3 pointer-events-auto")}
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div>
                 <Label htmlFor="additional_notes">Additional Notes</Label>
                 <Textarea
                   id="additional_notes"
@@ -430,7 +479,7 @@ const ClaimRestaurant = () => {
 
               <Button 
                 onClick={handleClaim}
-                disabled={claiming || uploadingFiles || !claimData.business_email || (!files.halaalCertificate && !claimData.halaal_certificate_url)}
+                disabled={claiming || uploadingFiles || !claimData.business_email || (!files.halaalCertificate && !claimData.halaal_certificate_url) || !claimData.halaal_certificate_expiry_date}
                 className="w-full bg-green-600 hover:bg-green-700"
               >
                 {uploadingFiles ? 'Uploading Documents...' : claiming ? 'Submitting...' : existingClaim?.status === 'rejected' ? 'Resubmit Claim' : 'Submit Claim for Verification'}
