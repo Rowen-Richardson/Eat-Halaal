@@ -21,8 +21,8 @@ interface MultiSelectDropdownProps {
 }
 
 const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
-  options,
-  selectedValues,
+  options = [],
+  selectedValues = [],
   onSelectionChange,
   placeholder = 'Select options...',
   searchPlaceholder = 'Search options...'
@@ -42,6 +42,22 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
   };
 
   const selectedOptions = options.filter(option => selectedValues.includes(option.value));
+
+  // Don't render the Command component if options is not properly initialized
+  if (!Array.isArray(options)) {
+    return (
+      <div className="space-y-2">
+        <Button
+          variant="outline"
+          disabled
+          className="w-full justify-between h-auto min-h-10 p-2"
+        >
+          <span className="text-muted-foreground">Loading options...</span>
+          <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2">
