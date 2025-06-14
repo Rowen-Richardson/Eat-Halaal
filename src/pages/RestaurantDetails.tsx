@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -942,7 +941,7 @@ const RestaurantDetails = () => {
                                 <img
                                   src={URL.createObjectURL(file)}
                                   alt={`Preview ${index + 1}`}
-                                  className="w-full h-20 object-cover rounded border"
+                                  className="w-full h-20 object-cover rounded-lg border"
                                 />
                                 <button
                                   onClick={() => removeImage(index)}
@@ -1133,12 +1132,12 @@ const RestaurantDetails = () => {
             <DrawerTrigger asChild>
               <Button 
                 size="icon"
-                className="w-14 h-14 rounded-full shadow-lg bg-green-600 hover:bg-green-700"
+                className="w-14 h-14 rounded-full shadow-lg bg-green-600/80 hover:bg-green-700/80 backdrop-blur-sm"
               >
                 <Menu className="h-6 w-6" />
               </Button>
             </DrawerTrigger>
-            <DrawerContent className="h-auto max-h-[50vh] max-w-xs mx-auto">
+            <DrawerContent className="h-auto max-h-[50vh] max-w-xs ml-auto mr-6 bg-white/90 backdrop-blur-sm">
               <div className="p-6 space-y-3">
                 <Button 
                   className="w-full justify-start" 
