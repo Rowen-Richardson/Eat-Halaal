@@ -49,11 +49,11 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
 
   const handleSelect = (currentValue: string) => {
     console.log('Selecting:', currentValue);
-    if (safeSelectedValues.includes(currentValue)) {
-      onSelectionChange(safeSelectedValues.filter(v => v !== currentValue));
-    } else {
-      onSelectionChange([...safeSelectedValues, currentValue]);
-    }
+    const newSelection = safeSelectedValues.includes(currentValue)
+      ? safeSelectedValues.filter(v => v !== currentValue)
+      : [...safeSelectedValues, currentValue];
+    
+    onSelectionChange(newSelection);
   };
 
   const handleRemove = (value: string, event: React.MouseEvent) => {
@@ -88,10 +88,13 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                     className="flex items-center gap-1 bg-green-100 text-green-800 hover:bg-green-200"
                   >
                     <span>{option.label}</span>
-                    <X
-                      className="h-3 w-3 cursor-pointer hover:text-red-600"
+                    <button
+                      type="button"
+                      className="ml-1 hover:text-red-600"
                       onClick={(e) => handleRemove(option.value, e)}
-                    />
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
                   </Badge>
                 ))
               )}
