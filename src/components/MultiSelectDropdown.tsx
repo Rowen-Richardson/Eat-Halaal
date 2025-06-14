@@ -3,9 +3,8 @@ import React, { useState } from 'react';
 import { Check, ChevronDown, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
 interface Option {
   value: string;
@@ -60,7 +59,9 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
     onSelectionChange(safeSelectedValues.filter(v => v !== value));
   };
 
-  const selectedOptions = options.filter(option => safeSelectedValues.includes(option.value));
+  const selectedOptions = options.filter(option => 
+    option && option.value && safeSelectedValues.includes(option.value)
+  );
 
   return (
     <div className="space-y-2">
@@ -100,23 +101,26 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
         <PopoverContent className="w-full p-0" align="start">
           <Command>
             <CommandInput placeholder={searchPlaceholder} />
-            <CommandEmpty>No options found.</CommandEmpty>
-            <CommandGroup className="max-h-64 overflow-auto">
-              {options.map((option) => (
-                <CommandItem
-                  key={option.value}
-                  value={option.value}
-                  onSelect={() => handleSelect(option.value)}
-                >
-                  <Check
-                    className={`mr-2 h-4 w-4 ${
-                      safeSelectedValues.includes(option.value) ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  />
-                  {option.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
+            <CommandList>
+              <CommandEmpty>No options found.</CommandEmpty>
+              <CommandGroup className="max-h-64 overflow-auto">
+                {options.map((option) => (
+                  <CommandItem
+                    key={option.value}
+                    value={option.value}
+                    onSelect={() => handleSelect(option.value)}
+                    className="cursor-pointer"
+                  >
+                    <Check
+                      className={`mr-2 h-4 w-4 ${
+                        safeSelectedValues.includes(option.value) ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
+                    {option.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
           </Command>
         </PopoverContent>
       </Popover>
