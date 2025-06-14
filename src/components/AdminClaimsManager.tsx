@@ -141,7 +141,7 @@ const AdminClaimsManager = () => {
       const { data, error } = await supabase
         .from('restaurants')
         .select('id, name, address, city, province, owner_id, claim_status, is_verified')
-        .in('claim_status', ['unclaimed', 'pending_verification', 'rejected'])
+        .or('claim_status.eq.unclaimed,claim_status.eq.rejected,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)')
         .order('name');
 
       if (error) {
@@ -149,6 +149,7 @@ const AdminClaimsManager = () => {
         return;
       }
 
+      console.log('Fetched unclaimed restaurants:', data);
       setRestaurants(data || []);
       setFilteredRestaurants(data || []);
     } catch (error) {
@@ -392,7 +393,8 @@ const AdminClaimsManager = () => {
           claim_status: 'unclaimed',
           owner_id: null,
           is_verified: false,
-          is_halaal_certified: false
+          is_halaal_certified: false,
+          halaal_certificate_expiry_date: null
         })
         .eq('id', claim.restaurant_id);
 
@@ -415,8 +417,9 @@ const AdminClaimsManager = () => {
 
       console.log('Restaurant reset successfully');
       toast.success('Restaurant reset to unclaimed status successfully');
-      fetchClaims();
-      fetchUnclaimedRestaurants();
+      
+      // Force refresh both lists to ensure UI is updated
+      await Promise.all([fetchClaims(), fetchUnclaimedRestaurants()]);
     } catch (error) {
       console.error('Error resetting restaurant:', error);
       toast.error('Failed to reset restaurant');
