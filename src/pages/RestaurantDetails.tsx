@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -1137,7 +1138,7 @@ const RestaurantDetails = () => {
                 <Menu className="h-6 w-6" />
               </Button>
             </DrawerTrigger>
-            <DrawerContent className="h-auto max-h-[50vh]">
+            <DrawerContent className="h-auto max-h-[50vh] max-w-xs mx-auto">
               <div className="p-6 space-y-3">
                 <Button 
                   className="w-full justify-start" 
