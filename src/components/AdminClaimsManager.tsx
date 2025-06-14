@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -359,6 +358,59 @@ const AdminClaimsManager = () => {
     }
   };
 
+  const resetToUnclaimed = async (claimId: string) => {
+    if (!confirm('Are you sure you want to reset this restaurant to unclaimed status? This will make it available for claiming again.')) {
+      return;
+    }
+
+    setProcessingId(claimId);
+    try {
+      const claim = claims.find(c => c.id === claimId);
+      
+      if (!claim?.restaurant_id) {
+        toast.error('Restaurant not found');
+        return;
+      }
+
+      // Reset restaurant to original unclaimed status
+      const { error: restaurantError } = await supabase
+        .from('restaurants')
+        .update({
+          claim_status: 'unclaimed',
+          owner_id: null,
+          is_verified: false,
+          is_halaal_certified: false
+        })
+        .eq('id', claim.restaurant_id);
+
+      if (restaurantError) {
+        console.error('Error updating restaurant status:', restaurantError);
+        toast.error('Failed to reset restaurant status');
+        return;
+      }
+
+      // Remove any existing user roles for this restaurant
+      const { error: roleError } = await supabase
+        .from('user_roles')
+        .delete()
+        .eq('restaurant_id', claim.restaurant_id)
+        .eq('role', 'restaurant_owner');
+
+      if (roleError) {
+        console.error('Error removing user roles:', roleError);
+      }
+
+      toast.success('Restaurant reset to unclaimed status successfully');
+      fetchClaims();
+      fetchUnclaimedRestaurants();
+    } catch (error) {
+      console.error('Error resetting restaurant:', error);
+      toast.error('Failed to reset restaurant');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
   const handleManageOwnership = (restaurant: Restaurant) => {
     setSelectedRestaurant(restaurant);
     setActiveTab('ownership');
@@ -625,6 +677,21 @@ const AdminClaimsManager = () => {
                             >
                               <UserX className="h-3 w-3" />
                               {processingId === claim.id ? 'Revoking...' : 'Revoke Ownership'}
+                            </Button>
+                          </div>
+                        )}
+
+                        {(claim.status === 'rejected' || claim.status === 'revoked') && (
+                          <div className="flex gap-2 pt-3 border-t">
+                            <Button
+                              onClick={() => resetToUnclaimed(claim.id)}
+                              disabled={processingId === claim.id}
+                              variant="outline"
+                              size="sm"
+                              className="flex items-center gap-1 border-blue-300 text-blue-700 hover:bg-blue-50"
+                            >
+                              <CheckCircle className="h-3 w-3" />
+                              {processingId === claim.id ? 'Resetting...' : 'Reset to Unclaimed'}
                             </Button>
                           </div>
                         )}
