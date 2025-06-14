@@ -67,7 +67,7 @@ const AdminClaimsManager = () => {
       const transformedData: RestaurantClaim[] = (data || []).map(item => ({
         ...item,
         profiles: item.profiles && typeof item.profiles === 'object' && 'full_name' in item.profiles 
-          ? { full_name: item.profiles.full_name }
+          ? { full_name: (item.profiles as any).full_name }
           : null
       }));
       
