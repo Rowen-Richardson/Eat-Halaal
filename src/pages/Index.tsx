@@ -2,8 +2,13 @@
 import React from 'react';
 import Header from '@/components/Header';
 import HeroSection from '@/components/HeroSection';
-import FeaturedSection from '@/components/FeaturedSection';
-import CTASection from '@/components/CTASection';
+import QuickFilters from '@/components/QuickFilters';
+import TrendingCarousel from '@/components/TrendingCarousel';
+import MissionSection from '@/components/MissionSection';
+import FeaturedReviewers from '@/components/FeaturedReviewers';
+import RestaurantCTABlock from '@/components/RestaurantCTABlock';
+import PricingPreview from '@/components/PricingPreview';
+import NewsletterSignup from '@/components/NewsletterSignup';
 import Footer from '@/components/Footer';
 
 const Index = () => {
@@ -11,8 +16,13 @@ const Index = () => {
     <div className="min-h-screen">
       <Header />
       <HeroSection />
-      <FeaturedSection />
-      <CTASection />
+      <QuickFilters />
+      <TrendingCarousel />
+      <MissionSection />
+      <FeaturedReviewers />
+      <RestaurantCTABlock />
+      <PricingPreview />
+      <NewsletterSignup />
       <Footer />
     </div>
   );
