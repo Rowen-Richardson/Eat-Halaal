@@ -395,6 +395,7 @@ export type Database = {
           business_email: string
           business_phone: string
           created_at: string | null
+          halaal_certificate_expiry_date: string | null
           halaal_certificate_url: string
           id: string
           proof_of_ownership_url: string | null
@@ -411,6 +412,7 @@ export type Database = {
           business_email: string
           business_phone: string
           created_at?: string | null
+          halaal_certificate_expiry_date?: string | null
           halaal_certificate_url: string
           id?: string
           proof_of_ownership_url?: string | null
@@ -427,6 +429,7 @@ export type Database = {
           business_email?: string
           business_phone?: string
           created_at?: string | null
+          halaal_certificate_expiry_date?: string | null
           halaal_certificate_url?: string
           id?: string
           proof_of_ownership_url?: string | null
@@ -501,6 +504,7 @@ export type Database = {
           description: string | null
           email: string | null
           facebook: string | null
+          halaal_certificate_expiry_date: string | null
           halaal_certificate_image_url: string | null
           halaal_certificate_url: string | null
           id: string
@@ -539,6 +543,7 @@ export type Database = {
           description?: string | null
           email?: string | null
           facebook?: string | null
+          halaal_certificate_expiry_date?: string | null
           halaal_certificate_image_url?: string | null
           halaal_certificate_url?: string | null
           id?: string
@@ -577,6 +582,7 @@ export type Database = {
           description?: string | null
           email?: string | null
           facebook?: string | null
+          halaal_certificate_expiry_date?: string | null
           halaal_certificate_image_url?: string | null
           halaal_certificate_url?: string | null
           id?: string

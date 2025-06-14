@@ -1,6 +1,7 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 import Header from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -12,6 +13,38 @@ import RestaurantVerificationManager from '@/components/RestaurantVerificationMa
 
 const AdminDashboard = () => {
   const { user } = useAuth();
+  const [pendingCount, setPendingCount] = useState(0);
+  const [completedCount, setCompletedCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (user) {
+      fetchClaimsCounts();
+    }
+  }, [user]);
+
+  const fetchClaimsCounts = async () => {
+    try {
+      // Get pending claims count
+      const { count: pending } = await supabase
+        .from('restaurant_claims')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending');
+
+      // Get completed claims count (approved + rejected)
+      const { count: completed } = await supabase
+        .from('restaurant_claims')
+        .select('*', { count: 'exact', head: true })
+        .in('status', ['approved', 'rejected']);
+
+      setPendingCount(pending || 0);
+      setCompletedCount(completed || 0);
+    } catch (error) {
+      console.error('Error fetching claims counts:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (!user) {
     return (
@@ -68,10 +101,13 @@ const AdminDashboard = () => {
                   <CardHeader className="pb-3">
                     <CardTitle className="flex items-center gap-2 text-orange-800">
                       <Clock className="h-5 w-5" />
-                      Pending Applications
+                      System Status: {loading ? '...' : pendingCount > 0 ? 'Needs Review' : 'Healthy'}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
+                    <div className="text-2xl font-bold text-orange-800 mb-2">
+                      {loading ? '...' : pendingCount}
+                    </div>
                     <p className="text-orange-700 text-sm">
                       Restaurant ownership claims waiting for your review and approval.
                     </p>
@@ -82,12 +118,15 @@ const AdminDashboard = () => {
                   <CardHeader className="pb-3">
                     <CardTitle className="flex items-center gap-2 text-green-800">
                       <CheckCircle className="h-5 w-5" />
-                      Completed Applications
+                      Pending Reviews
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
+                    <div className="text-2xl font-bold text-green-800 mb-2">
+                      {loading ? '...' : completedCount}
+                    </div>
                     <p className="text-green-700 text-sm">
-                      Applications that have been approved or rejected.
+                      Applications that have been approved or rejected with certificate expiry tracking.
                     </p>
                   </CardContent>
                 </Card>
@@ -99,7 +138,7 @@ const AdminDashboard = () => {
                   <p className="text-gray-600">Review and manage all restaurant ownership applications</p>
                 </CardHeader>
                 <CardContent>
-                  <AdminClaimsManager />
+                  <AdminClaimsManager onClaimsUpdate={fetchClaimsCounts} />
                 </CardContent>
               </Card>
             </div>

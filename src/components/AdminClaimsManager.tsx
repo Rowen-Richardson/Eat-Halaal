@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Eye, CheckCircle, XCircle, Clock, ExternalLink, Mail, Phone, FileImage, AlertCircle } from 'lucide-react';
+import { Eye, CheckCircle, XCircle, Clock, ExternalLink, Mail, Phone, FileImage, AlertCircle, Calendar } from 'lucide-react';
 
 interface RestaurantClaim {
   id: string;
@@ -18,6 +19,7 @@ interface RestaurantClaim {
   business_phone: string;
   proof_of_ownership_url: string | null;
   halaal_certificate_url: string;
+  halaal_certificate_expiry_date: string | null;
   additional_notes: string | null;
   status: string;
   created_at: string;
@@ -32,11 +34,16 @@ interface RestaurantClaim {
   } | null;
 }
 
-const AdminClaimsManager = () => {
+interface AdminClaimsManagerProps {
+  onClaimsUpdate?: () => void;
+}
+
+const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
   const [claims, setClaims] = useState<RestaurantClaim[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedClaim, setSelectedClaim] = useState<RestaurantClaim | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [expiryDate, setExpiryDate] = useState('');
   const [processingClaim, setProcessingClaim] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [error, setError] = useState<string | null>(null);
@@ -113,14 +120,20 @@ const AdminClaimsManager = () => {
   };
 
   const handleApproveClaim = async (claimId: string, restaurantId: string, userId: string) => {
+    if (!expiryDate) {
+      toast.error('Please set the halal certificate expiry date');
+      return;
+    }
+
     setProcessingClaim(claimId);
     try {
-      // Update claim status
+      // Update claim status with expiry date
       const { error: claimError } = await supabase
         .from('restaurant_claims')
         .update({
           status: 'approved',
-          reviewed_at: new Date().toISOString()
+          reviewed_at: new Date().toISOString(),
+          halaal_certificate_expiry_date: expiryDate
         })
         .eq('id', claimId);
 
@@ -132,7 +145,8 @@ const AdminClaimsManager = () => {
         .update({
           owner_id: userId,
           claim_status: 'verified',
-          is_verified: true
+          is_verified: true,
+          halaal_certificate_expiry_date: expiryDate
         })
         .eq('id', restaurantId);
 
@@ -152,7 +166,10 @@ const AdminClaimsManager = () => {
       }
 
       toast.success('Claim approved successfully!');
+      setExpiryDate('');
+      setSelectedClaim(null);
       fetchClaims();
+      onClaimsUpdate?.();
     } catch (error) {
       console.error('Error approving claim:', error);
       toast.error('Failed to approve claim');
@@ -195,6 +212,7 @@ const AdminClaimsManager = () => {
       setRejectionReason('');
       setSelectedClaim(null);
       fetchClaims();
+      onClaimsUpdate?.();
     } catch (error) {
       console.error('Error rejecting claim:', error);
       toast.error('Failed to reject claim');
@@ -214,6 +232,20 @@ const AdminClaimsManager = () => {
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
+  };
+
+  const formatExpiryDate = (date: string | null) => {
+    if (!date) return 'Not set';
+    return new Date(date).toLocaleDateString();
+  };
+
+  const isExpiryNear = (date: string | null) => {
+    if (!date) return false;
+    const expiryDate = new Date(date);
+    const today = new Date();
+    const diffTime = expiryDate.getTime() - today.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays <= 30; // Expiry within 30 days
   };
 
   const filteredClaims = claims.filter(claim => {
@@ -306,6 +338,15 @@ const AdminClaimsManager = () => {
                     <div className="flex items-center gap-3 mb-2">
                       <h3 className="font-semibold text-lg">{claim.restaurants?.name || 'Unknown Restaurant'}</h3>
                       {getStatusBadge(claim.status)}
+                      {claim.status === 'approved' && claim.halaal_certificate_expiry_date && (
+                        <Badge 
+                          variant="outline" 
+                          className={`${isExpiryNear(claim.halaal_certificate_expiry_date) ? 'text-orange-600 border-orange-600' : 'text-blue-600 border-blue-600'}`}
+                        >
+                          <Calendar className="h-3 w-3 mr-1" />
+                          Expires: {formatExpiryDate(claim.halaal_certificate_expiry_date)}
+                        </Badge>
+                      )}
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -383,15 +424,51 @@ const AdminClaimsManager = () => {
 
                   {claim.status === 'pending' && (
                     <div className="flex gap-2 ml-4">
-                      <Button
-                        onClick={() => handleApproveClaim(claim.id, claim.restaurant_id, claim.user_id)}
-                        disabled={processingClaim === claim.id}
-                        className="bg-green-600 hover:bg-green-700"
-                        size="sm"
-                      >
-                        <CheckCircle className="h-4 w-4 mr-1" />
-                        Approve
-                      </Button>
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button
+                            className="bg-green-600 hover:bg-green-700"
+                            size="sm"
+                            onClick={() => setSelectedClaim(claim)}
+                          >
+                            <CheckCircle className="h-4 w-4 mr-1" />
+                            Approve
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Approve Claim</DialogTitle>
+                          </DialogHeader>
+                          <div className="space-y-4">
+                            <p>Approve the claim for {claim.restaurants?.name || 'this restaurant'}?</p>
+                            <div>
+                              <Label htmlFor="expiry_date">Halal Certificate Expiry Date *</Label>
+                              <Input
+                                id="expiry_date"
+                                type="date"
+                                value={expiryDate}
+                                onChange={(e) => setExpiryDate(e.target.value)}
+                                required
+                              />
+                            </div>
+                            <div className="flex gap-2 justify-end">
+                              <Button variant="outline" onClick={() => {
+                                setExpiryDate('');
+                                setSelectedClaim(null);
+                              }}>
+                                Cancel
+                              </Button>
+                              <Button
+                                onClick={() => handleApproveClaim(claim.id, claim.restaurant_id, claim.user_id)}
+                                disabled={processingClaim === claim.id || !expiryDate}
+                                className="bg-green-600 hover:bg-green-700"
+                              >
+                                Approve Claim
+                              </Button>
+                            </div>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
                       
                       <Dialog>
                         <DialogTrigger asChild>
