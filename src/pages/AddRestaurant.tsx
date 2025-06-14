@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -141,74 +142,58 @@ const AddRestaurant = () => {
   };
 
   const checkForDuplicates = async () => {
+    // Only check for duplicates if we have basic info, but don't block submission
     if (!formData.name || !formData.address || !formData.city) {
       return false;
     }
 
-    const duplicateCheck = await checkForDuplicateRestaurant(
-      formData.name,
-      formData.address,
-      formData.city,
-      formData.province
-    );
+    try {
+      const duplicateCheck = await checkForDuplicateRestaurant(
+        formData.name,
+        formData.address,
+        formData.city,
+        formData.province
+      );
 
-    if (duplicateCheck.isDuplicate && duplicateCheck.existingRestaurant) {
-      setDuplicateRestaurant(duplicateCheck.existingRestaurant);
-      setShowDuplicateDialog(true);
-      return true;
+      if (duplicateCheck.isDuplicate && duplicateCheck.existingRestaurant) {
+        setDuplicateRestaurant(duplicateCheck.existingRestaurant);
+        setShowDuplicateDialog(true);
+        return true;
+      }
+    } catch (error) {
+      console.error('Error checking for duplicates:', error);
+      // Don't block submission if duplicate check fails
     }
 
     return false;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!termsAccepted) {
-      toast.error('Please accept the terms and conditions');
-      return;
-    }
-
-    if (!formData.name || !formData.address || !formData.city) {
-      toast.error('Please fill in all required fields');
-      return;
-    }
-
-    if (selectedRestaurantTypes.length === 0) {
-      toast.error('Please select at least one restaurant type');
-      return;
-    }
-
-    const hasDuplicate = await checkForDuplicates();
-    if (hasDuplicate) {
-      return;
-    }
-
+  const submitRestaurant = async () => {
     setLoading(true);
 
     try {
-      // Prepare the data for insertion - only include fields that exist in the database
+      // Prepare only the fields that exist in the database
       const restaurantData = {
-        name: formData.name,
-        address: formData.address,
-        city: formData.city,
+        name: formData.name || 'Restaurant', // Provide default if empty
+        address: formData.address || 'Address not provided',
+        city: formData.city || 'City not provided',
         province: formData.province,
-        postal_code: formData.postal_code,
-        phone: formData.phone,
-        email: formData.email,
-        website: formData.website,
-        instagram: formData.instagram,
-        facebook: formData.facebook,
-        tiktok: formData.tiktok,
-        description: formData.description,
-        restaurant_type: selectedRestaurantTypes[0] as RestaurantType,
-        cuisine_type: selectedCuisineTypes.length > 0 ? selectedCuisineTypes.join(',') : '',
-        price_range: formData.price_range,
+        postal_code: formData.postal_code || null,
+        phone: formData.phone || null,
+        email: formData.email || null,
+        website: formData.website || null,
+        instagram: formData.instagram || null,
+        facebook: formData.facebook || null,
+        tiktok: formData.tiktok || null,
+        description: formData.description || null,
+        restaurant_type: selectedRestaurantTypes.length > 0 ? selectedRestaurantTypes[0] as RestaurantType : 'casual_dining',
+        cuisine_type: selectedCuisineTypes.length > 0 ? selectedCuisineTypes.join(',') : null,
+        price_range: formData.price_range || 'R',
         halaal_certificate_expiry_date: formData.halaal_certificate_expiry_date || null,
         owner_id: user?.id || null,
         is_verified: false,
-        is_active: true, // Restaurant is immediately active
-        verification_status: 'approved' // Auto-approved for immediate listing
+        is_active: true,
+        verification_status: 'approved'
       };
 
       console.log('Submitting restaurant data:', restaurantData);
@@ -219,8 +204,12 @@ const AddRestaurant = () => {
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Database error:', error);
+        throw error;
+      }
 
+      console.log('Restaurant added successfully:', data);
       toast.success('Restaurant added successfully! It\'s now live on Eat Halaal.');
       navigate('/restaurants');
     } catch (error) {
@@ -231,54 +220,27 @@ const AddRestaurant = () => {
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Minimal validation - only check terms acceptance
+    if (!termsAccepted) {
+      toast.error('Please accept the terms and conditions');
+      return;
+    }
+
+    // Check for duplicates but don't block submission
+    const hasDuplicate = await checkForDuplicates();
+    if (hasDuplicate) {
+      return; // Show duplicate dialog
+    }
+
+    await submitRestaurant();
+  };
+
   const handleContinueWithDuplicate = async () => {
     setShowDuplicateDialog(false);
-    
-    setLoading(true);
-
-    try {
-      // Prepare the data for insertion - only include fields that exist in the database
-      const restaurantData = {
-        name: formData.name,
-        address: formData.address,
-        city: formData.city,
-        province: formData.province,
-        postal_code: formData.postal_code,
-        phone: formData.phone,
-        email: formData.email,
-        website: formData.website,
-        instagram: formData.instagram,
-        facebook: formData.facebook,
-        tiktok: formData.tiktok,
-        description: formData.description,
-        restaurant_type: selectedRestaurantTypes[0] as RestaurantType,
-        cuisine_type: selectedCuisineTypes.length > 0 ? selectedCuisineTypes.join(',') : '',
-        price_range: formData.price_range,
-        halaal_certificate_expiry_date: formData.halaal_certificate_expiry_date || null,
-        owner_id: user?.id || null,
-        is_verified: false,
-        is_active: true, // Restaurant is immediately active
-        verification_status: 'approved' // Auto-approved for immediate listing
-      };
-
-      console.log('Submitting restaurant data (duplicate confirmed):', restaurantData);
-
-      const { data, error } = await supabase
-        .from('restaurants')
-        .insert([restaurantData])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      toast.success('Restaurant added successfully! It\'s now live on Eat Halaal.');
-      navigate('/restaurants');
-    } catch (error) {
-      console.error('Error adding restaurant:', error);
-      toast.error('Failed to add restaurant. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+    await submitRestaurant();
   };
 
   return (
@@ -308,13 +270,13 @@ const AddRestaurant = () => {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <Label htmlFor="name" className="text-sm font-medium text-gray-700">Restaurant Name *</Label>
+                    <Label htmlFor="name" className="text-sm font-medium text-gray-700">Restaurant Name</Label>
                     <Input
                       id="name"
                       value={formData.name}
                       onChange={(e) => handleInputChange('name', e.target.value)}
                       className="mt-1"
-                      required
+                      placeholder="Enter restaurant name"
                     />
                   </div>
 
@@ -341,29 +303,29 @@ const AddRestaurant = () => {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="md:col-span-2">
-                    <Label htmlFor="address" className="text-sm font-medium text-gray-700">Street Address *</Label>
+                    <Label htmlFor="address" className="text-sm font-medium text-gray-700">Street Address</Label>
                     <Input
                       id="address"
                       value={formData.address}
                       onChange={(e) => handleInputChange('address', e.target.value)}
                       className="mt-1"
-                      required
+                      placeholder="Enter street address"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="city" className="text-sm font-medium text-gray-700">City *</Label>
+                    <Label htmlFor="city" className="text-sm font-medium text-gray-700">City</Label>
                     <Input
                       id="city"
                       value={formData.city}
                       onChange={(e) => handleInputChange('city', e.target.value)}
                       className="mt-1"
-                      required
+                      placeholder="Enter city"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="province" className="text-sm font-medium text-gray-700">Province *</Label>
+                    <Label htmlFor="province" className="text-sm font-medium text-gray-700">Province</Label>
                     <Select value={formData.province} onValueChange={(value) => handleInputChange('province', value)}>
                       <SelectTrigger className="mt-1">
                         <SelectValue placeholder="Select province" />
@@ -389,6 +351,7 @@ const AddRestaurant = () => {
                       value={formData.postal_code}
                       onChange={(e) => handleInputChange('postal_code', e.target.value)}
                       className="mt-1"
+                      placeholder="Enter postal code"
                     />
                   </div>
                 </div>
@@ -463,7 +426,7 @@ const AddRestaurant = () => {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <Label className="text-sm font-medium text-gray-700">Restaurant Type * ({selectedRestaurantTypes.length} selected)</Label>
+                    <Label className="text-sm font-medium text-gray-700">Restaurant Type ({selectedRestaurantTypes.length} selected)</Label>
                     <div className="mt-1">
                       <MultiSelectDropdown
                         options={restaurantTypeOptions}
@@ -576,14 +539,13 @@ const AddRestaurant = () => {
                 {formData.is_owner && (
                   <div className="space-y-6 p-4 bg-green-50 rounded-lg border border-green-200">
                     <div>
-                      <Label htmlFor="owner_name" className="text-sm font-medium text-gray-700">Owner Name *</Label>
+                      <Label htmlFor="owner_name" className="text-sm font-medium text-gray-700">Owner Name</Label>
                       <Input
                         id="owner_name"
                         value={formData.owner_name}
                         onChange={(e) => handleInputChange('owner_name', e.target.value)}
                         className="mt-1"
                         placeholder="Full name as on ID"
-                        required={formData.is_owner}
                       />
                     </div>
 
@@ -679,7 +641,7 @@ const AddRestaurant = () => {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={loading || !termsAccepted || selectedRestaurantTypes.length === 0 || (formData.is_owner && !formData.owner_name)}
+                  disabled={loading || !termsAccepted}
                   className="flex-1 bg-gradient-to-r from-green-500 to-amber-500 hover:from-green-600 hover:to-amber-600 text-white border-0"
                 >
                   {loading ? 'Adding Restaurant...' : 'Add Restaurant'}
