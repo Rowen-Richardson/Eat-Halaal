@@ -196,9 +196,12 @@ export type Database = {
           avatar_url: string | null
           bio: string | null
           created_at: string | null
+          current_level: string | null
           full_name: string | null
           id: string
+          level_points: number | null
           location: string | null
+          review_count: number | null
           review_score: number | null
           reviewer_level: Database["public"]["Enums"]["reviewer_level"] | null
           updated_at: string | null
@@ -208,9 +211,12 @@ export type Database = {
           avatar_url?: string | null
           bio?: string | null
           created_at?: string | null
+          current_level?: string | null
           full_name?: string | null
           id: string
+          level_points?: number | null
           location?: string | null
+          review_count?: number | null
           review_score?: number | null
           reviewer_level?: Database["public"]["Enums"]["reviewer_level"] | null
           updated_at?: string | null
@@ -220,9 +226,12 @@ export type Database = {
           avatar_url?: string | null
           bio?: string | null
           created_at?: string | null
+          current_level?: string | null
           full_name?: string | null
           id?: string
+          level_points?: number | null
           location?: string | null
+          review_count?: number | null
           review_score?: number | null
           reviewer_level?: Database["public"]["Enums"]["reviewer_level"] | null
           updated_at?: string | null
@@ -271,45 +280,54 @@ export type Database = {
       promotions: {
         Row: {
           budget: number | null
+          click_count: number | null
           content_url: string | null
           created_at: string | null
           description: string | null
           end_date: string
           id: string
+          image_url: string | null
           restaurant_id: string
           start_date: string
           status: string | null
           target_region: string | null
           title: string
           updated_at: string | null
+          view_count: number | null
         }
         Insert: {
           budget?: number | null
+          click_count?: number | null
           content_url?: string | null
           created_at?: string | null
           description?: string | null
           end_date: string
           id?: string
+          image_url?: string | null
           restaurant_id: string
           start_date: string
           status?: string | null
           target_region?: string | null
           title: string
           updated_at?: string | null
+          view_count?: number | null
         }
         Update: {
           budget?: number | null
+          click_count?: number | null
           content_url?: string | null
           created_at?: string | null
           description?: string | null
           end_date?: string
           id?: string
+          image_url?: string | null
           restaurant_id?: string
           start_date?: string
           status?: string | null
           target_region?: string | null
           title?: string
           updated_at?: string | null
+          view_count?: number | null
         }
         Relationships: [
           {
@@ -423,6 +441,7 @@ export type Database = {
           description: string | null
           email: string | null
           facebook: string | null
+          halaal_certificate_image_url: string | null
           halaal_certificate_url: string | null
           id: string
           instagram: string | null
@@ -445,6 +464,8 @@ export type Database = {
           tiktok: string | null
           total_reviews: number | null
           updated_at: string | null
+          verification_notes: string | null
+          verification_status: string | null
           website: string | null
         }
         Insert: {
@@ -457,6 +478,7 @@ export type Database = {
           description?: string | null
           email?: string | null
           facebook?: string | null
+          halaal_certificate_image_url?: string | null
           halaal_certificate_url?: string | null
           id?: string
           instagram?: string | null
@@ -479,6 +501,8 @@ export type Database = {
           tiktok?: string | null
           total_reviews?: number | null
           updated_at?: string | null
+          verification_notes?: string | null
+          verification_status?: string | null
           website?: string | null
         }
         Update: {
@@ -491,6 +515,7 @@ export type Database = {
           description?: string | null
           email?: string | null
           facebook?: string | null
+          halaal_certificate_image_url?: string | null
           halaal_certificate_url?: string | null
           id?: string
           instagram?: string | null
@@ -513,6 +538,8 @@ export type Database = {
           tiktok?: string | null
           total_reviews?: number | null
           updated_at?: string | null
+          verification_notes?: string | null
+          verification_status?: string | null
           website?: string | null
         }
         Relationships: [
@@ -614,6 +641,42 @@ export type Database = {
           },
           {
             foreignKeyName: "reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roulette_history: {
+        Row: {
+          created_at: string | null
+          id: string
+          restaurant_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          restaurant_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          restaurant_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roulette_history_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roulette_history_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -889,6 +952,42 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "user_activity_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_bookmarks: {
+        Row: {
+          created_at: string | null
+          id: string
+          restaurant_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          restaurant_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          restaurant_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_bookmarks_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_bookmarks_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"

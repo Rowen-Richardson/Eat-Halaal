@@ -7,10 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Star, MapPin, Phone, Globe, Clock, Heart, Share2, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
+import TikTokEmbed from '@/components/TikTokEmbed';
+import StaffTipping from '@/components/StaffTipping';
 
 interface Restaurant {
   id: string;
@@ -48,19 +52,22 @@ const RestaurantDetails = () => {
   const { user } = useAuth();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [staffMembers, setStaffMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isFavorited, setIsFavorited] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [reviewData, setReviewData] = useState({
     rating: 5,
     title: '',
-    content: ''
+    content: '',
+    tiktok_url: ''
   });
 
   useEffect(() => {
     if (id) {
       fetchRestaurantDetails();
       fetchReviews();
+      fetchStaffMembers();
       checkFavoriteStatus();
     }
   }, [id, user]);
@@ -96,6 +103,19 @@ const RestaurantDetails = () => {
       console.error('Error fetching reviews:', error);
     } else {
       setReviews(data || []);
+    }
+  };
+
+  const fetchStaffMembers = async () => {
+    const { data, error } = await supabase
+      .from('restaurant_staff')
+      .select('*')
+      .eq('restaurant_id', id);
+
+    if (error) {
+      console.error('Error fetching staff:', error);
+    } else {
+      setStaffMembers(data || []);
     }
   };
 
@@ -157,7 +177,8 @@ const RestaurantDetails = () => {
         restaurant_id: id,
         rating: reviewData.rating,
         title: reviewData.title,
-        content: reviewData.content
+        content: reviewData.content,
+        tiktok_url: reviewData.tiktok_url || null
       });
 
     if (error) {
@@ -169,7 +190,7 @@ const RestaurantDetails = () => {
     } else {
       toast.success('Review submitted successfully!');
       setShowReviewForm(false);
-      setReviewData({ rating: 5, title: '', content: '' });
+      setReviewData({ rating: 5, title: '', content: '', tiktok_url: '' });
       fetchReviews();
       fetchRestaurantDetails(); // Refresh to update rating
     }
@@ -291,7 +312,7 @@ const RestaurantDetails = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Contact Info */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle>Contact Information</CardTitle>
@@ -338,6 +359,12 @@ const RestaurantDetails = () => {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Staff Tipping Component */}
+            <StaffTipping 
+              staffMembers={staffMembers} 
+              restaurantName={restaurant?.name || ''} 
+            />
           </div>
 
           {/* Reviews */}
@@ -359,7 +386,7 @@ const RestaurantDetails = () => {
                     
                     <div className="space-y-4">
                       <div>
-                        <label className="block text-sm font-medium mb-2">Rating</label>
+                        <Label htmlFor="rating">Rating</Label>
                         <Select value={reviewData.rating.toString()} onValueChange={(value) => setReviewData(prev => ({ ...prev, rating: parseInt(value) }))}>
                           <SelectTrigger className="w-32">
                             <SelectValue />
@@ -377,24 +404,37 @@ const RestaurantDetails = () => {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium mb-2">Title</label>
-                        <input
-                          type="text"
+                        <Label htmlFor="title">Title</Label>
+                        <Input
+                          id="title"
                           value={reviewData.title}
                           onChange={(e) => setReviewData(prev => ({ ...prev, title: e.target.value }))}
-                          className="w-full px-3 py-2 border rounded-md"
                           placeholder="Give your review a title..."
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium mb-2">Review</label>
+                        <Label htmlFor="content">Review</Label>
                         <Textarea
+                          id="content"
                           value={reviewData.content}
                           onChange={(e) => setReviewData(prev => ({ ...prev, content: e.target.value }))}
                           placeholder="Share your experience..."
                           rows={4}
                         />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="tiktok">TikTok Video URL (Optional)</Label>
+                        <Input
+                          id="tiktok"
+                          value={reviewData.tiktok_url}
+                          onChange={(e) => setReviewData(prev => ({ ...prev, tiktok_url: e.target.value }))}
+                          placeholder="https://www.tiktok.com/@user/video/..."
+                        />
+                        <p className="text-sm text-gray-500 mt-1">
+                          Share a TikTok video of your experience at this restaurant
+                        </p>
                       </div>
 
                       <div className="flex gap-2">
@@ -435,7 +475,13 @@ const RestaurantDetails = () => {
                       </div>
                       
                       {review.content && (
-                        <p className="text-gray-700">{review.content}</p>
+                        <p className="text-gray-700 mb-3">{review.content}</p>
+                      )}
+
+                      {review.tiktok_url && (
+                        <div className="mb-3">
+                          <TikTokEmbed url={review.tiktok_url} />
+                        </div>
                       )}
                       
                       <Separator className="mt-4" />
