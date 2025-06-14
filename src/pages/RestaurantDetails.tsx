@@ -223,11 +223,8 @@ const RestaurantDetails = () => {
         });
 
       if (error) {
-        if (error.code === '23505') {
-          toast.error('You have already reviewed this restaurant');
-        } else {
-          toast.error('Error submitting review');
-        }
+        toast.error('Error submitting review');
+        console.error('Error submitting review:', error);
       } else {
         toast.success('Review submitted successfully!');
         setShowReviewForm(false);
