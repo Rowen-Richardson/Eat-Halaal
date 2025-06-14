@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -7,14 +8,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Eye, Star, Users, TrendingUp, DollarSign, Clock, Edit, ChefHat, MessageSquare, BarChart3, Activity, Download } from 'lucide-react';
+import { Eye, Star, Users, TrendingUp, DollarSign, Clock, Edit, ChefHat, MessageSquare, BarChart3, Activity, Download, Crown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Header from '@/components/Header';
 import PostManager from '@/components/PostManager';
 import AnalyticsChart from '@/components/AnalyticsChart';
 import MostViewedDishes from '@/components/MostViewedDishes';
 import MenuVisibilitySettings from '@/components/MenuVisibilitySettings';
+import SubscriptionManager from '@/components/SubscriptionManager';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useSubscription } from '@/hooks/useSubscription';
 
 interface Restaurant {
   id: string;
@@ -31,6 +34,8 @@ interface Restaurant {
   is_active: boolean;
   opening_hours: any;
   description: string;
+  subscription_tier: string;
+  subscription_end: string;
 }
 
 const RestaurantDashboard = () => {
@@ -40,6 +45,7 @@ const RestaurantDashboard = () => {
   const [analyticsRange, setAnalyticsRange] = useState('30');
   const [receipts, setReceipts] = useState([]);
   
+  const { subscription, hasFeature } = useSubscription();
   const { data: analyticsData, loading: analyticsLoading } = useAnalytics(
     restaurant?.id || '', 
     parseInt(analyticsRange)
@@ -95,6 +101,29 @@ const RestaurantDashboard = () => {
     );
   };
 
+  const getSubscriptionBadge = () => {
+    if (!subscription) return null;
+    
+    const colors = {
+      basic: 'bg-gray-100 text-gray-800',
+      sizzlin: 'bg-orange-100 text-orange-800',
+      super_hot: 'bg-red-100 text-red-800'
+    };
+
+    const labels = {
+      basic: 'Basic',
+      sizzlin: "Sizzlin'",
+      super_hot: 'Super Hot'
+    };
+
+    return (
+      <Badge className={colors[subscription.tier]}>
+        <Crown className="h-3 w-3 mr-1" />
+        {labels[subscription.tier]}
+      </Badge>
+    );
+  };
+
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -147,6 +176,7 @@ const RestaurantDashboard = () => {
                 {restaurant?.is_halaal_certified && (
                   <Badge className="bg-yellow-100 text-yellow-800">Halaal Certified</Badge>
                 )}
+                {getSubscriptionBadge()}
               </div>
               <p className="text-gray-600 mt-1">
                 {restaurant?.address}, {restaurant?.city}, {restaurant?.province}
@@ -257,50 +287,65 @@ const RestaurantDashboard = () => {
           </TabsContent>
 
           <TabsContent value="analytics" className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold">Analytics Dashboard</h2>
-              <Select value={analyticsRange} onValueChange={setAnalyticsRange}>
-                <SelectTrigger className="w-48">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="7">Last 7 days</SelectItem>
-                  <SelectItem value="30">Last 30 days</SelectItem>
-                  <SelectItem value="90">Last 90 days</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {!hasFeature('hasAdvancedAnalytics') ? (
+              <Card>
+                <CardContent className="p-6 text-center">
+                  <BarChart3 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">Advanced Analytics</h3>
+                  <p className="text-gray-600 mb-4">Upgrade to Sizzlin' or Super Hot to access detailed analytics and insights.</p>
+                  <Link to="#subscription">
+                    <Button>Upgrade Now</Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-bold">Analytics Dashboard</h2>
+                  <Select value={analyticsRange} onValueChange={setAnalyticsRange}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="7">Last 7 days</SelectItem>
+                      <SelectItem value="30">Last 30 days</SelectItem>
+                      <SelectItem value="90">Last 90 days</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <AnalyticsChart
-                data={analyticsData}
-                type="line"
-                title="Daily Views"
-                dataKey="views"
-                color="#22c55e"
-              />
-              <AnalyticsChart
-                data={analyticsData}
-                type="bar"
-                title="Profile Visits"
-                dataKey="profile_visits"
-                color="#3b82f6"
-              />
-              <AnalyticsChart
-                data={analyticsData}
-                type="line"
-                title="Menu Views"
-                dataKey="menu_views"
-                color="#f59e0b"
-              />
-              <AnalyticsChart
-                data={analyticsData}
-                type="bar"
-                title="Contact Clicks"
-                dataKey="contact_clicks"
-                color="#ef4444"
-              />
-            </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <AnalyticsChart
+                    data={analyticsData}
+                    type="line"
+                    title="Daily Views"
+                    dataKey="views"
+                    color="#22c55e"
+                  />
+                  <AnalyticsChart
+                    data={analyticsData}
+                    type="bar"
+                    title="Profile Visits"
+                    dataKey="profile_visits"
+                    color="#3b82f6"
+                  />
+                  <AnalyticsChart
+                    data={analyticsData}
+                    type="line"
+                    title="Menu Views"
+                    dataKey="menu_views"
+                    color="#f59e0b"
+                  />
+                  <AnalyticsChart
+                    data={analyticsData}
+                    type="bar"
+                    title="Contact Clicks"
+                    dataKey="contact_clicks"
+                    color="#ef4444"
+                  />
+                </div>
+              </>
+            )}
           </TabsContent>
 
           <TabsContent value="menu" className="space-y-6">
@@ -310,10 +355,21 @@ const RestaurantDashboard = () => {
                   <CardTitle>Menu Management</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p>Manage your restaurant's menu items here. Add, edit, or remove items to keep your menu up-to-date.</p>
-                  <Link to="/menu/edit">
-                    <Button className="mt-4">Edit Menu</Button>
-                  </Link>
+                  {!hasFeature('hasMenuUpload') ? (
+                    <div className="text-center">
+                      <p className="text-gray-600 mb-4">Upgrade to Sizzlin' or Super Hot to upload and manage your full menu.</p>
+                      <Link to="#subscription">
+                        <Button>Upgrade Now</Button>
+                      </Link>
+                    </div>
+                  ) : (
+                    <div>
+                      <p>Manage your restaurant's menu items here. Add, edit, or remove items to keep your menu up-to-date.</p>
+                      <Link to="/menu/edit">
+                        <Button className="mt-4">Edit Menu</Button>
+                      </Link>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
               
@@ -393,14 +449,7 @@ const RestaurantDashboard = () => {
           </TabsContent>
 
           <TabsContent value="subscription">
-            <Card>
-              <CardHeader>
-                <CardTitle>Subscription Details</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p>Manage your restaurant's subscription plan. Upgrade or downgrade your plan to access additional features and benefits.</p>
-              </CardContent>
-            </Card>
+            <SubscriptionManager />
           </TabsContent>
         </Tabs>
       </div>
