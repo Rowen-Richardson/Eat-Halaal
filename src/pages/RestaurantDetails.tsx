@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -561,38 +560,6 @@ const RestaurantDetails = () => {
                           {isRestaurantOpen() && (
                             <Badge className="bg-green-100 text-green-800 ml-2">Open Now</Badge>
                           )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <Separator />
-
-                    <div>
-                      <h4 className="font-semibold text-gray-900 mb-2">Delivery Options</h4>
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle className="h-4 w-4 text-green-600" />
-                          <span>In-house Delivery</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <CheckCircle className="h-4 w-4 text-green-600" />
-                          <span>Uber Eats</span>
-                          <Button variant="outline" size="sm" asChild>
-                            <a href="#" target="_blank">
-                              <ExternalLink className="h-3 w-3 mr-1" />
-                              Order
-                            </a>
-                          </Button>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <CheckCircle className="h-4 w-4 text-green-600" />
-                          <span>Mr D Food</span>
-                          <Button variant="outline" size="sm" asChild>
-                            <a href="#" target="_blank">
-                              <ExternalLink className="h-3 w-3 mr-1" />
-                              Order
-                            </a>
-                          </Button>
                         </div>
                       </div>
                     </div>
