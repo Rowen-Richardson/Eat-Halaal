@@ -95,6 +95,13 @@ const GooglePlacesSearch: React.FC<GooglePlacesSearchProps> = ({
     setSearchTerm(place.name);
   };
 
+  const handleManualEntry = () => {
+    console.log('Manual entry clicked');
+    if (onManualEntry) {
+      onManualEntry();
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
@@ -114,17 +121,15 @@ const GooglePlacesSearch: React.FC<GooglePlacesSearchProps> = ({
         </Button>
       </div>
 
-      {onManualEntry && (
-        <div className="text-center">
-          <Button 
-            variant="link" 
-            onClick={onManualEntry}
-            className="text-sm text-gray-600"
-          >
-            Can't find your restaurant? Add manually
-          </Button>
-        </div>
-      )}
+      <div className="text-center">
+        <Button 
+          variant="link" 
+          onClick={handleManualEntry}
+          className="text-sm text-gray-600 hover:text-green-600"
+        >
+          Can't find your restaurant? Add manually
+        </Button>
+      </div>
 
       {showResults && (
         <div className="space-y-2 max-h-96 overflow-y-auto">
