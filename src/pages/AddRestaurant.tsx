@@ -35,7 +35,6 @@ interface RestaurantData {
   restaurant_type: RestaurantType;
   cuisine_type: string;
   price_range: string;
-  halaal_certification_body: string;
   halaal_certificate_expiry_date: string;
   is_owner: boolean;
   owner_name: string;
@@ -84,6 +83,7 @@ const AddRestaurant = () => {
   const [certificateFile, setCertificateFile] = useState<File | null>(null);
   const [restaurantImages, setRestaurantImages] = useState<File[]>([]);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [selectedCertificationBody, setSelectedCertificationBody] = useState('');
 
   const [formData, setFormData] = useState<RestaurantData>({
     name: '',
@@ -101,7 +101,6 @@ const AddRestaurant = () => {
     restaurant_type: 'casual_dining',
     cuisine_type: '',
     price_range: 'R',
-    halaal_certification_body: '',
     halaal_certificate_expiry_date: '',
     is_owner: false,
     owner_name: ''
@@ -188,11 +187,24 @@ const AddRestaurant = () => {
     setLoading(true);
 
     try {
-      // Prepare the data for insertion - restaurant goes live immediately
+      // Prepare the data for insertion - only include fields that exist in the database
       const restaurantData = {
-        ...formData,
+        name: formData.name,
+        address: formData.address,
+        city: formData.city,
+        province: formData.province,
+        postal_code: formData.postal_code,
+        phone: formData.phone,
+        email: formData.email,
+        website: formData.website,
+        instagram: formData.instagram,
+        facebook: formData.facebook,
+        tiktok: formData.tiktok,
+        description: formData.description,
         restaurant_type: selectedRestaurantTypes[0] as RestaurantType,
         cuisine_type: selectedCuisineTypes.length > 0 ? selectedCuisineTypes.join(',') : '',
+        price_range: formData.price_range,
+        halaal_certificate_expiry_date: formData.halaal_certificate_expiry_date || null,
         owner_id: user?.id || null,
         is_verified: false,
         is_active: true, // Restaurant is immediately active
@@ -225,11 +237,24 @@ const AddRestaurant = () => {
     setLoading(true);
 
     try {
-      // Prepare the data for insertion - restaurant goes live immediately even if duplicate confirmed
+      // Prepare the data for insertion - only include fields that exist in the database
       const restaurantData = {
-        ...formData,
+        name: formData.name,
+        address: formData.address,
+        city: formData.city,
+        province: formData.province,
+        postal_code: formData.postal_code,
+        phone: formData.phone,
+        email: formData.email,
+        website: formData.website,
+        instagram: formData.instagram,
+        facebook: formData.facebook,
+        tiktok: formData.tiktok,
+        description: formData.description,
         restaurant_type: selectedRestaurantTypes[0] as RestaurantType,
         cuisine_type: selectedCuisineTypes.length > 0 ? selectedCuisineTypes.join(',') : '',
+        price_range: formData.price_range,
+        halaal_certificate_expiry_date: formData.halaal_certificate_expiry_date || null,
         owner_id: user?.id || null,
         is_verified: false,
         is_active: true, // Restaurant is immediately active
@@ -551,13 +576,14 @@ const AddRestaurant = () => {
                 {formData.is_owner && (
                   <div className="space-y-6 p-4 bg-green-50 rounded-lg border border-green-200">
                     <div>
-                      <Label htmlFor="owner_name" className="text-sm font-medium text-gray-700">Owner Name</Label>
+                      <Label htmlFor="owner_name" className="text-sm font-medium text-gray-700">Owner Name *</Label>
                       <Input
                         id="owner_name"
                         value={formData.owner_name}
                         onChange={(e) => handleInputChange('owner_name', e.target.value)}
                         className="mt-1"
                         placeholder="Full name as on ID"
+                        required={formData.is_owner}
                       />
                     </div>
 
@@ -569,8 +595,8 @@ const AddRestaurant = () => {
                         <div>
                           <Label htmlFor="certification_body" className="text-sm font-medium text-gray-700">Certification Body</Label>
                           <Select 
-                            value={formData.halaal_certification_body} 
-                            onValueChange={(value) => handleInputChange('halaal_certification_body', value)}
+                            value={selectedCertificationBody} 
+                            onValueChange={setSelectedCertificationBody}
                           >
                             <SelectTrigger className="mt-1">
                               <SelectValue placeholder="Select certification body" />
@@ -653,7 +679,7 @@ const AddRestaurant = () => {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={loading || !termsAccepted || selectedRestaurantTypes.length === 0}
+                  disabled={loading || !termsAccepted || selectedRestaurantTypes.length === 0 || (formData.is_owner && !formData.owner_name)}
                   className="flex-1 bg-gradient-to-r from-green-500 to-amber-500 hover:from-green-600 hover:to-amber-600 text-white border-0"
                 >
                   {loading ? 'Adding Restaurant...' : 'Add Restaurant'}
