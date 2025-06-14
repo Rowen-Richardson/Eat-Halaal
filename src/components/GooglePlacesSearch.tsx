@@ -15,12 +15,15 @@ interface PlaceResult {
   website?: string;
   rating?: number;
   opening_hours?: string[];
+  place_id?: string;
 }
 
 interface GooglePlacesSearchProps {
   onPlaceSelect: (place: PlaceResult) => void;
   onManualEntry?: () => void;
 }
+
+const GOOGLE_PLACES_API_KEY = 'AIzaSyCYNNq9CKNQeg5MlWAsmebqFiEfT1RjYmc';
 
 const GooglePlacesSearch: React.FC<GooglePlacesSearchProps> = ({ 
   onPlaceSelect, 
@@ -31,7 +34,6 @@ const GooglePlacesSearch: React.FC<GooglePlacesSearchProps> = ({
   const [isSearching, setIsSearching] = useState(false);
   const [showResults, setShowResults] = useState(false);
 
-  // Mock search function - replace with actual Google Places API integration
   const searchPlaces = async (query: string) => {
     if (!query.trim()) {
       setResults([]);
@@ -41,48 +43,115 @@ const GooglePlacesSearch: React.FC<GooglePlacesSearchProps> = ({
 
     setIsSearching(true);
     
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 800));
-    
-    // Mock results - replace with actual Google Places API call
-    const mockResults: PlaceResult[] = [
-      {
-        name: "Mama's Kitchen",
-        address: "123 Long Street",
-        city: "Cape Town",
-        province: "Western Cape",
-        postal_code: "8001",
-        phone: "+27 21 123 4567",
-        website: "https://mamaskitchen.co.za",
-        rating: 4.5,
-        opening_hours: ["Mon-Fri: 8:00-22:00", "Sat-Sun: 9:00-23:00"]
-      },
-      {
-        name: "Spice Route Restaurant",
-        address: "456 Kloof Street",
-        city: "Cape Town",
-        province: "Western Cape", 
-        postal_code: "8001",
-        phone: "+27 21 456 7890",
-        rating: 4.2
-      },
-      {
-        name: "The Halaal Corner",
-        address: "789 Main Road",
-        city: "Cape Town",
-        province: "Western Cape",
-        postal_code: "7925",
-        website: "https://halaalcorner.co.za",
-        rating: 4.8
-      }
-    ].filter(place => 
-      place.name.toLowerCase().includes(query.toLowerCase()) ||
-      place.address.toLowerCase().includes(query.toLowerCase())
-    );
+    try {
+      // First, search for places using Text Search API
+      const searchResponse = await fetch(
+        `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query + ' restaurant South Africa')}&key=${GOOGLE_PLACES_API_KEY}`,
+        {
+          method: 'GET',
+        }
+      );
 
-    setResults(mockResults);
-    setShowResults(true);
-    setIsSearching(false);
+      if (!searchResponse.ok) {
+        throw new Error('Failed to search places');
+      }
+
+      const searchData = await searchResponse.json();
+      
+      if (searchData.status !== 'OK' && searchData.status !== 'ZERO_RESULTS') {
+        throw new Error(`Places API error: ${searchData.status}`);
+      }
+
+      const places = searchData.results || [];
+      const placeResults: PlaceResult[] = [];
+
+      // Get detailed information for each place
+      for (const place of places.slice(0, 5)) { // Limit to 5 results
+        try {
+          const detailsResponse = await fetch(
+            `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,formatted_phone_number,website,rating,opening_hours,address_components&key=${GOOGLE_PLACES_API_KEY}`
+          );
+
+          if (detailsResponse.ok) {
+            const detailsData = await detailsResponse.json();
+            const details = detailsData.result;
+
+            if (details) {
+              // Parse address components
+              const addressComponents = details.address_components || [];
+              let city = '';
+              let province = '';
+              let postal_code = '';
+
+              addressComponents.forEach((component: any) => {
+                if (component.types.includes('locality')) {
+                  city = component.long_name;
+                } else if (component.types.includes('administrative_area_level_1')) {
+                  province = component.long_name;
+                } else if (component.types.includes('postal_code')) {
+                  postal_code = component.long_name;
+                }
+              });
+
+              // If no city found, try sublocality
+              if (!city) {
+                addressComponents.forEach((component: any) => {
+                  if (component.types.includes('sublocality')) {
+                    city = component.long_name;
+                  }
+                });
+              }
+
+              const placeResult: PlaceResult = {
+                name: details.name || place.name,
+                address: details.formatted_address || place.formatted_address || '',
+                city: city || 'Unknown',
+                province: province || 'Unknown',
+                postal_code: postal_code || '',
+                phone: details.formatted_phone_number,
+                website: details.website,
+                rating: details.rating,
+                opening_hours: details.opening_hours?.weekday_text,
+                place_id: place.place_id
+              };
+
+              placeResults.push(placeResult);
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching place details:', error);
+          // Add basic info even if details fail
+          placeResults.push({
+            name: place.name,
+            address: place.formatted_address || '',
+            city: 'Unknown',
+            province: 'Unknown',
+            postal_code: '',
+            rating: place.rating,
+            place_id: place.place_id
+          });
+        }
+      }
+
+      setResults(placeResults);
+      setShowResults(true);
+    } catch (error) {
+      console.error('Error searching places:', error);
+      // Fallback to mock data if API fails
+      const mockResults: PlaceResult[] = [
+        {
+          name: "Search results unavailable",
+          address: "Please try manual entry",
+          city: "Cape Town",
+          province: "Western Cape",
+          postal_code: "8001"
+        }
+      ];
+      setResults(mockResults);
+      setShowResults(true);
+    } finally {
+      setIsSearching(false);
+    }
   };
 
   const handleSearch = () => {
@@ -149,7 +218,7 @@ const GooglePlacesSearch: React.FC<GooglePlacesSearchProps> = ({
                       <h3 className="font-semibold text-lg">{place.name}</h3>
                       <div className="flex items-center gap-2 text-gray-600 mt-1">
                         <MapPin className="h-4 w-4" />
-                        <span className="text-sm">{place.address}, {place.city}</span>
+                        <span className="text-sm">{place.address}</span>
                       </div>
                       
                       <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
@@ -172,7 +241,7 @@ const GooglePlacesSearch: React.FC<GooglePlacesSearchProps> = ({
                         )}
                       </div>
 
-                      {place.opening_hours && (
+                      {place.opening_hours && place.opening_hours.length > 0 && (
                         <div className="flex items-center gap-1 mt-1 text-xs text-gray-500">
                           <Clock className="h-3 w-3" />
                           <span>{place.opening_hours[0]}</span>

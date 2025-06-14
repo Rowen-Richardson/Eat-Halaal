@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -67,7 +66,7 @@ const AdminClaimsManager = () => {
       // Transform the data to match our interface with proper null handling
       const transformedData: RestaurantClaim[] = (data || []).map(item => ({
         ...item,
-        profiles: item.profiles && typeof item.profiles === 'object' && item.profiles !== null && 'full_name' in item.profiles 
+        profiles: item.profiles && typeof item.profiles === 'object' && item.profiles !== null && 'full_name' in (item.profiles as any)
           ? { full_name: (item.profiles as any).full_name }
           : null
       }));
