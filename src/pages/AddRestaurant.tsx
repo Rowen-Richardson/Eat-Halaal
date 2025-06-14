@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -193,9 +192,7 @@ const AddRestaurant = () => {
         owner_id: user?.id || null,
         is_verified: false,
         is_active: true,
-        // Use 'pending' instead of 'approved' - this should match the database constraint
         verification_status: 'pending',
-        // Set claim status based on whether user claims ownership
         claim_status: formData.is_owner ? 'pending' : 'unclaimed'
       };
 
@@ -221,6 +218,7 @@ const AddRestaurant = () => {
           user_id: user?.id,
           business_email: formData.email || '',
           business_phone: formData.phone || '',
+          halaal_certificate_url: '', // Required field - empty string as placeholder
           halaal_certificate_expiry_date: formData.halaal_certificate_expiry_date || null,
           status: 'pending'
         };
