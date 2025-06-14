@@ -7,38 +7,46 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import Restaurants from "./pages/Restaurants";
 import RestaurantDetails from "./pages/RestaurantDetails";
-import AddRestaurant from "./pages/AddRestaurant";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import RestaurantDashboard from "./pages/RestaurantDashboard";
-import PromotionsManager from "./pages/PromotionsManager";
 import ReviewerDashboard from "./pages/ReviewerDashboard";
+import AddRestaurant from "./pages/AddRestaurant";
+import PromotionsManager from "./pages/PromotionsManager";
+import EditRestaurant from "./pages/EditRestaurant";
+import MenuManagement from "./pages/MenuManagement";
+import ReviewManagement from "./pages/ReviewManagement";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <AuthProvider>
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
         <Toaster />
         <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/restaurants" element={<Restaurants />} />
-            <Route path="/restaurants/:id" element={<RestaurantDetails />} />
-            <Route path="/add-restaurant" element={<AddRestaurant />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
-            <Route path="/promotions" element={<PromotionsManager />} />
-            <Route path="/reviewer-dashboard" element={<ReviewerDashboard />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <AuthProvider>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/restaurants" element={<Restaurants />} />
+              <Route path="/restaurants/:id" element={<RestaurantDetails />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
+              <Route path="/reviewer-dashboard" element={<ReviewerDashboard />} />
+              <Route path="/add-restaurant" element={<AddRestaurant />} />
+              <Route path="/promotions" element={<PromotionsManager />} />
+              <Route path="/restaurant/edit/:id" element={<EditRestaurant />} />
+              <Route path="/menu/edit" element={<MenuManagement />} />
+              <Route path="/reviews/manage" element={<ReviewManagement />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AuthProvider>
         </BrowserRouter>
-      </AuthProvider>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
 
 export default App;
