@@ -114,7 +114,10 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
-                    onSelect={() => handleSelect(option.value)}
+                    value={option.value}
+                    onSelect={(value) => {
+                      handleSelect(value);
+                    }}
                     className="cursor-pointer hover:bg-accent flex items-center gap-2 px-3 py-2"
                   >
                     <Check
