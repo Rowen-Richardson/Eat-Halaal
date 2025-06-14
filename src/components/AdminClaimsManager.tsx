@@ -63,11 +63,11 @@ const AdminClaimsManager = () => {
 
       if (error) throw error;
       
-      // Transform the data to match our interface
+      // Transform the data to match our interface with proper null handling
       const transformedData: RestaurantClaim[] = (data || []).map(item => ({
         ...item,
         profiles: item.profiles && typeof item.profiles === 'object' && 'full_name' in item.profiles 
-          ? item.profiles as { full_name: string | null }
+          ? { full_name: item.profiles.full_name }
           : null
       }));
       
