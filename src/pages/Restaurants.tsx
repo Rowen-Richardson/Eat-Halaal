@@ -69,6 +69,8 @@ const Restaurants = () => {
 
       const activeFilters = searchFilters || filters;
 
+      console.log('Active filters:', activeFilters);
+
       // Apply filters
       if (activeFilters.searchTerm) {
         query = query.or(`name.ilike.%${activeFilters.searchTerm}%,description.ilike.%${activeFilters.searchTerm}%,cuisine_type.ilike.%${activeFilters.searchTerm}%`);
@@ -103,12 +105,17 @@ const Restaurants = () => {
       }
 
       if (activeFilters.showClaimableOnly) {
+        console.log('Applying claimable filter');
         query = query.or('claim_status.eq.unclaimed,claim_status.eq.rejected,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)');
       }
 
       const { data, error } = await query.order('average_rating', { ascending: false });
 
       if (error) throw error;
+      
+      console.log('Fetched restaurants:', data);
+      console.log('Restaurants with rejected claim status:', data?.filter(r => r.claim_status === 'rejected'));
+      
       setRestaurants(data || []);
     } catch (error) {
       console.error('Error fetching restaurants:', error);
@@ -128,6 +135,9 @@ const Restaurants = () => {
     r.claim_status === 'rejected' ||
     (!r.owner_id && r.claim_status !== 'verified' && r.claim_status !== 'approved')
   ).length;
+
+  console.log('Unclaimed count:', unclaimedCount);
+  console.log('All restaurants:', restaurants.map(r => ({ name: r.name, claim_status: r.claim_status, owner_id: r.owner_id })));
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50">

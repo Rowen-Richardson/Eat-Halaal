@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -73,11 +74,15 @@ const ClaimRestaurantSearch = () => {
         .select('*')
         .eq('is_active', true);
       
+      console.log('Fetching unclaimed restaurants...');
+      
       // Make sure we get restaurants that are truly unclaimed
       // This includes restaurants with claim_status = 'unclaimed', 'rejected' OR restaurants without an owner
       query = query.or('claim_status.eq.unclaimed,claim_status.eq.rejected,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)');
 
       const activeFilters = searchFilters || filters;
+
+      console.log('Search filters for claim page:', activeFilters);
 
       // Apply filters
       if (activeFilters.searchTerm) {
@@ -116,12 +121,17 @@ const ClaimRestaurantSearch = () => {
 
       if (error) throw error;
       
+      console.log('Raw data from database:', data);
+      
       // Additional client-side filtering to ensure we only show truly unclaimed restaurants
       const unclaimedRestaurants = (data || []).filter(restaurant => 
         restaurant.claim_status === 'unclaimed' || 
         restaurant.claim_status === 'rejected' ||
         (!restaurant.owner_id && restaurant.claim_status !== 'verified' && restaurant.claim_status !== 'approved')
       );
+      
+      console.log('Filtered unclaimed restaurants:', unclaimedRestaurants);
+      console.log('Restaurants with rejected status:', unclaimedRestaurants.filter(r => r.claim_status === 'rejected'));
       
       setRestaurants(unclaimedRestaurants);
     } catch (error) {
