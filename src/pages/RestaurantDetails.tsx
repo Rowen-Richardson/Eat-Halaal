@@ -11,7 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Star, MapPin, Phone, Globe, Clock, Heart, Share2, ArrowLeft, Mail, Upload, X, Shield, CheckCircle, ExternalLink, Camera, Video, MessageCircle, Navigation, Save, Eye, Flame, ChefHat, User } from 'lucide-react';
+import { Drawer, DrawerContent, DrawerTrigger } from '@/components/ui/drawer';
+import { Star, MapPin, Phone, Globe, Clock, Heart, Share2, ArrowLeft, Mail, Upload, X, Shield, CheckCircle, ExternalLink, Camera, Video, MessageCircle, Navigation, Save, Eye, Flame, ChefHat, User, Menu } from 'lucide-react';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
 import TikTokEmbed from '@/components/TikTokEmbed';
@@ -734,25 +735,6 @@ const RestaurantDetails = () => {
                   staffMembers={staffMembers} 
                   restaurantName={restaurant?.name || ''} 
                 />
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Quick Actions</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <Button className="w-full" onClick={() => setShowReviewForm(true)}>
-                      <Star className="h-4 w-4 mr-2" />
-                      Leave a Review
-                    </Button>
-                    <Button variant="outline" className="w-full">
-                      <Share2 className="h-4 w-4 mr-2" />
-                      Share Restaurant
-                    </Button>
-                    <Button variant="outline" className="w-full text-red-600 border-red-200 hover:bg-red-50">
-                      Report Listing
-                    </Button>
-                  </CardContent>
-                </Card>
               </div>
             </div>
           </TabsContent>
@@ -1144,34 +1126,49 @@ const RestaurantDetails = () => {
           </TabsContent>
         </Tabs>
 
-        <div className="fixed bottom-6 right-6 space-y-3 z-50">
-          <Button 
-            className="w-full shadow-lg" 
-            onClick={() => setShowReviewForm(true)}
-          >
-            <Star className="h-4 w-4 mr-2" />
-            Leave a Review
-          </Button>
-          <Button 
-            variant="outline" 
-            className="w-full shadow-lg bg-white" 
-            onClick={handleShareRestaurant}
-          >
-            <Share2 className="h-4 w-4 mr-2" />
-            Share Restaurant
-          </Button>
-          {restaurant?.website && (
-            <Button 
-              variant="outline" 
-              className="w-full shadow-lg bg-white" 
-              asChild
-            >
-              <a href={restaurant.website} target="_blank" onClick={handleWebsiteClick}>
-                <ExternalLink className="h-4 w-4 mr-2" />
-                Visit Website
-              </a>
-            </Button>
-          )}
+        {/* Circular Burger Menu */}
+        <div className="fixed bottom-6 right-6 z-50">
+          <Drawer>
+            <DrawerTrigger asChild>
+              <Button 
+                size="icon"
+                className="w-14 h-14 rounded-full shadow-lg bg-green-600 hover:bg-green-700"
+              >
+                <Menu className="h-6 w-6" />
+              </Button>
+            </DrawerTrigger>
+            <DrawerContent className="h-auto max-h-[50vh]">
+              <div className="p-6 space-y-3">
+                <Button 
+                  className="w-full justify-start" 
+                  onClick={() => setShowReviewForm(true)}
+                >
+                  <Star className="h-4 w-4 mr-2" />
+                  Leave a Review
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="w-full justify-start" 
+                  onClick={handleShareRestaurant}
+                >
+                  <Share2 className="h-4 w-4 mr-2" />
+                  Share Restaurant
+                </Button>
+                {restaurant?.website && (
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start" 
+                    asChild
+                  >
+                    <a href={restaurant.website} target="_blank" onClick={handleWebsiteClick}>
+                      <ExternalLink className="h-4 w-4 mr-2" />
+                      Visit Website
+                    </a>
+                  </Button>
+                )}
+              </div>
+            </DrawerContent>
+          </Drawer>
         </div>
       </div>
     </div>
