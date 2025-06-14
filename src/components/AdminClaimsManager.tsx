@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Eye, CheckCircle, XCircle, Clock, ExternalLink, Mail, Phone } from 'lucide-react';
+import { Eye, CheckCircle, XCircle, Clock, ExternalLink, Mail, Phone, FileImage } from 'lucide-react';
 
 interface RestaurantClaim {
   id: string;
@@ -37,6 +38,7 @@ const AdminClaimsManager = () => {
   const [selectedClaim, setSelectedClaim] = useState<RestaurantClaim | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [processingClaim, setProcessingClaim] = useState<string | null>(null);
+  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
 
   useEffect(() => {
     fetchClaims();
@@ -61,7 +63,7 @@ const AdminClaimsManager = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setClaims(data || []);
+      setClaims((data as RestaurantClaim[]) || []);
     } catch (error) {
       console.error('Error fetching claims:', error);
       toast.error('Failed to fetch claims');
@@ -174,6 +176,11 @@ const AdminClaimsManager = () => {
     }
   };
 
+  const filteredClaims = claims.filter(claim => {
+    if (filter === 'all') return true;
+    return claim.status === filter;
+  });
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -189,15 +196,29 @@ const AdminClaimsManager = () => {
         <p className="text-gray-600">Review and manage restaurant ownership claims</p>
       </div>
 
+      {/* Filter Tabs */}
+      <div className="flex gap-2 mb-6">
+        {(['all', 'pending', 'approved', 'rejected'] as const).map((status) => (
+          <Button
+            key={status}
+            variant={filter === status ? 'default' : 'outline'}
+            onClick={() => setFilter(status)}
+            className="capitalize"
+          >
+            {status} ({claims.filter(c => status === 'all' ? true : c.status === status).length})
+          </Button>
+        ))}
+      </div>
+
       <div className="grid gap-4">
-        {claims.length === 0 ? (
+        {filteredClaims.length === 0 ? (
           <Card>
             <CardContent className="p-8 text-center text-gray-500">
               No restaurant claims to review
             </CardContent>
           </Card>
         ) : (
-          claims.map((claim) => (
+          filteredClaims.map((claim) => (
             <Card key={claim.id} className="border">
               <CardContent className="p-6">
                 <div className="flex items-start justify-between">
@@ -249,10 +270,10 @@ const AdminClaimsManager = () => {
                           href={claim.halaal_certificate_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline"
+                          className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline bg-blue-50 px-3 py-2 rounded-md"
                         >
-                          <ExternalLink className="h-4 w-4" />
-                          Halaal Certificate
+                          <FileImage className="h-4 w-4" />
+                          View Halaal Certificate
                         </a>
                       )}
                       {claim.proof_of_ownership_url && (
@@ -260,7 +281,7 @@ const AdminClaimsManager = () => {
                           href={claim.proof_of_ownership_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline"
+                          className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline bg-blue-50 px-3 py-2 rounded-md"
                         >
                           <ExternalLink className="h-4 w-4" />
                           Proof of Ownership
