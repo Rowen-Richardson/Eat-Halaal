@@ -4,6 +4,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import Header from '@/components/Header';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
+import EditReviewDialog from '@/components/dashboard/EditReviewDialog';
+import DeleteReviewDialog from '@/components/dashboard/DeleteReviewDialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +33,8 @@ const MyReviews = () => {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [editingReview, setEditingReview] = useState<Review | null>(null);
+  const [deletingReview, setDeletingReview] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -77,6 +81,14 @@ const MyReviews = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleEditClick = (review: Review) => {
+    setEditingReview(review);
+  };
+
+  const handleDeleteClick = (review: Review) => {
+    setDeletingReview({ id: review.id, name: review.restaurants.name });
   };
 
   if (!user) {
@@ -219,10 +231,20 @@ const MyReviews = () => {
                               {review.likes_count} likes
                             </span>
                             <div className="flex gap-1">
-                              <Button variant="ghost" size="sm">
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={() => handleEditClick(review)}
+                                className="h-8 w-8 p-0"
+                              >
                                 <Edit className="h-3 w-3" />
                               </Button>
-                              <Button variant="ghost" size="sm" className="text-red-600">
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="text-red-600 hover:text-red-700 h-8 w-8 p-0"
+                                onClick={() => handleDeleteClick(review)}
+                              >
                                 <Trash2 className="h-3 w-3" />
                               </Button>
                             </div>
@@ -237,6 +259,21 @@ const MyReviews = () => {
           </div>
         </div>
       </div>
+
+      <EditReviewDialog
+        review={editingReview}
+        open={!!editingReview}
+        onOpenChange={(open) => !open && setEditingReview(null)}
+        onReviewUpdated={fetchReviews}
+      />
+
+      <DeleteReviewDialog
+        reviewId={deletingReview?.id || null}
+        restaurantName={deletingReview?.name || ''}
+        open={!!deletingReview}
+        onOpenChange={(open) => !open && setDeletingReview(null)}
+        onReviewDeleted={fetchReviews}
+      />
     </div>
   );
 };
