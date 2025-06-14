@@ -103,7 +103,7 @@ const Restaurants = () => {
       }
 
       if (activeFilters.showClaimableOnly) {
-        query = query.or('claim_status.eq.unclaimed,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)');
+        query = query.or('claim_status.eq.unclaimed,claim_status.eq.rejected,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)');
       }
 
       const { data, error } = await query.order('average_rating', { ascending: false });
@@ -125,7 +125,8 @@ const Restaurants = () => {
   // Count unclaimed restaurants more accurately
   const unclaimedCount = restaurants.filter(r => 
     r.claim_status === 'unclaimed' || 
-    (r.claim_status === 'rejected' || (!r.owner_id && r.claim_status !== 'verified' && r.claim_status !== 'approved'))
+    r.claim_status === 'rejected' ||
+    (!r.owner_id && r.claim_status !== 'verified' && r.claim_status !== 'approved')
   ).length;
 
   return (
