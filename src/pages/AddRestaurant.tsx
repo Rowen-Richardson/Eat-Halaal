@@ -78,7 +78,7 @@ const AddRestaurant = () => {
   const [loading, setLoading] = useState(false);
   const [selectedCuisineTypes, setSelectedCuisineTypes] = useState<string[]>([]);
   const [selectedRestaurantTypes, setSelectedRestaurantTypes] = useState<string[]>([]);
-  const [showManualForm, setShowManualForm] = useState(false);
+  const [showManualForm, setShowManualForm] = useState(true); // Changed to true by default
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [duplicateRestaurant, setDuplicateRestaurant] = useState<any>(null);
   const [certificateFile, setCertificateFile] = useState<File | null>(null);
@@ -238,402 +238,386 @@ const AddRestaurant = () => {
             <CardTitle className="text-xl">Restaurant Information</CardTitle>
           </CardHeader>
           <CardContent className="p-6">
-            {!showManualForm ? (
+            <form onSubmit={handleSubmit} className="space-y-8">
+              {/* Basic Information */}
               <div className="space-y-6">
-                {/* Google Places Search */}
-                <div>
-                  <Label className="text-lg font-semibold text-gray-700">Search for Restaurant</Label>
-                  <GooglePlacesSearch 
-                    onPlaceSelect={handlePlaceSelect} 
-                    onManualEntry={handleManualEntry}
-                  />
-                  <p className="text-sm text-gray-500 mt-2">
-                    Search for your restaurant to auto-fill details, or add manually
-                  </p>
+                <h3 className="text-lg font-semibold text-gray-800 border-b pb-2">Basic Information</h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <Label htmlFor="name" className="text-sm font-medium text-gray-700">Restaurant Name *</Label>
+                    <Input
+                      id="name"
+                      value={formData.name}
+                      onChange={(e) => handleInputChange('name', e.target.value)}
+                      className="mt-1"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="description" className="text-sm font-medium text-gray-700">Description</Label>
+                    <Textarea
+                      id="description"
+                      value={formData.description}
+                      onChange={(e) => handleInputChange('description', e.target.value)}
+                      rows={3}
+                      className="mt-1"
+                      placeholder="Tell us about this restaurant..."
+                    />
+                  </div>
                 </div>
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-8">
-                {/* Basic Information */}
-                <div className="space-y-6">
-                  <h3 className="text-lg font-semibold text-gray-800 border-b pb-2">Basic Information</h3>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <Label htmlFor="name" className="text-sm font-medium text-gray-700">Restaurant Name *</Label>
-                      <Input
-                        id="name"
-                        value={formData.name}
-                        onChange={(e) => handleInputChange('name', e.target.value)}
-                        className="mt-1"
-                        required
-                      />
-                    </div>
 
-                    <div>
-                      <Label htmlFor="description" className="text-sm font-medium text-gray-700">Description</Label>
-                      <Textarea
-                        id="description"
-                        value={formData.description}
-                        onChange={(e) => handleInputChange('description', e.target.value)}
-                        rows={3}
-                        className="mt-1"
-                        placeholder="Tell us about this restaurant..."
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Location Details */}
-                <div className="space-y-6">
-                  <h3 className="text-lg font-semibold text-gray-800 border-b pb-2 flex items-center gap-2">
-                    <MapPin className="h-5 w-5 text-green-600" />
-                    Location Details
-                  </h3>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="md:col-span-2">
-                      <Label htmlFor="address" className="text-sm font-medium text-gray-700">Street Address *</Label>
-                      <Input
-                        id="address"
-                        value={formData.address}
-                        onChange={(e) => handleInputChange('address', e.target.value)}
-                        className="mt-1"
-                        required
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="city" className="text-sm font-medium text-gray-700">City *</Label>
-                      <Input
-                        id="city"
-                        value={formData.city}
-                        onChange={(e) => handleInputChange('city', e.target.value)}
-                        className="mt-1"
-                        required
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="province" className="text-sm font-medium text-gray-700">Province *</Label>
-                      <Select value={formData.province} onValueChange={(value) => handleInputChange('province', value)}>
-                        <SelectTrigger className="mt-1">
-                          <SelectValue placeholder="Select province" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Western Cape">Western Cape</SelectItem>
-                          <SelectItem value="Eastern Cape">Eastern Cape</SelectItem>
-                          <SelectItem value="Northern Cape">Northern Cape</SelectItem>
-                          <SelectItem value="Free State">Free State</SelectItem>
-                          <SelectItem value="KwaZulu-Natal">KwaZulu-Natal</SelectItem>
-                          <SelectItem value="North West">North West</SelectItem>
-                          <SelectItem value="Gauteng">Gauteng</SelectItem>
-                          <SelectItem value="Mpumalanga">Mpumalanga</SelectItem>
-                          <SelectItem value="Limpopo">Limpopo</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="postal_code" className="text-sm font-medium text-gray-700">Postal Code</Label>
-                      <Input
-                        id="postal_code"
-                        value={formData.postal_code}
-                        onChange={(e) => handleInputChange('postal_code', e.target.value)}
-                        className="mt-1"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Contact Information */}
-                <div className="space-y-6">
-                  <h3 className="text-lg font-semibold text-gray-800 border-b pb-2">Contact Information</h3>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <Label htmlFor="phone" className="text-sm font-medium text-gray-700">Phone Number</Label>
-                      <div className="relative mt-1">
-                        <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                        <Input
-                          id="phone"
-                          type="tel"
-                          value={formData.phone}
-                          onChange={(e) => handleInputChange('phone', e.target.value)}
-                          className="pl-10"
-                          placeholder="+27 XX XXX XXXX"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
-                      <div className="relative mt-1">
-                        <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                        <Input
-                          id="email"
-                          type="email"
-                          value={formData.email}
-                          onChange={(e) => handleInputChange('email', e.target.value)}
-                          className="pl-10"
-                          placeholder="restaurant@example.com"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="website" className="text-sm font-medium text-gray-700">Website</Label>
-                      <div className="relative mt-1">
-                        <Globe className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                        <Input
-                          id="website"
-                          type="url"
-                          value={formData.website}
-                          onChange={(e) => handleInputChange('website', e.target.value)}
-                          className="pl-10"
-                          placeholder="https://www.restaurant.com"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="instagram" className="text-sm font-medium text-gray-700">Instagram</Label>
-                      <Input
-                        id="instagram"
-                        value={formData.instagram}
-                        onChange={(e) => handleInputChange('instagram', e.target.value)}
-                        className="mt-1"
-                        placeholder="@restaurant_name"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Restaurant Type & Cuisine */}
-                <div className="space-y-6">
-                  <h3 className="text-lg font-semibold text-gray-800 border-b pb-2">Restaurant Type</h3>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <Label className="text-sm font-medium text-gray-700">Restaurant Type *</Label>
-                      <MultiSelectDropdown
-                        options={restaurantTypeOptions}
-                        selectedValues={selectedRestaurantTypes}
-                        onSelectionChange={setSelectedRestaurantTypes}
-                        placeholder="Select restaurant types..."
-                        searchPlaceholder="Search restaurant types..."
-                      />
-                    </div>
-
-                    <div>
-                      <Label className="text-sm font-medium text-gray-700">Cuisine Type</Label>
-                      <MultiSelectDropdown
-                        options={cuisineTypeOptions}
-                        selectedValues={selectedCuisineTypes}
-                        onSelectionChange={setSelectedCuisineTypes}
-                        placeholder="Select cuisine types..."
-                        searchPlaceholder="Search cuisine types..."
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="price_range" className="text-sm font-medium text-gray-700">Price Range</Label>
-                      <Select value={formData.price_range} onValueChange={(value) => handleInputChange('price_range', value)}>
-                        <SelectTrigger className="mt-1">
-                          <SelectValue placeholder="Select price range" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="R">Budget Friendly (R)</SelectItem>
-                          <SelectItem value="RR">Moderate (RR)</SelectItem>
-                          <SelectItem value="RRR">Expensive (RRR)</SelectItem>
-                          <SelectItem value="RRRR">Very Expensive (RRRR)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Photos Upload */}
-                <div className="space-y-6">
-                  <h3 className="text-lg font-semibold text-gray-800 border-b pb-2 flex items-center gap-2">
-                    <Camera className="h-5 w-5 text-green-600" />
-                    Restaurant Photos (Optional)
-                  </h3>
-                  
-                  <div>
-                    <Label htmlFor="photos" className="text-sm font-medium text-gray-700">Upload Photos</Label>
-                    <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md hover:border-green-400 transition-colors">
-                      <div className="space-y-1 text-center">
-                        <Camera className="mx-auto h-12 w-12 text-gray-400" />
-                        <div className="flex text-sm text-gray-600">
-                          <label htmlFor="photos-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500">
-                            <span>Upload photos</span>
-                            <input
-                              id="photos-upload"
-                              type="file"
-                              multiple
-                              className="sr-only"
-                              accept=".jpg,.jpeg,.png"
-                              onChange={handleImageUpload}
-                            />
-                          </label>
-                          <p className="pl-1">or drag and drop</p>
-                        </div>
-                        <p className="text-xs text-gray-500">PNG, JPG up to 5MB each (max 5 photos)</p>
-                      </div>
-                    </div>
-                    
-                    {restaurantImages.length > 0 && (
-                      <div className="mt-4 grid grid-cols-2 md:grid-cols-5 gap-4">
-                        {restaurantImages.map((file, index) => (
-                          <div key={index} className="relative">
-                            <img
-                              src={URL.createObjectURL(file)}
-                              alt={`Restaurant ${index + 1}`}
-                              className="h-20 w-20 object-cover rounded border"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => removeImage(index)}
-                              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
-                            >
-                              ×
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Ownership Status */}
-                <div className="space-y-6">
-                  <h3 className="text-lg font-semibold text-gray-800 border-b pb-2">Ownership Status</h3>
-                  
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="is_owner"
-                      checked={formData.is_owner}
-                      onCheckedChange={(checked) => handleInputChange('is_owner', checked === true)}
+              {/* Location Details */}
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold text-gray-800 border-b pb-2 flex items-center gap-2">
+                  <MapPin className="h-5 w-5 text-green-600" />
+                  Location Details
+                </h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="md:col-span-2">
+                    <Label htmlFor="address" className="text-sm font-medium text-gray-700">Street Address *</Label>
+                    <Input
+                      id="address"
+                      value={formData.address}
+                      onChange={(e) => handleInputChange('address', e.target.value)}
+                      className="mt-1"
+                      required
                     />
-                    <Label htmlFor="is_owner" className="text-sm font-medium text-gray-700">
-                      I am the owner of this restaurant
-                    </Label>
                   </div>
 
-                  {formData.is_owner && (
-                    <div className="space-y-6 p-4 bg-green-50 rounded-lg border border-green-200">
-                      <div>
-                        <Label htmlFor="owner_name" className="text-sm font-medium text-gray-700">Owner Name</Label>
-                        <Input
-                          id="owner_name"
-                          value={formData.owner_name}
-                          onChange={(e) => handleInputChange('owner_name', e.target.value)}
-                          className="mt-1"
-                          placeholder="Full name as on ID"
-                        />
+                  <div>
+                    <Label htmlFor="city" className="text-sm font-medium text-gray-700">City *</Label>
+                    <Input
+                      id="city"
+                      value={formData.city}
+                      onChange={(e) => handleInputChange('city', e.target.value)}
+                      className="mt-1"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="province" className="text-sm font-medium text-gray-700">Province *</Label>
+                    <Select value={formData.province} onValueChange={(value) => handleInputChange('province', value)}>
+                      <SelectTrigger className="mt-1">
+                        <SelectValue placeholder="Select province" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Western Cape">Western Cape</SelectItem>
+                        <SelectItem value="Eastern Cape">Eastern Cape</SelectItem>
+                        <SelectItem value="Northern Cape">Northern Cape</SelectItem>
+                        <SelectItem value="Free State">Free State</SelectItem>
+                        <SelectItem value="KwaZulu-Natal">KwaZulu-Natal</SelectItem>
+                        <SelectItem value="North West">North West</SelectItem>
+                        <SelectItem value="Gauteng">Gauteng</SelectItem>
+                        <SelectItem value="Mpumalanga">Mpumalanga</SelectItem>
+                        <SelectItem value="Limpopo">Limpopo</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="postal_code" className="text-sm font-medium text-gray-700">Postal Code</Label>
+                    <Input
+                      id="postal_code"
+                      value={formData.postal_code}
+                      onChange={(e) => handleInputChange('postal_code', e.target.value)}
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Contact Information */}
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold text-gray-800 border-b pb-2">Contact Information</h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <Label htmlFor="phone" className="text-sm font-medium text-gray-700">Phone Number</Label>
+                    <div className="relative mt-1">
+                      <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                      <Input
+                        id="phone"
+                        type="tel"
+                        value={formData.phone}
+                        onChange={(e) => handleInputChange('phone', e.target.value)}
+                        className="pl-10"
+                        placeholder="+27 XX XXX XXXX"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
+                    <div className="relative mt-1">
+                      <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                      <Input
+                        id="email"
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => handleInputChange('email', e.target.value)}
+                        className="pl-10"
+                        placeholder="restaurant@example.com"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="website" className="text-sm font-medium text-gray-700">Website</Label>
+                    <div className="relative mt-1">
+                      <Globe className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                      <Input
+                        id="website"
+                        type="url"
+                        value={formData.website}
+                        onChange={(e) => handleInputChange('website', e.target.value)}
+                        className="pl-10"
+                        placeholder="https://www.restaurant.com"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="instagram" className="text-sm font-medium text-gray-700">Instagram</Label>
+                    <Input
+                      id="instagram"
+                      value={formData.instagram}
+                      onChange={(e) => handleInputChange('instagram', e.target.value)}
+                      className="mt-1"
+                      placeholder="@restaurant_name"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Restaurant Type & Cuisine */}
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold text-gray-800 border-b pb-2">Restaurant Type</h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700">Restaurant Type *</Label>
+                    <MultiSelectDropdown
+                      options={restaurantTypeOptions}
+                      selectedValues={selectedRestaurantTypes}
+                      onSelectionChange={setSelectedRestaurantTypes}
+                      placeholder="Select restaurant types..."
+                      searchPlaceholder="Search restaurant types..."
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700">Cuisine Type</Label>
+                    <MultiSelectDropdown
+                      options={cuisineTypeOptions}
+                      selectedValues={selectedCuisineTypes}
+                      onSelectionChange={setSelectedCuisineTypes}
+                      placeholder="Select cuisine types..."
+                      searchPlaceholder="Search cuisine types..."
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="price_range" className="text-sm font-medium text-gray-700">Price Range</Label>
+                    <Select value={formData.price_range} onValueChange={(value) => handleInputChange('price_range', value)}>
+                      <SelectTrigger className="mt-1">
+                        <SelectValue placeholder="Select price range" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="R">Budget Friendly (R)</SelectItem>
+                        <SelectItem value="RR">Moderate (RR)</SelectItem>
+                        <SelectItem value="RRR">Expensive (RRR)</SelectItem>
+                        <SelectItem value="RRRR">Very Expensive (RRRR)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Photos Upload */}
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold text-gray-800 border-b pb-2 flex items-center gap-2">
+                  <Camera className="h-5 w-5 text-green-600" />
+                  Restaurant Photos (Optional)
+                </h3>
+                
+                <div>
+                  <Label htmlFor="photos" className="text-sm font-medium text-gray-700">Upload Photos</Label>
+                  <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md hover:border-green-400 transition-colors">
+                    <div className="space-y-1 text-center">
+                      <Camera className="mx-auto h-12 w-12 text-gray-400" />
+                      <div className="flex text-sm text-gray-600">
+                        <label htmlFor="photos-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500">
+                          <span>Upload photos</span>
+                          <input
+                            id="photos-upload"
+                            type="file"
+                            multiple
+                            className="sr-only"
+                            accept=".jpg,.jpeg,.png"
+                            onChange={handleImageUpload}
+                          />
+                        </label>
+                        <p className="pl-1">or drag and drop</p>
                       </div>
-
-                      {/* Halaal Certification - Now inside ownership section */}
-                      <div className="space-y-6">
-                        <h4 className="text-md font-semibold text-gray-800 border-b pb-2">Halaal Certification</h4>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <div>
-                            <Label htmlFor="certification_body" className="text-sm font-medium text-gray-700">Certification Body</Label>
-                            <Select 
-                              value={formData.halaal_certification_body} 
-                              onValueChange={(value) => handleInputChange('halaal_certification_body', value)}
-                            >
-                              <SelectTrigger className="mt-1">
-                                <SelectValue placeholder="Select certification body" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {certificationBodies.map((body) => (
-                                  <SelectItem key={body} value={body}>{body}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          <div>
-                            <Label htmlFor="cert_expiry" className="text-sm font-medium text-gray-700">Certificate Expiry Date</Label>
-                            <Input
-                              id="cert_expiry"
-                              type="date"
-                              value={formData.halaal_certificate_expiry}
-                              onChange={(e) => handleInputChange('halaal_certificate_expiry', e.target.value)}
-                              className="mt-1"
-                            />
-                          </div>
-
-                          <div className="md:col-span-2">
-                            <Label htmlFor="certificate" className="text-sm font-medium text-gray-700">Upload Certificate</Label>
-                            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md hover:border-green-400 transition-colors">
-                              <div className="space-y-1 text-center">
-                                <Upload className="mx-auto h-12 w-12 text-gray-400" />
-                                <div className="flex text-sm text-gray-600">
-                                  <label htmlFor="certificate-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500">
-                                    <span>Upload a file</span>
-                                    <input
-                                      id="certificate-upload"
-                                      type="file"
-                                      className="sr-only"
-                                      accept=".pdf,.jpg,.jpeg,.png"
-                                      onChange={(e) => setCertificateFile(e.target.files?.[0] || null)}
-                                    />
-                                  </label>
-                                  <p className="pl-1">or drag and drop</p>
-                                </div>
-                                <p className="text-xs text-gray-500">PDF, PNG, JPG up to 10MB</p>
-                              </div>
-                            </div>
-                            {certificateFile && (
-                              <p className="mt-2 text-sm text-green-600">Selected: {certificateFile.name}</p>
-                            )}
-                          </div>
+                      <p className="text-xs text-gray-500">PNG, JPG up to 5MB each (max 5 photos)</p>
+                    </div>
+                  </div>
+                  
+                  {restaurantImages.length > 0 && (
+                    <div className="mt-4 grid grid-cols-2 md:grid-cols-5 gap-4">
+                      {restaurantImages.map((file, index) => (
+                        <div key={index} className="relative">
+                          <img
+                            src={URL.createObjectURL(file)}
+                            alt={`Restaurant ${index + 1}`}
+                            className="h-20 w-20 object-cover rounded border"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeImage(index)}
+                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                          >
+                            ×
+                          </button>
                         </div>
-                      </div>
+                      ))}
                     </div>
                   )}
                 </div>
+              </div>
 
-                {/* Terms & Conditions */}
-                <div className="space-y-4">
-                  <div className="flex items-start space-x-2">
-                    <Checkbox
-                      id="terms"
-                      checked={termsAccepted}
-                      onCheckedChange={(checked) => setTermsAccepted(checked === true)}
-                      className="mt-1"
-                    />
-                    <Label htmlFor="terms" className="text-sm text-gray-700 leading-5">
-                      I confirm this is a real Halaal restaurant and understand Eat Halaal may contact the restaurant to verify. 
-                      I agree that user-submitted images or videos may appear on Eat Halaal platforms.
-                    </Label>
+              {/* Ownership Status */}
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold text-gray-800 border-b pb-2">Ownership Status</h3>
+                
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="is_owner"
+                    checked={formData.is_owner}
+                    onCheckedChange={(checked) => handleInputChange('is_owner', checked === true)}
+                  />
+                  <Label htmlFor="is_owner" className="text-sm font-medium text-gray-700">
+                    I am the owner of this restaurant
+                  </Label>
+                </div>
+
+                {formData.is_owner && (
+                  <div className="space-y-6 p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div>
+                      <Label htmlFor="owner_name" className="text-sm font-medium text-gray-700">Owner Name</Label>
+                      <Input
+                        id="owner_name"
+                        value={formData.owner_name}
+                        onChange={(e) => handleInputChange('owner_name', e.target.value)}
+                        className="mt-1"
+                        placeholder="Full name as on ID"
+                      />
+                    </div>
+
+                    {/* Halaal Certification - Now inside ownership section */}
+                    <div className="space-y-6">
+                      <h4 className="text-md font-semibold text-gray-800 border-b pb-2">Halaal Certification</h4>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                          <Label htmlFor="certification_body" className="text-sm font-medium text-gray-700">Certification Body</Label>
+                          <Select 
+                            value={formData.halaal_certification_body} 
+                            onValueChange={(value) => handleInputChange('halaal_certification_body', value)}
+                          >
+                            <SelectTrigger className="mt-1">
+                              <SelectValue placeholder="Select certification body" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {certificationBodies.map((body) => (
+                                <SelectItem key={body} value={body}>{body}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div>
+                          <Label htmlFor="cert_expiry" className="text-sm font-medium text-gray-700">Certificate Expiry Date</Label>
+                          <Input
+                            id="cert_expiry"
+                            type="date"
+                            value={formData.halaal_certificate_expiry}
+                            onChange={(e) => handleInputChange('halaal_certificate_expiry', e.target.value)}
+                            className="mt-1"
+                          />
+                        </div>
+
+                        <div className="md:col-span-2">
+                          <Label htmlFor="certificate" className="text-sm font-medium text-gray-700">Upload Certificate</Label>
+                          <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md hover:border-green-400 transition-colors">
+                            <div className="space-y-1 text-center">
+                              <Upload className="mx-auto h-12 w-12 text-gray-400" />
+                              <div className="flex text-sm text-gray-600">
+                                <label htmlFor="certificate-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500">
+                                  <span>Upload a file</span>
+                                  <input
+                                    id="certificate-upload"
+                                    type="file"
+                                    className="sr-only"
+                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    onChange={(e) => setCertificateFile(e.target.files?.[0] || null)}
+                                  />
+                                </label>
+                                <p className="pl-1">or drag and drop</p>
+                              </div>
+                              <p className="text-xs text-gray-500">PDF, PNG, JPG up to 10MB</p>
+                            </div>
+                          </div>
+                          {certificateFile && (
+                            <p className="mt-2 text-sm text-green-600">Selected: {certificateFile.name}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                )}
+              </div>
 
-                {/* Submit Button */}
-                <div className="flex gap-4 pt-6">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => navigate('/restaurants')}
-                    className="flex-1"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={loading || !termsAccepted}
-                    className="flex-1 bg-gradient-to-r from-green-500 to-amber-500 hover:from-green-600 hover:to-amber-600 text-white border-0"
-                  >
-                    {loading ? 'Submitting for Review...' : 'Submit Restaurant for Review'}
-                  </Button>
+              {/* Terms & Conditions */}
+              <div className="space-y-4">
+                <div className="flex items-start space-x-2">
+                  <Checkbox
+                    id="terms"
+                    checked={termsAccepted}
+                    onCheckedChange={(checked) => setTermsAccepted(checked === true)}
+                    className="mt-1"
+                  />
+                  <Label htmlFor="terms" className="text-sm text-gray-700 leading-5">
+                    I confirm this is a real Halaal restaurant and understand Eat Halaal may contact the restaurant to verify. 
+                    I agree that user-submitted images or videos may appear on Eat Halaal platforms.
+                  </Label>
                 </div>
-              </form>
-            )}
+              </div>
+
+              {/* Submit Button */}
+              <div className="flex gap-4 pt-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => navigate('/restaurants')}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={loading || !termsAccepted}
+                  className="flex-1 bg-gradient-to-r from-green-500 to-amber-500 hover:from-green-600 hover:to-amber-600 text-white border-0"
+                >
+                  {loading ? 'Submitting for Review...' : 'Submit Restaurant for Review'}
+                </Button>
+              </div>
+            </form>
           </CardContent>
         </Card>
       </div>
