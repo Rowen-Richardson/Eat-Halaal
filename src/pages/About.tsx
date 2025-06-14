@@ -182,13 +182,6 @@ const About = () => {
           <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">Proudly South African</h2>
           <Card className="border-0 shadow-lg">
             <CardContent className="p-8 md:p-12 text-center">
-              <div className="w-full max-w-xl mx-auto h-48 bg-gray-200 rounded-lg flex items-center justify-center mb-6">
-                <img 
-                  src="https://images.unsplash.com/photo-1493962853295-0fd70327578a?w=600&h=300&fit=crop" 
-                  alt="South African landscape"
-                  className="w-full h-full object-cover rounded-lg"
-                />
-              </div>
               <p className="text-gray-700 leading-relaxed mb-6">
                 Eat Halaal focuses on the South African market first, tailored for our unique needs:
               </p>
