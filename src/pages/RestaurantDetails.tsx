@@ -10,7 +10,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Star, MapPin, Phone, Globe, Clock, Heart, Share2, ArrowLeft, Mail, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
@@ -590,7 +589,7 @@ const RestaurantDetails = () => {
                   </div>
                 )}
 
-                <ScrollArea className="h-[600px] pr-4">
+                <div className="max-h-[600px] overflow-y-auto">
                   <div className="space-y-6">
                     {reviews.map((review) => (
                       <div key={review.id} className="border-b border-gray-100 pb-6 last:border-b-0">
@@ -693,7 +692,7 @@ const RestaurantDetails = () => {
                       </div>
                     )}
                   </div>
-                </ScrollArea>
+                </div>
               </CardContent>
             </Card>
           </div>
