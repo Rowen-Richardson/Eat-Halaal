@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Star, MapPin, Phone, Globe, Clock, Heart, Share2, ArrowLeft, Mail } from 'lucide-react';
+import { Star, MapPin, Phone, Globe, Clock, Heart, Share2, ArrowLeft, Mail, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
 import TikTokEmbed from '@/components/TikTokEmbed';
@@ -64,6 +63,8 @@ const RestaurantDetails = () => {
     content: '',
     tiktok_url: ''
   });
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -166,36 +167,104 @@ const RestaurantDetails = () => {
     }
   };
 
+  const uploadImages = async (files: File[]): Promise<string[]> => {
+    const uploadedUrls: string[] = [];
+    
+    for (const file of files) {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user!.id}/${Date.now()}-${Math.random()}.${fileExt}`;
+      
+      const { data, error } = await supabase.storage
+        .from('review-images')
+        .upload(fileName, file);
+
+      if (error) {
+        console.error('Error uploading image:', error);
+        toast.error('Failed to upload image');
+        continue;
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('review-images')
+        .getPublicUrl(fileName);
+      
+      uploadedUrls.push(publicUrl);
+    }
+    
+    return uploadedUrls;
+  };
+
   const submitReview = async () => {
     if (!user) {
       toast.error('Please sign in to write a review');
       return;
     }
 
-    const { error } = await supabase
-      .from('reviews')
-      .insert({
-        user_id: user.id,
-        restaurant_id: id,
-        rating: reviewData.rating,
-        title: reviewData.title,
-        content: reviewData.content,
-        tiktok_url: reviewData.tiktok_url || null
-      });
-
-    if (error) {
-      if (error.code === '23505') {
-        toast.error('You have already reviewed this restaurant');
-      } else {
-        toast.error('Error submitting review');
+    setUploading(true);
+    
+    try {
+      let imageUrls: string[] = [];
+      
+      if (selectedImages.length > 0) {
+        imageUrls = await uploadImages(selectedImages);
       }
-    } else {
-      toast.success('Review submitted successfully!');
-      setShowReviewForm(false);
-      setReviewData({ rating: 5, title: '', content: '', tiktok_url: '' });
-      fetchReviews();
-      fetchRestaurantDetails(); // Refresh to update rating
+
+      const { error } = await supabase
+        .from('reviews')
+        .insert({
+          user_id: user.id,
+          restaurant_id: id,
+          rating: reviewData.rating,
+          title: reviewData.title,
+          content: reviewData.content,
+          tiktok_url: reviewData.tiktok_url || null,
+          photos: imageUrls
+        });
+
+      if (error) {
+        if (error.code === '23505') {
+          toast.error('You have already reviewed this restaurant');
+        } else {
+          toast.error('Error submitting review');
+        }
+      } else {
+        toast.success('Review submitted successfully!');
+        setShowReviewForm(false);
+        setReviewData({ rating: 5, title: '', content: '', tiktok_url: '' });
+        setSelectedImages([]);
+        fetchReviews();
+        fetchRestaurantDetails(); // Refresh to update rating
+      }
+    } catch (error) {
+      console.error('Error submitting review:', error);
+      toast.error('Error submitting review');
+    } finally {
+      setUploading(false);
     }
+  };
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    const validFiles = files.filter(file => {
+      const isValidType = file.type.startsWith('image/');
+      const isValidSize = file.size <= 5 * 1024 * 1024; // 5MB limit
+      
+      if (!isValidType) {
+        toast.error(`${file.name} is not a valid image file`);
+        return false;
+      }
+      if (!isValidSize) {
+        toast.error(`${file.name} is too large. Maximum size is 5MB`);
+        return false;
+      }
+      return true;
+    });
+    
+    setSelectedImages(prev => [...prev, ...validFiles].slice(0, 5)); // Max 5 images
+  };
+
+  const removeImage = (index: number) => {
+    setSelectedImages(prev => prev.filter((_, i) => i !== index));
   };
 
   const formatRestaurantType = (type: string) => {
@@ -455,6 +524,46 @@ const RestaurantDetails = () => {
                       </div>
 
                       <div>
+                        <Label htmlFor="images">Add Photos (Optional)</Label>
+                        <div className="mt-2">
+                          <label htmlFor="image-upload" className="cursor-pointer">
+                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-gray-400 transition-colors">
+                              <Upload className="h-8 w-8 mx-auto text-gray-400 mb-2" />
+                              <p className="text-sm text-gray-600">Click to upload images (Max 5, up to 5MB each)</p>
+                            </div>
+                          </label>
+                          <input
+                            id="image-upload"
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            onChange={handleImageSelect}
+                            className="hidden"
+                          />
+                        </div>
+                        
+                        {selectedImages.length > 0 && (
+                          <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            {selectedImages.map((file, index) => (
+                              <div key={index} className="relative">
+                                <img
+                                  src={URL.createObjectURL(file)}
+                                  alt={`Preview ${index + 1}`}
+                                  className="w-full h-20 object-cover rounded border"
+                                />
+                                <button
+                                  onClick={() => removeImage(index)}
+                                  className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
                         <Label htmlFor="tiktok">TikTok Video URL (Optional)</Label>
                         <Input
                           id="tiktok"
@@ -468,7 +577,9 @@ const RestaurantDetails = () => {
                       </div>
 
                       <div className="flex gap-2">
-                        <Button onClick={submitReview}>Submit Review</Button>
+                        <Button onClick={submitReview} disabled={uploading}>
+                          {uploading ? 'Submitting...' : 'Submit Review'}
+                        </Button>
                         <Button variant="outline" onClick={() => setShowReviewForm(false)}>
                           Cancel
                         </Button>
@@ -480,12 +591,28 @@ const RestaurantDetails = () => {
                 <div className="space-y-6">
                   {reviews.map((review) => (
                     <div key={review.id} className="border-b border-gray-100 pb-6 last:border-b-0">
-                      {review.tiktok_url ? (
-                        // Social media layout: TikTok video on left, content on right
+                      {review.tiktok_url || (review.photos && review.photos.length > 0) ? (
+                        // Social media layout: Media on left, content on right
                         <div className="flex gap-4">
-                          {/* TikTok Video - Left Side */}
+                          {/* Media - Left Side */}
                           <div className="flex-shrink-0 w-64">
-                            <TikTokEmbed url={review.tiktok_url} />
+                            {review.tiktok_url && (
+                              <div className="mb-4">
+                                <TikTokEmbed url={review.tiktok_url} />
+                              </div>
+                            )}
+                            {review.photos && review.photos.length > 0 && (
+                              <div className="grid grid-cols-1 gap-2">
+                                {review.photos.map((photo, index) => (
+                                  <img
+                                    key={index}
+                                    src={photo}
+                                    alt={`Review photo ${index + 1}`}
+                                    className="w-full h-48 object-cover rounded-lg border"
+                                  />
+                                ))}
+                              </div>
+                            )}
                           </div>
                           
                           {/* Review Content - Right Side */}
@@ -520,7 +647,7 @@ const RestaurantDetails = () => {
                           </div>
                         </div>
                       ) : (
-                        // Traditional layout for reviews without TikTok
+                        // Traditional layout for reviews without media
                         <div>
                           <div className="flex items-start justify-between mb-2">
                             <div>
