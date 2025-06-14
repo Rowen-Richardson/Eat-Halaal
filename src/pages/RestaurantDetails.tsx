@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Star, MapPin, Phone, Globe, Clock, Heart, Share2, ArrowLeft, Mail, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
@@ -590,108 +590,110 @@ const RestaurantDetails = () => {
                   </div>
                 )}
 
-                <div className="space-y-6">
-                  {reviews.map((review) => (
-                    <div key={review.id} className="border-b border-gray-100 pb-6 last:border-b-0">
-                      {review.tiktok_url || (review.photos && review.photos.length > 0) ? (
-                        // Social media layout: TikTok on left, images and content on right
-                        <div className="flex gap-6">
-                          {/* TikTok Video - Left Side */}
-                          {review.tiktok_url && (
-                            <div className="flex-shrink-0 w-80">
-                              <TikTokEmbed url={review.tiktok_url} />
-                            </div>
-                          )}
-                          
-                          {/* Content and Images - Right Side */}
-                          <div className="flex-1 min-w-0">
-                            {/* Review Content */}
-                            <div className="mb-4">
-                              <div className="flex items-start justify-between mb-3">
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2 mb-2">
-                                    <div className="flex items-center">
-                                      {[...Array(5)].map((_, i) => (
-                                        <Star
-                                          key={i}
-                                          className={`h-4 w-4 ${
-                                            i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
-                                          }`}
-                                        />
-                                      ))}
-                                    </div>
-                                    <span className="font-medium text-gray-900">{review.profiles?.full_name || 'Anonymous'}</span>
-                                  </div>
-                                  {review.title && (
-                                    <h4 className="font-semibold text-gray-900 mb-2 text-lg">{review.title}</h4>
-                                  )}
-                                </div>
-                                <span className="text-sm text-gray-500 flex-shrink-0 ml-4">
-                                  {new Date(review.created_at).toLocaleDateString()}
-                                </span>
-                              </div>
-                              
-                              {review.content && (
-                                <p className="text-gray-700 leading-relaxed mb-4">{review.content}</p>
-                              )}
-                            </div>
-
-                            {/* Images */}
-                            {review.photos && review.photos.length > 0 && (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {review.photos.map((photo, index) => (
-                                  <img
-                                    key={index}
-                                    src={photo}
-                                    alt={`Review photo ${index + 1}`}
-                                    className="w-full h-48 object-cover rounded-lg border"
-                                  />
-                                ))}
+                <ScrollArea className="h-[600px] pr-4">
+                  <div className="space-y-6">
+                    {reviews.map((review) => (
+                      <div key={review.id} className="border-b border-gray-100 pb-6 last:border-b-0">
+                        {review.tiktok_url || (review.photos && review.photos.length > 0) ? (
+                          // Social media layout: TikTok on left, images and content on right
+                          <div className="flex gap-6 overflow-hidden">
+                            {/* TikTok Video - Left Side */}
+                            {review.tiktok_url && (
+                              <div className="flex-shrink-0 w-80">
+                                <TikTokEmbed url={review.tiktok_url} />
                               </div>
                             )}
-                          </div>
-                        </div>
-                      ) : (
-                        // Traditional layout for reviews without media
-                        <div>
-                          <div className="flex items-start justify-between mb-2">
-                            <div>
-                              <div className="flex items-center gap-2 mb-1">
-                                <div className="flex items-center">
-                                  {[...Array(5)].map((_, i) => (
-                                    <Star
-                                      key={i}
-                                      className={`h-4 w-4 ${
-                                        i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
-                                      }`}
+                            
+                            {/* Content and Images - Right Side */}
+                            <div className="flex-1 min-w-0 overflow-hidden">
+                              {/* Review Content */}
+                              <div className="mb-4">
+                                <div className="flex items-start justify-between mb-3">
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 mb-2">
+                                      <div className="flex items-center">
+                                        {[...Array(5)].map((_, i) => (
+                                          <Star
+                                            key={i}
+                                            className={`h-4 w-4 ${
+                                              i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
+                                            }`}
+                                          />
+                                        ))}
+                                      </div>
+                                      <span className="font-medium text-gray-900 truncate">{review.profiles?.full_name || 'Anonymous'}</span>
+                                    </div>
+                                    {review.title && (
+                                      <h4 className="font-semibold text-gray-900 mb-2 text-lg">{review.title}</h4>
+                                    )}
+                                  </div>
+                                  <span className="text-sm text-gray-500 flex-shrink-0 ml-4">
+                                    {new Date(review.created_at).toLocaleDateString()}
+                                  </span>
+                                </div>
+                                
+                                {review.content && (
+                                  <p className="text-gray-700 leading-relaxed mb-4">{review.content}</p>
+                                )}
+                              </div>
+
+                              {/* Images */}
+                              {review.photos && review.photos.length > 0 && (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  {review.photos.map((photo, index) => (
+                                    <img
+                                      key={index}
+                                      src={photo}
+                                      alt={`Review photo ${index + 1}`}
+                                      className="w-full h-48 object-cover rounded-lg border"
                                     />
                                   ))}
                                 </div>
-                                <span className="font-medium">{review.profiles?.full_name || 'Anonymous'}</span>
-                              </div>
-                              {review.title && (
-                                <h4 className="font-medium text-gray-900 mb-1">{review.title}</h4>
                               )}
                             </div>
-                            <span className="text-sm text-gray-500">
-                              {new Date(review.created_at).toLocaleDateString()}
-                            </span>
                           </div>
-                          
-                          {review.content && (
-                            <p className="text-gray-700">{review.content}</p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                        ) : (
+                          // Traditional layout for reviews without media
+                          <div>
+                            <div className="flex items-start justify-between mb-2">
+                              <div>
+                                <div className="flex items-center gap-2 mb-1">
+                                  <div className="flex items-center">
+                                    {[...Array(5)].map((_, i) => (
+                                      <Star
+                                        key={i}
+                                        className={`h-4 w-4 ${
+                                          i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
+                                        }`}
+                                      />
+                                    ))}
+                                  </div>
+                                  <span className="font-medium">{review.profiles?.full_name || 'Anonymous'}</span>
+                                </div>
+                                {review.title && (
+                                  <h4 className="font-medium text-gray-900 mb-1">{review.title}</h4>
+                                )}
+                              </div>
+                              <span className="text-sm text-gray-500">
+                                {new Date(review.created_at).toLocaleDateString()}
+                              </span>
+                            </div>
+                            
+                            {review.content && (
+                              <p className="text-gray-700">{review.content}</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
 
-                  {reviews.length === 0 && (
-                    <div className="text-center py-8 text-gray-500">
-                      <p>No reviews yet. Be the first to review this restaurant!</p>
-                    </div>
-                  )}
-                </div>
+                    {reviews.length === 0 && (
+                      <div className="text-center py-8 text-gray-500">
+                        <p>No reviews yet. Be the first to review this restaurant!</p>
+                      </div>
+                    )}
+                  </div>
+                </ScrollArea>
               </CardContent>
             </Card>
           </div>
