@@ -4,8 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
-import { Users, Store, Copy, Settings, Shield, BadgeCheck } from 'lucide-react';
+import { Users, Store, Copy, Settings, Shield, BadgeCheck, Clock, CheckCircle } from 'lucide-react';
 import DuplicateManager from '@/components/DuplicateManager';
 import AdminPanel from '@/components/AdminPanel';
 import AdminClaimsManager from '@/components/AdminClaimsManager';
@@ -35,14 +34,14 @@ const AdminDashboard = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-          <p className="text-gray-600 mt-2">Manage users, restaurants, claims, and system settings</p>
+          <p className="text-gray-600 mt-2">Manage restaurant ownership claims, verification, users, and system settings</p>
         </div>
 
-        <Tabs defaultValue="claims" className="space-y-6">
+        <Tabs defaultValue="applications" className="space-y-6">
           <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="claims" className="flex items-center gap-2">
+            <TabsTrigger value="applications" className="flex items-center gap-2">
               <Shield className="h-4 w-4" />
-              Claims
+              Applications
             </TabsTrigger>
             <TabsTrigger value="verification" className="flex items-center gap-2">
               <BadgeCheck className="h-4 w-4" />
@@ -62,15 +61,48 @@ const AdminDashboard = () => {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="claims">
-            <Card>
-              <CardHeader>
-                <CardTitle>Restaurant Ownership Claims</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <AdminClaimsManager />
-              </CardContent>
-            </Card>
+          <TabsContent value="applications">
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Card className="border-orange-200 bg-orange-50">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-orange-800">
+                      <Clock className="h-5 w-5" />
+                      Pending Applications
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-orange-700 text-sm">
+                      Restaurant ownership claims waiting for your review and approval.
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-green-200 bg-green-50">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-green-800">
+                      <CheckCircle className="h-5 w-5" />
+                      Completed Applications
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-green-700 text-sm">
+                      Applications that have been approved or rejected.
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Restaurant Ownership Claims Management</CardTitle>
+                  <p className="text-gray-600">Review and manage all restaurant ownership applications</p>
+                </CardHeader>
+                <CardContent>
+                  <AdminClaimsManager />
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="verification">
