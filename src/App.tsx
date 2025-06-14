@@ -17,6 +17,7 @@ import EditRestaurant from "./pages/EditRestaurant";
 import MenuManagement from "./pages/MenuManagement";
 import ReviewManagement from "./pages/ReviewManagement";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminSetupPage from "./pages/AdminSetup";
 import ClaimRestaurant from "./pages/ClaimRestaurant";
 import NotFound from "./pages/NotFound";
 
@@ -39,6 +40,7 @@ function App() {
               <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
               <Route path="/reviewer-dashboard" element={<ReviewerDashboard />} />
               <Route path="/admin-dashboard" element={<AdminDashboard />} />
+              <Route path="/admin-setup" element={<AdminSetupPage />} />
               <Route path="/add-restaurant" element={<AddRestaurant />} />
               <Route path="/promotions" element={<PromotionsManager />} />
               <Route path="/restaurant/edit/:id" element={<EditRestaurant />} />
