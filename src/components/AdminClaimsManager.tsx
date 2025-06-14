@@ -252,12 +252,12 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // IMPORTANT: Set restaurant to rejected status so it can be claimed again
+      // IMPORTANT: Reset restaurant to original unclaimed status so it can be claimed again
       if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
           .from('restaurants')
           .update({
-            claim_status: 'rejected',
+            claim_status: 'unclaimed',
             owner_id: null,
             is_verified: false,
             is_halaal_certified: false
@@ -318,12 +318,12 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // Update restaurant status to rejected so it can be claimed again
+      // Reset restaurant to original unclaimed status so it can be claimed again
       if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
           .from('restaurants')
           .update({
-            claim_status: 'rejected',
+            claim_status: 'unclaimed',
             owner_id: null,
             is_verified: false,
             is_halaal_certified: false
