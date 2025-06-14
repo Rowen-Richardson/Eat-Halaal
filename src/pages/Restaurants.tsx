@@ -149,14 +149,15 @@ const Restaurants = () => {
                   <p className="text-xs text-blue-700">
                     Own a restaurant? Claim it to manage your listing and unlock premium features.
                   </p>
-                  <Button 
-                    onClick={() => handleSearch({ ...filters, showClaimableOnly: true })}
-                    variant="outline" 
-                    size="sm" 
-                    className="w-full mt-2 border-blue-300 text-blue-700 hover:bg-blue-100"
-                  >
-                    Show Only Claimable Restaurants
-                  </Button>
+                  <Link to="/claim-restaurant-search">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="w-full mt-2 border-blue-300 text-blue-700 hover:bg-blue-100"
+                    >
+                      Search & Claim Restaurants
+                    </Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>
