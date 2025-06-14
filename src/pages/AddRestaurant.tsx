@@ -66,6 +66,8 @@ const AddRestaurant = () => {
 
   const submitRestaurant = async () => {
     try {
+      console.log('Submitting restaurant:', formData);
+      
       const { error } = await supabase
         .from('restaurants')
         .insert({
@@ -107,19 +109,25 @@ const AddRestaurant = () => {
     setLoading(true);
 
     try {
-      // Check for duplicates first
-      const duplicateCheck = await checkForDuplicateRestaurant(
-        formData.name,
-        formData.address,
-        formData.city,
-        formData.province
-      );
+      console.log('Starting duplicate check...');
+      
+      // Check for duplicates first (unless user already chose to continue)
+      if (!pendingSubmission) {
+        const duplicateCheck = await checkForDuplicateRestaurant(
+          formData.name,
+          formData.address,
+          formData.city,
+          formData.province
+        );
 
-      if (duplicateCheck.isDuplicate && !pendingSubmission) {
-        setDuplicateRestaurant(duplicateCheck.existingRestaurant);
-        setDuplicateDialogOpen(true);
-        setLoading(false);
-        return;
+        console.log('Duplicate check result:', duplicateCheck);
+
+        if (duplicateCheck.isDuplicate) {
+          setDuplicateRestaurant(duplicateCheck.existingRestaurant);
+          setDuplicateDialogOpen(true);
+          setLoading(false);
+          return;
+        }
       }
 
       // If no duplicates or user chose to continue anyway, submit the restaurant
@@ -133,15 +141,18 @@ const AddRestaurant = () => {
   };
 
   const handleContinueWithDuplicate = () => {
+    console.log('User chose to continue with potential duplicate');
     setDuplicateDialogOpen(false);
     setPendingSubmission(true);
     submitRestaurant();
   };
 
   const handleCloseDuplicateDialog = () => {
+    console.log('User cancelled duplicate submission');
     setDuplicateDialogOpen(false);
     setDuplicateRestaurant(null);
     setLoading(false);
+    setPendingSubmission(false);
   };
 
   const handleInputChange = (field: string, value: string) => {
