@@ -577,7 +577,7 @@ const AddRestaurant = () => {
                     <Checkbox
                       id="is_owner"
                       checked={formData.is_owner}
-                      onCheckedChange={(checked) => handleInputChange('is_owner', checked as boolean)}
+                      onCheckedChange={(checked) => handleInputChange('is_owner', checked === true)}
                     />
                     <Label htmlFor="is_owner" className="text-sm font-medium text-gray-700">
                       I am the owner of this restaurant
@@ -616,7 +616,7 @@ const AddRestaurant = () => {
                     <Checkbox
                       id="terms"
                       checked={termsAccepted}
-                      onCheckedChange={setTermsAccepted}
+                      onCheckedChange={(checked) => setTermsAccepted(checked === true)}
                       className="mt-1"
                     />
                     <Label htmlFor="terms" className="text-sm text-gray-700 leading-5">
