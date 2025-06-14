@@ -16,12 +16,21 @@ interface ReviewerStats {
   levelProgress: number;
   nextLevel: string;
   pointsToNext: number;
+  totalPoints: number;
 }
 
 const ReviewerOverview = () => {
   const { user } = useAuth();
   const [stats, setStats] = useState<ReviewerStats | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const levels = [
+    { name: 'Foodie', pointsRequired: 0 },
+    { name: 'Food Explorer', pointsRequired: 50 },
+    { name: 'Food Critic', pointsRequired: 100 },
+    { name: 'Elite Critic', pointsRequired: 200 },
+    { name: 'Master Foodie', pointsRequired: 500 }
+  ];
 
   useEffect(() => {
     if (user) {
@@ -31,18 +40,60 @@ const ReviewerOverview = () => {
 
   const fetchReviewerStats = async () => {
     try {
-      // This is a placeholder - you'll need to implement actual stats
-      const mockStats: ReviewerStats = {
-        reviewCount: 8,
-        photosShared: 24,
-        restaurantsAdded: 3,
-        currentLevel: "Food Explorer",
-        levelProgress: 60,
-        nextLevel: "Food Enthusiast",
-        pointsToNext: 7
-      };
+      // Get user profile
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user?.id)
+        .single();
+
+      if (profileError) throw profileError;
+
+      // Get reviews to count photos
+      const { data: reviews, error: reviewsError } = await supabase
+        .from('reviews')
+        .select('photos')
+        .eq('user_id', user?.id);
+
+      if (reviewsError) throw reviewsError;
+
+      // Count total photos
+      const totalPhotos = reviews?.reduce((acc, review) => {
+        return acc + (review.photos?.length || 0);
+      }, 0) || 0;
+
+      // Get restaurants added by user
+      const { data: restaurants, error: restaurantsError } = await supabase
+        .from('restaurants')
+        .select('id')
+        .eq('owner_id', user?.id);
+
+      if (restaurantsError) throw restaurantsError;
+
+      // Calculate level progression
+      const currentLevelIndex = levels.findIndex(level => level.name === profile.current_level);
+      const nextLevel = currentLevelIndex < levels.length - 1 ? levels[currentLevelIndex + 1] : null;
       
-      setStats(mockStats);
+      let levelProgress = 100;
+      let pointsToNext = 0;
+      
+      if (nextLevel) {
+        const currentLevelPoints = levels[currentLevelIndex].pointsRequired;
+        const nextLevelPoints = nextLevel.pointsRequired;
+        levelProgress = ((profile.level_points - currentLevelPoints) / (nextLevelPoints - currentLevelPoints)) * 100;
+        pointsToNext = nextLevelPoints - profile.level_points;
+      }
+
+      setStats({
+        reviewCount: profile.review_count || 0,
+        photosShared: totalPhotos,
+        restaurantsAdded: restaurants?.length || 0,
+        currentLevel: profile.current_level || 'Foodie',
+        levelProgress: Math.min(Math.max(levelProgress, 0), 100),
+        nextLevel: nextLevel?.name || '',
+        pointsToNext: Math.max(pointsToNext, 0),
+        totalPoints: profile.level_points || 0
+      });
     } catch (error) {
       console.error('Error fetching reviewer stats:', error);
     } finally {
@@ -52,13 +103,14 @@ const ReviewerOverview = () => {
 
   const getLevelBadge = (level: string) => {
     const badges = {
-      'basic foodie': { color: 'bg-gray-100 text-gray-800', icon: '🍽️' },
-      'food explorer': { color: 'bg-blue-100 text-blue-800', icon: '🧭' },
-      'food enthusiast': { color: 'bg-green-100 text-green-800', icon: '🌟' },
-      'food critic': { color: 'bg-purple-100 text-purple-800', icon: '👨‍🍳' }
+      'Foodie': { color: 'bg-gray-100 text-gray-800', icon: '🍽️' },
+      'Food Explorer': { color: 'bg-blue-100 text-blue-800', icon: '🔍' },
+      'Food Critic': { color: 'bg-green-100 text-green-800', icon: '📝' },
+      'Elite Critic': { color: 'bg-purple-100 text-purple-800', icon: '⭐' },
+      'Master Foodie': { color: 'bg-yellow-100 text-yellow-800', icon: '👑' }
     };
     
-    const badge = badges[level.toLowerCase() as keyof typeof badges] || badges['basic foodie'];
+    const badge = badges[level as keyof typeof badges] || badges['Foodie'];
     return (
       <Badge className={badge.color}>
         {badge.icon} {level}
@@ -104,26 +156,42 @@ const ReviewerOverview = () => {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-lg font-medium">Current Level</p>
-                {stats && getLevelBadge(stats.currentLevel)}
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-gray-600">Next Level</p>
-                <p className="font-medium">{stats?.nextLevel}</p>
-              </div>
+          {loading ? (
+            <div className="animate-pulse space-y-4">
+              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+              <div className="h-2 bg-gray-200 rounded"></div>
+              <div className="h-4 bg-gray-200 rounded w-1/2"></div>
             </div>
-            
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>Progress to {stats?.nextLevel}</span>
-                <span>{stats?.pointsToNext} reviews to go</span>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-lg font-medium">Current Level</p>
+                  {stats && getLevelBadge(stats.currentLevel)}
+                  <p className="text-sm text-gray-600 mt-1">{stats?.totalPoints} XP total</p>
+                </div>
+                {stats?.nextLevel && (
+                  <div className="text-right">
+                    <p className="text-sm text-gray-600">Next Level</p>
+                    <p className="font-medium">{stats.nextLevel}</p>
+                  </div>
+                )}
               </div>
-              <Progress value={stats?.levelProgress || 0} className="h-2" />
+              
+              {stats?.nextLevel && (
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span>Progress to {stats.nextLevel}</span>
+                    <span>{Math.ceil(stats.pointsToNext / 10)} reviews to go</span>
+                  </div>
+                  <Progress value={stats.levelProgress} className="h-2" />
+                  <p className="text-xs text-gray-500 text-center">
+                    {stats.pointsToNext} XP needed for next level
+                  </p>
+                </div>
+              )}
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
     </div>

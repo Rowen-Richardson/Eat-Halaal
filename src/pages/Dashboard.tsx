@@ -76,15 +76,12 @@ const Dashboard = () => {
       <Header />
       
       <div className="flex">
-        {/* Sidebar */}
         <DashboardSidebar 
           userType="reviewer" 
           collapsed={sidebarCollapsed}
         />
         
-        {/* Main Content */}
         <div className="flex-1 overflow-hidden">
-          {/* Mobile Header */}
           <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b">
             <Button
               variant="ghost"

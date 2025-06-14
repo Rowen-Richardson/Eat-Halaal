@@ -1,3 +1,4 @@
+
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -24,6 +25,9 @@ import About from "./pages/About";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
 import RestaurantAnalytics from './pages/RestaurantAnalytics';
+import MyReviews from './pages/MyReviews';
+import FoodieLevels from './pages/FoodieLevels';
+import Favorites from './pages/Favorites';
 
 const queryClient = new QueryClient();
 
@@ -42,6 +46,9 @@ function App() {
                 <Route path="/restaurant/:id" element={<RestaurantDetails />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/dashboard/reviews" element={<MyReviews />} />
+                <Route path="/dashboard/levels" element={<FoodieLevels />} />
+                <Route path="/dashboard/favorites" element={<Favorites />} />
                 <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
                 <Route path="/reviewer-dashboard" element={<ReviewerDashboard />} />
                 <Route path="/admin-dashboard" element={<AdminDashboard />} />
