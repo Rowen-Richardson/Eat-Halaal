@@ -94,7 +94,7 @@ const Header = () => {
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center">
             <Link to="/" className="text-2xl font-bold text-green-600">
-              Halaal Eats
+              Eat Halaal
             </Link>
           </div>
 
@@ -103,13 +103,25 @@ const Header = () => {
               to="/restaurants" 
               className="text-gray-700 hover:text-green-600 transition-colors"
             >
-              Restaurants
+              Discover Restaurants
             </Link>
             <Link 
               to="/add-restaurant" 
               className="text-gray-700 hover:text-green-600 transition-colors"
             >
               Add Restaurant
+            </Link>
+            <Link 
+              to="/about" 
+              className="text-gray-700 hover:text-green-600 transition-colors"
+            >
+              About
+            </Link>
+            <Link 
+              to="/contact" 
+              className="text-gray-700 hover:text-green-600 transition-colors"
+            >
+              Contact
             </Link>
           </nav>
 

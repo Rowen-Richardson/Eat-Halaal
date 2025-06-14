@@ -3,6 +3,7 @@ import React from 'react';
 import Header from '@/components/Header';
 import HeroSection from '@/components/HeroSection';
 import QuickFilters from '@/components/QuickFilters';
+import PromotedSection from '@/components/PromotedSection';
 import TrendingCarousel from '@/components/TrendingCarousel';
 import MissionSection from '@/components/MissionSection';
 import FeaturedReviewers from '@/components/FeaturedReviewers';
@@ -17,6 +18,7 @@ const Index = () => {
       <Header />
       <HeroSection />
       <QuickFilters />
+      <PromotedSection />
       <TrendingCarousel />
       <MissionSection />
       <FeaturedReviewers />
