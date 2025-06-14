@@ -9,6 +9,8 @@ import Auth from "./pages/Auth";
 import Restaurants from "./pages/Restaurants";
 import RestaurantDetails from "./pages/RestaurantDetails";
 import AddRestaurant from "./pages/AddRestaurant";
+import Dashboard from "./pages/Dashboard";
+import RestaurantDashboard from "./pages/RestaurantDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -25,6 +27,8 @@ const App = () => (
             <Route path="/restaurants" element={<Restaurants />} />
             <Route path="/restaurant/:id" element={<RestaurantDetails />} />
             <Route path="/add-restaurant" element={<AddRestaurant />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
             <Route path="/404" element={<NotFound />} />
             <Route path="*" element={<Navigate to="/404" replace />} />
           </Routes>
