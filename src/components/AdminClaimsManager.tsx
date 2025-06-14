@@ -139,13 +139,14 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
 
       if (claimError) throw claimError;
 
-      // Update restaurant
+      // Update restaurant with verification and ownership
       const { error: restaurantError } = await supabase
         .from('restaurants')
         .update({
           owner_id: userId,
           claim_status: 'verified',
           is_verified: true,
+          verification_status: 'verified',
           halaal_certificate_expiry_date: expiryDate
         })
         .eq('id', restaurantId);
@@ -165,7 +166,7 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
         throw roleError;
       }
 
-      toast.success('Claim approved successfully!');
+      toast.success('Claim approved successfully! User now has full restaurant dashboard access.');
       setExpiryDate('');
       setSelectedClaim(null);
       fetchClaims();
@@ -202,7 +203,8 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
       const { error: restaurantError } = await supabase
         .from('restaurants')
         .update({
-          claim_status: 'rejected'
+          claim_status: 'rejected',
+          verification_status: 'rejected'
         })
         .eq('id', restaurantId);
 
@@ -265,7 +267,7 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-gray-900 mb-2">Restaurant Claims Management</h2>
-        <p className="text-gray-600">Review and manage restaurant ownership claims</p>
+        <p className="text-gray-600">Review and approve restaurant ownership claims to give users full dashboard access</p>
       </div>
 
       {/* Debug Information */}
@@ -432,15 +434,26 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
                             onClick={() => setSelectedClaim(claim)}
                           >
                             <CheckCircle className="h-4 w-4 mr-1" />
-                            Approve
+                            Approve & Verify
                           </Button>
                         </DialogTrigger>
                         <DialogContent>
                           <DialogHeader>
-                            <DialogTitle>Approve Claim</DialogTitle>
+                            <DialogTitle>Approve Claim & Verify Restaurant</DialogTitle>
                           </DialogHeader>
                           <div className="space-y-4">
                             <p>Approve the claim for {claim.restaurants?.name || 'this restaurant'}?</p>
+                            <div className="bg-green-50 p-3 rounded-md">
+                              <p className="text-sm text-green-800">
+                                <strong>This will:</strong>
+                              </p>
+                              <ul className="text-sm text-green-700 mt-1 space-y-1">
+                                <li>• Grant restaurant ownership to the claimant</li>
+                                <li>• Verify the restaurant as legitimate</li>
+                                <li>• Give the user full restaurant dashboard access</li>
+                                <li>• Set the halal certificate expiry date</li>
+                              </ul>
+                            </div>
                             <div>
                               <Label htmlFor="expiry_date">Halal Certificate Expiry Date *</Label>
                               <Input
@@ -463,7 +476,7 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
                                 disabled={processingClaim === claim.id || !expiryDate}
                                 className="bg-green-600 hover:bg-green-700"
                               >
-                                Approve Claim
+                                Approve & Verify
                               </Button>
                             </div>
                           </div>
