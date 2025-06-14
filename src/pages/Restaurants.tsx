@@ -17,7 +17,7 @@ interface Restaurant {
   city: string;
   province: string;
   cuisine_type: string;
-  restaurant_type: string;
+  restaurant_type: 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck';
   price_range: string;
   average_rating: number;
   total_reviews: number;
@@ -78,7 +78,7 @@ const Restaurants = () => {
       }
 
       if (activeFilters.restaurantType) {
-        query = query.eq('restaurant_type', activeFilters.restaurantType);
+        query = query.eq('restaurant_type', activeFilters.restaurantType as Restaurant['restaurant_type']);
       }
 
       if (activeFilters.priceRange) {

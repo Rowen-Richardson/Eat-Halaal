@@ -36,6 +36,8 @@ interface Restaurant {
   description: string;
   subscription_tier: string;
   subscription_end: string;
+  verification_status?: string;
+  halaal_certificate_image_url?: string;
 }
 
 const RestaurantDashboard = () => {
@@ -269,7 +271,7 @@ const RestaurantDashboard = () => {
                 restaurantId={restaurant?.id || ''}
                 currentStatus={restaurant?.verification_status}
                 currentCertificateUrl={restaurant?.halaal_certificate_image_url}
-                onStatusUpdate={fetchRestaurant}
+                onStatusUpdate={fetchRestaurantData}
               />
             </div>
 

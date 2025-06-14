@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -42,6 +43,7 @@ interface Review {
   title: string;
   content: string;
   created_at: string;
+  tiktok_url?: string;
   profiles: {
     full_name: string;
   };
