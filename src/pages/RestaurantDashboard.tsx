@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -96,6 +95,11 @@ const RestaurantDashboard = () => {
     );
   };
 
+  // Create a properly typed hasFeature function for TabsSection
+  const hasFeatureBoolean = (feature: string): boolean => {
+    return Boolean(hasFeature(feature as any));
+  };
+
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -150,7 +154,7 @@ const RestaurantDashboard = () => {
 
           {/* Dashboard Tabs */}
           <TabsSection
-            hasFeature={hasFeature}
+            hasFeature={hasFeatureBoolean}
             analyticsRange={analyticsRange}
             setAnalyticsRange={setAnalyticsRange}
             analyticsData={analyticsData}
