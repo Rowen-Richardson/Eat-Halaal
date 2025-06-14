@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -165,6 +166,9 @@ const AdminClaimsManager = () => {
         return;
       }
 
+      console.log('Approving claim:', claimId, 'for restaurant:', claim.restaurant_id);
+
+      // Update claim status first
       const { error: claimError } = await supabase
         .from('restaurant_claims')
         .update({ 
@@ -180,6 +184,7 @@ const AdminClaimsManager = () => {
         return;
       }
 
+      // Prepare restaurant update data
       const updateData: any = {
         is_verified: true,
         is_halaal_certified: true,
@@ -191,10 +196,14 @@ const AdminClaimsManager = () => {
         updateData.halaal_certificate_expiry_date = claim.halaal_certificate_expiry_date;
       }
 
-      const { error: restaurantError } = await supabase
+      console.log('Updating restaurant with data:', updateData);
+
+      // Update restaurant table
+      const { data: restaurantUpdateData, error: restaurantError } = await supabase
         .from('restaurants')
         .update(updateData)
-        .eq('id', claim.restaurant_id);
+        .eq('id', claim.restaurant_id)
+        .select('*');
 
       if (restaurantError) {
         console.error('Error updating restaurant:', restaurantError);
@@ -202,6 +211,9 @@ const AdminClaimsManager = () => {
         return;
       }
 
+      console.log('Restaurant updated successfully:', restaurantUpdateData);
+
+      // Add user role
       const { error: roleError } = await supabase
         .from('user_roles')
         .upsert({
@@ -214,7 +226,7 @@ const AdminClaimsManager = () => {
         console.error('Error adding user role:', roleError);
       }
 
-      toast.success('Claim approved successfully');
+      toast.success('Claim approved successfully - Restaurant is now verified and halaal certified');
       fetchClaims();
       fetchUnclaimedRestaurants();
     } catch (error) {
