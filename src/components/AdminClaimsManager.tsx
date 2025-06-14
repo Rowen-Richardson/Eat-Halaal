@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,7 +58,8 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
     setError(null);
     
     try {
-      const { data, error } = await supabase
+      // First fetch the claims with restaurants data
+      const { data: claimsData, error: claimsError } = await supabase
         .from('restaurant_claims')
         .select(`
           *,
@@ -68,35 +68,51 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
             address,
             city,
             province
-          ),
-          profiles (
-            full_name
           )
         `)
         .order('created_at', { ascending: false });
 
-      console.log('Claims query result:', { data, error });
+      console.log('Claims query result:', { data: claimsData, error: claimsError });
 
-      if (error) {
-        console.error('Error fetching claims:', error);
-        setError(`Database error: ${error.message}`);
-        throw error;
+      if (claimsError) {
+        console.error('Error fetching claims:', claimsError);
+        setError(`Database error: ${claimsError.message}`);
+        throw claimsError;
       }
+
+      if (!claimsData || claimsData.length === 0) {
+        console.log('No claims found');
+        setClaims([]);
+        setError('No restaurant claims found in the database.');
+        return;
+      }
+
+      // Get unique user IDs from claims
+      const userIds = [...new Set(claimsData.map(claim => claim.user_id))];
       
-      // Transform the data to match our interface with proper null handling
-      const transformedData: RestaurantClaim[] = (data || []).map(item => ({
-        ...item,
-        profiles: item.profiles && typeof item.profiles === 'object' && item.profiles !== null && 'full_name' in (item.profiles as any)
-          ? { full_name: (item.profiles as any).full_name }
-          : null
-      }));
+      // Fetch profiles for these users separately
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id, full_name')
+        .in('id', userIds);
+
+      if (profilesError) {
+        console.error('Error fetching profiles:', profilesError);
+        // Continue without profile data rather than failing completely
+      }
+
+      // Combine claims with profile data
+      const transformedData: RestaurantClaim[] = claimsData.map(claim => {
+        const profile = profilesData?.find(p => p.id === claim.user_id);
+        return {
+          ...claim,
+          profiles: profile ? { full_name: profile.full_name } : null
+        };
+      });
       
       console.log('Transformed claims data:', transformedData);
       setClaims(transformedData);
       
-      if (transformedData.length === 0) {
-        setError('No restaurant claims found in the database.');
-      }
     } catch (error) {
       console.error('Error fetching claims:', error);
       setError(`Failed to fetch claims: ${error}`);
@@ -113,6 +129,8 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
     }
 
     setProcessingClaim(claimId);
+    console.log('Approving claim:', { claimId, restaurantId, userId, expiryDate });
+    
     try {
       // Update claim status with expiry date
       const { error: claimError } = await supabase
@@ -124,7 +142,10 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
         })
         .eq('id', claimId);
 
-      if (claimError) throw claimError;
+      if (claimError) {
+        console.error('Error updating claim:', claimError);
+        throw claimError;
+      }
 
       // Update restaurant with verification and ownership
       const { error: restaurantError } = await supabase
@@ -139,7 +160,10 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
         })
         .eq('id', restaurantId);
 
-      if (restaurantError) throw restaurantError;
+      if (restaurantError) {
+        console.error('Error updating restaurant:', restaurantError);
+        throw restaurantError;
+      }
 
       // Add restaurant owner role
       const { error: roleError } = await supabase
@@ -151,13 +175,17 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
         });
 
       if (roleError && roleError.code !== '23505') { // Ignore duplicate key error
+        console.error('Error adding user role:', roleError);
         throw roleError;
       }
 
+      console.log('Claim approved successfully');
       toast.success('Claim approved and restaurant verified! User now has full restaurant dashboard access.');
       setExpiryDate('');
       setSelectedClaim(null);
-      fetchClaims();
+      
+      // Refresh the claims list
+      await fetchClaims();
       onClaimsUpdate?.();
     } catch (error) {
       console.error('Error approving claim:', error);
@@ -174,6 +202,8 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
     }
 
     setProcessingClaim(claimId);
+    console.log('Rejecting claim:', { claimId, restaurantId, rejectionReason });
+    
     try {
       // Update claim status
       const { error: claimError } = await supabase
@@ -185,7 +215,10 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
         })
         .eq('id', claimId);
 
-      if (claimError) throw claimError;
+      if (claimError) {
+        console.error('Error updating claim:', claimError);
+        throw claimError;
+      }
 
       // Update restaurant
       const { error: restaurantError } = await supabase
@@ -198,12 +231,18 @@ const AdminClaimsManager = ({ onClaimsUpdate }: AdminClaimsManagerProps) => {
         })
         .eq('id', restaurantId);
 
-      if (restaurantError) throw restaurantError;
+      if (restaurantError) {
+        console.error('Error updating restaurant:', restaurantError);
+        throw restaurantError;
+      }
 
+      console.log('Claim rejected successfully');
       toast.success('Claim rejected. User can resubmit with corrected information.');
       setRejectionReason('');
       setSelectedClaim(null);
-      fetchClaims();
+      
+      // Refresh the claims list
+      await fetchClaims();
       onClaimsUpdate?.();
     } catch (error) {
       console.error('Error rejecting claim:', error);
