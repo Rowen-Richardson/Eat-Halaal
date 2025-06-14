@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,6 +10,8 @@ import DashboardHeader from '@/components/dashboard/DashboardHeader';
 import StatsSection from '@/components/dashboard/StatsSection';
 import KeyFeaturesSection from '@/components/dashboard/KeyFeaturesSection';
 import TabsSection from '@/components/dashboard/TabsSection';
+import MenuVisibilitySettings from '@/components/MenuVisibilitySettings';
+import StaffManagement from '@/components/StaffManagement';
 
 interface Restaurant {
   id: string;
@@ -153,6 +154,16 @@ const RestaurantDashboard = () => {
             analyticsData={analyticsData}
             receipts={receipts}
           />
+
+          {/* Staff Management Section */}
+          {restaurant && (
+            <StaffManagement restaurantId={restaurant.id} />
+          )}
+
+          {/* Menu Visibility Settings */}
+          {restaurant && (
+            <MenuVisibilitySettings restaurantId={restaurant.id} />
+          )}
 
           {/* Key Features Section */}
           <KeyFeaturesSection

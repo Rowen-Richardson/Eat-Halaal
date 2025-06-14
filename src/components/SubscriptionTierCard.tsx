@@ -3,7 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Check } from 'lucide-react';
+import { Check, Crown, Flame, Zap } from 'lucide-react';
 
 interface SubscriptionTierCardProps {
   title: string;
@@ -26,43 +26,79 @@ const SubscriptionTierCard = ({
   onSelect,
   disabled = false
 }: SubscriptionTierCardProps) => {
+  const getIcon = () => {
+    switch (title.toLowerCase()) {
+      case 'basic':
+        return <Crown className="h-6 w-6 text-gray-500" />;
+      case "sizzlin'":
+      case 'sizzlin':
+        return <Flame className="h-6 w-6 text-orange-500" />;
+      case 'super hot':
+        return <Zap className="h-6 w-6 text-red-500" />;
+      default:
+        return <Crown className="h-6 w-6 text-gray-500" />;
+    }
+  };
+
+  const getBorderColor = () => {
+    if (isCurrentTier) return 'border-green-500';
+    if (isPopular) return 'border-orange-500';
+    return 'border-gray-200';
+  };
+
+  const getBackgroundColor = () => {
+    if (isCurrentTier) return 'bg-green-50';
+    if (isPopular) return 'bg-orange-50';
+    return 'bg-white';
+  };
+
   return (
-    <Card className={`relative ${isPopular ? 'border-orange-500 shadow-lg' : ''} ${isCurrentTier ? 'border-green-500' : ''}`}>
+    <Card className={`relative ${getBorderColor()} ${getBackgroundColor()} transition-all hover:shadow-lg`}>
       {isPopular && (
-        <Badge className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-orange-500">
-          Most Popular
-        </Badge>
-      )}
-      {isCurrentTier && (
-        <Badge className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-green-500">
-          Current Plan
-        </Badge>
+        <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+          <Badge className="bg-orange-500 text-white">Most Popular</Badge>
+        </div>
       )}
       
+      {isCurrentTier && (
+        <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+          <Badge className="bg-green-500 text-white">Current Plan</Badge>
+        </div>
+      )}
+
       <CardHeader className="text-center">
-        <CardTitle className="text-xl font-bold">{title}</CardTitle>
-        <div className="text-3xl font-bold text-green-600">
+        <div className="flex justify-center mb-2">
+          {getIcon()}
+        </div>
+        <CardTitle className="text-xl">{title}</CardTitle>
+        <div className="text-3xl font-bold">
           {price}
           {price !== 'Free' && <span className="text-sm font-normal text-gray-500">/month</span>}
         </div>
         <p className="text-gray-600">{description}</p>
       </CardHeader>
-      
+
       <CardContent>
         <ul className="space-y-3 mb-6">
           {features.map((feature, index) => (
-            <li key={index} className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-green-500" />
+            <li key={index} className="flex items-start gap-2">
+              <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
               <span className="text-sm">{feature}</span>
             </li>
           ))}
         </ul>
-        
+
         <Button 
           onClick={onSelect}
           disabled={disabled || isCurrentTier}
-          className="w-full"
-          variant={isCurrentTier ? "outline" : "default"}
+          className={`w-full ${
+            isCurrentTier 
+              ? 'bg-green-500 hover:bg-green-600' 
+              : isPopular 
+                ? 'bg-orange-500 hover:bg-orange-600' 
+                : ''
+          }`}
+          variant={isCurrentTier ? 'default' : isPopular ? 'default' : 'outline'}
         >
           {isCurrentTier ? 'Current Plan' : disabled ? 'Coming Soon' : 'Select Plan'}
         </Button>

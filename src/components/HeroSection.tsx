@@ -1,12 +1,14 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, MapPin, Star, Shield } from 'lucide-react';
+import { Search, MapPin, Star, Shield, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
+import RouletteGame from './RouletteGame';
 
 const HeroSection = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [showRoulette, setShowRoulette] = useState(false);
   const [stats, setStats] = useState({
     totalRestaurants: 0,
     halalCertified: 0,
@@ -78,29 +80,74 @@ const HeroSection = () => {
           From local gems to franchise favorites, find verified Halaal dining experiences across South Africa with confidence and community reviews.
         </p>
         
-        <form onSubmit={handleSearch} className="max-w-2xl mx-auto mb-8">
-          <div className="relative flex items-center bg-white rounded-full shadow-lg border border-gray-200 overflow-hidden">
-            <div className="flex items-center px-6 py-4 flex-1">
-              <Search className="h-5 w-5 text-gray-400 mr-3" />
-              <input
-                type="text"
-                placeholder="Search restaurants, cuisine, or location..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="flex-1 outline-none text-gray-700 placeholder-gray-400"
-              />
+        {!showRoulette ? (
+          <>
+            <form onSubmit={handleSearch} className="max-w-2xl mx-auto mb-8">
+              <div className="relative flex items-center bg-white rounded-full shadow-lg border border-gray-200 overflow-hidden">
+                <div className="flex items-center px-6 py-4 flex-1">
+                  <Search className="h-5 w-5 text-gray-400 mr-3" />
+                  <input
+                    type="text"
+                    placeholder="Search restaurants, cuisine, or location..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="flex-1 outline-none text-gray-700 placeholder-gray-400"
+                  />
+                </div>
+                <Button 
+                  type="submit"
+                  className="gradient-halaal text-white m-2 px-8 py-3 rounded-full hover:shadow-lg transition-all"
+                >
+                  Search
+                </Button>
+              </div>
+            </form>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8">
+              <Button 
+                variant="outline" 
+                size="lg" 
+                className="border-2 hover:bg-green-50 transition-colors"
+                onClick={() => navigate('/restaurants')}
+              >
+                <MapPin className="mr-2 h-5 w-5" />
+                Browse All Restaurants
+              </Button>
+              <Button 
+                variant="outline" 
+                size="lg" 
+                className="border-2 hover:bg-orange-50 transition-colors"
+                onClick={() => setShowRoulette(true)}
+              >
+                <Shuffle className="mr-2 h-5 w-5" />
+                Messy Foodie Roulette
+              </Button>
+              <Button 
+                variant="outline" 
+                size="lg" 
+                className="border-2 hover:bg-amber-50 transition-colors"
+                onClick={() => navigate('/add-restaurant')}
+              >
+                Add Your Restaurant
+              </Button>
             </div>
+          </>
+        ) : (
+          <div className="mb-8">
+            <RouletteGame />
             <Button 
-              type="submit"
-              className="gradient-halaal text-white m-2 px-8 py-3 rounded-full hover:shadow-lg transition-all"
+              variant="outline" 
+              onClick={() => setShowRoulette(false)}
+              className="mt-4"
             >
-              Search
+              Back to Search
             </Button>
           </div>
-        </form>
+        )}
 
         {/* Stats */}
-        <div className="flex flex-col sm:flex-row gap-8 justify-center items-center mb-8">
+        <div className="flex flex-col sm:flex-row gap-8 justify-center items-center">
           <div className="text-center">
             <div className="text-2xl font-bold text-gray-900">{stats.totalRestaurants.toLocaleString()}+</div>
             <div className="text-sm text-gray-600">Restaurants</div>
@@ -113,26 +160,6 @@ const HeroSection = () => {
             <div className="text-2xl font-bold text-gray-900">{stats.totalReviews.toLocaleString()}+</div>
             <div className="text-sm text-gray-600">Reviews</div>
           </div>
-        </div>
-        
-        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-          <Button 
-            variant="outline" 
-            size="lg" 
-            className="border-2 hover:bg-green-50 transition-colors"
-            onClick={() => navigate('/restaurants')}
-          >
-            <MapPin className="mr-2 h-5 w-5" />
-            Browse All Restaurants
-          </Button>
-          <Button 
-            variant="outline" 
-            size="lg" 
-            className="border-2 hover:bg-amber-50 transition-colors"
-            onClick={() => navigate('/add-restaurant')}
-          >
-            Add Your Restaurant
-          </Button>
         </div>
       </div>
     </section>

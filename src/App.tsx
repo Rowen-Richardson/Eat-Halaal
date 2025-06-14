@@ -17,6 +17,7 @@ import EditRestaurant from "./pages/EditRestaurant";
 import MenuManagement from "./pages/MenuManagement";
 import ReviewManagement from "./pages/ReviewManagement";
 import AdminDashboard from "./pages/AdminDashboard";
+import ClaimRestaurant from "./pages/ClaimRestaurant";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -43,6 +44,7 @@ function App() {
               <Route path="/restaurant/edit/:id" element={<EditRestaurant />} />
               <Route path="/menu/edit" element={<MenuManagement />} />
               <Route path="/reviews/manage" element={<ReviewManagement />} />
+              <Route path="/claim-restaurant/:id" element={<ClaimRestaurant />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AuthProvider>

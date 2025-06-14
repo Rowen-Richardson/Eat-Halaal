@@ -20,33 +20,55 @@ const TikTokEmbed = ({ url, className = "" }: TikTokEmbedProps) => {
       for (const pattern of patterns) {
         const match = url.match(pattern);
         if (match) {
-          // For now, return a placeholder since TikTok embeds need special handling
-          return url;
+          return `https://www.tiktok.com/embed/v2/${match[1]}`;
         }
       }
-      return url;
+      return null;
     } catch {
-      return url;
+      return null;
     }
   };
+
+  const embedUrl = getTikTokEmbedUrl(url);
 
   if (!url) return null;
 
   return (
     <div className={`tiktok-embed ${className}`}>
-      <div className="bg-gray-100 border border-gray-200 rounded-lg p-4 text-center">
-        <div className="text-gray-600 mb-2">
-          🎵 TikTok Review
+      {embedUrl ? (
+        <div className="relative w-full max-w-xs mx-auto">
+          <iframe
+            src={embedUrl}
+            width="100%"
+            height="500"
+            frameBorder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="rounded-lg"
+            title="TikTok Review"
+          />
+          <div className="mt-2 text-xs text-gray-500 text-center">
+            TikTok Review • Content may be reposted with credit
+          </div>
         </div>
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-blue-600 hover:underline text-sm"
-        >
-          Watch on TikTok
-        </a>
-      </div>
+      ) : (
+        <div className="bg-gray-100 border border-gray-200 rounded-lg p-4 text-center">
+          <div className="text-gray-600 mb-2">
+            🎵 TikTok Review
+          </div>
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-600 hover:underline text-sm"
+          >
+            Watch on TikTok
+          </a>
+          <div className="mt-2 text-xs text-gray-500">
+            Content may be reposted with credit
+          </div>
+        </div>
+      )}
     </div>
   );
 };
