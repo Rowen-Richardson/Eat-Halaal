@@ -22,7 +22,7 @@ interface DuplicateRestaurantDialogProps {
     address: string;
     city: string;
     province: string;
-  };
+  } | null;
 }
 
 const DuplicateRestaurantDialog: React.FC<DuplicateRestaurantDialogProps> = ({
@@ -31,6 +31,11 @@ const DuplicateRestaurantDialog: React.FC<DuplicateRestaurantDialogProps> = ({
   onContinue,
   existingRestaurant
 }) => {
+  // Don't render the dialog if existingRestaurant is null
+  if (!existingRestaurant) {
+    return null;
+  }
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[425px]">
