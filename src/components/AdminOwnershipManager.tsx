@@ -23,7 +23,7 @@ interface RestaurantClaim {
   created_at: string;
   business_email: string;
   business_phone: string;
-  profile?: {
+  profiles?: {
     full_name: string;
   } | null;
 }
@@ -56,7 +56,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
         .from('restaurant_claims')
         .select(`
           *,
-          profile:profiles(full_name)
+          profiles(full_name)
         `)
         .eq('restaurant_id', restaurant.id)
         .order('created_at', { ascending: false });
@@ -353,7 +353,7 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-medium">
-                          {claim.profile?.full_name || 'Unknown User'}
+                          {claim.profiles?.full_name || 'Unknown User'}
                         </span>
                         {getStatusBadge(claim.status)}
                       </div>
