@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -10,6 +9,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Header from '@/components/Header';
 import { toast } from 'sonner';
+
+type RestaurantType = 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck';
 
 const EditRestaurant = () => {
   const { user } = useAuth();
@@ -29,7 +30,7 @@ const EditRestaurant = () => {
     website: '',
     cuisine_type: '',
     price_range: '',
-    restaurant_type: 'casual_dining'
+    restaurant_type: 'casual_dining' as RestaurantType
   });
 
   useEffect(() => {
@@ -49,7 +50,20 @@ const EditRestaurant = () => {
       if (error) throw error;
       
       if (data) {
-        setRestaurant(data);
+        setRestaurant({
+          name: data.name || '',
+          description: data.description || '',
+          address: data.address || '',
+          city: data.city || '',
+          province: data.province || '',
+          postal_code: data.postal_code || '',
+          phone: data.phone || '',
+          email: data.email || '',
+          website: data.website || '',
+          cuisine_type: data.cuisine_type || '',
+          price_range: data.price_range || '',
+          restaurant_type: data.restaurant_type as RestaurantType
+        });
       }
     } catch (error) {
       console.error('Error fetching restaurant:', error);
@@ -66,7 +80,20 @@ const EditRestaurant = () => {
     try {
       const { error } = await supabase
         .from('restaurants')
-        .update(restaurant)
+        .update({
+          name: restaurant.name,
+          description: restaurant.description || null,
+          address: restaurant.address,
+          city: restaurant.city,
+          province: restaurant.province,
+          postal_code: restaurant.postal_code || null,
+          phone: restaurant.phone || null,
+          email: restaurant.email || null,
+          website: restaurant.website || null,
+          cuisine_type: restaurant.cuisine_type || null,
+          price_range: restaurant.price_range || null,
+          restaurant_type: restaurant.restaurant_type
+        })
         .eq('id', id);
 
       if (error) throw error;
@@ -124,7 +151,7 @@ const EditRestaurant = () => {
 
                 <div>
                   <label className="block text-sm font-medium mb-2">Restaurant Type</label>
-                  <Select value={restaurant.restaurant_type} onValueChange={(value) => setRestaurant({...restaurant, restaurant_type: value})}>
+                  <Select value={restaurant.restaurant_type} onValueChange={(value: RestaurantType) => setRestaurant({...restaurant, restaurant_type: value})}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>

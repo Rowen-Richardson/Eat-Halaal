@@ -28,7 +28,7 @@ const AdminPanel = () => {
   const [restaurants, setRestaurants] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState<string>('');
-  const [newRole, setNewRole] = useState<string>('');
+  const [newRole, setNewRole] = useState<'admin' | 'restaurant_owner' | 'reviewer' | 'user'>('user');
   const [searchEmail, setSearchEmail] = useState('');
 
   useEffect(() => {
@@ -50,9 +50,6 @@ const AdminPanel = () => {
           )
         `);
 
-      // For admin panel, we need to also get auth users data
-      // This would typically require admin access
-      
       // Fetch restaurants
       const { data: restaurantsData } = await supabase
         .from('restaurants')
@@ -61,8 +58,8 @@ const AdminPanel = () => {
 
       setRestaurants(restaurantsData || []);
       
-      // Transform the data (simplified for demo)
-      const transformedUsers = usersData?.map(user => ({
+      // Transform the data properly
+      const transformedUsers: User[] = usersData?.map(user => ({
         id: user.id,
         email: 'user@example.com', // Would come from auth.users
         created_at: new Date().toISOString(),
@@ -70,7 +67,10 @@ const AdminPanel = () => {
           full_name: user.full_name,
           user_type: user.user_type
         },
-        user_roles: user.user_roles || []
+        user_roles: Array.isArray(user.user_roles) ? user.user_roles.map(role => ({
+          role: role.role,
+          restaurant_id: role.restaurant_id
+        })) : []
       })) || [];
       
       setUsers(transformedUsers);
@@ -97,7 +97,7 @@ const AdminPanel = () => {
       toast.success('Role assigned successfully!');
       fetchData();
       setSelectedUser('');
-      setNewRole('');
+      setNewRole('user');
     } catch (error) {
       console.error('Error assigning role:', error);
       toast.error('Failed to assign role');
@@ -111,7 +111,7 @@ const AdminPanel = () => {
         .from('user_roles')
         .insert({
           user_id: selectedUser,
-          role: 'admin'
+          role: 'admin' as const
         });
 
       if (error) throw error;
@@ -241,7 +241,7 @@ const AdminPanel = () => {
             
             <div className="flex-1">
               <label className="block text-sm font-medium mb-2">Assign Role</label>
-              <Select value={newRole} onValueChange={setNewRole}>
+              <Select value={newRole} onValueChange={(value: 'admin' | 'restaurant_owner' | 'reviewer' | 'user') => setNewRole(value)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Choose a role" />
                 </SelectTrigger>

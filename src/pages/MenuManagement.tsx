@@ -14,13 +14,15 @@ import Header from '@/components/Header';
 import { toast } from 'sonner';
 import { Plus, Edit, Trash2 } from 'lucide-react';
 
+type SpiceLevel = 'mild' | 'medium' | 'hot' | 'extra_hot';
+
 interface MenuItem {
   id: string;
   name: string;
   description: string | null;
   price: number | null;
   category: string | null;
-  spice_level: string | null;
+  spice_level: SpiceLevel | null;
   allergens: string[] | null;
   is_available: boolean | null;
   image_url: string | null;
@@ -39,7 +41,7 @@ const MenuManagement = () => {
     description: '',
     price: '',
     category: '',
-    spice_level: '',
+    spice_level: '' as SpiceLevel | '',
     allergens: '',
     is_available: true
   });
@@ -105,7 +107,7 @@ const MenuManagement = () => {
       } else {
         const { error } = await supabase
           .from('menu_items')
-          .insert(itemData);
+          .insert([itemData]);
 
         if (error) throw error;
         toast.success('Menu item added successfully!');
@@ -241,7 +243,7 @@ const MenuManagement = () => {
                     
                     <div>
                       <label className="block text-sm font-medium mb-2">Spice Level</label>
-                      <Select value={formData.spice_level} onValueChange={(value) => setFormData({...formData, spice_level: value})}>
+                      <Select value={formData.spice_level} onValueChange={(value: SpiceLevel) => setFormData({...formData, spice_level: value})}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select spice level" />
                         </SelectTrigger>
