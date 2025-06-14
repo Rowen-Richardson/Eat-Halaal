@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -9,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import FileUpload from '@/components/ui/file-upload';
 import { toast } from 'sonner';
 import { Shield, CheckCircle, AlertCircle, Clock } from 'lucide-react';
 
@@ -20,12 +20,19 @@ const ClaimRestaurant = () => {
   const [existingClaim, setExistingClaim] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [claiming, setClaiming] = useState(false);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
+  
   const [claimData, setClaimData] = useState({
     business_email: '',
     business_phone: '',
     proof_of_ownership_url: '',
     halaal_certificate_url: '',
     additional_notes: ''
+  });
+
+  const [files, setFiles] = useState({
+    proofOfOwnership: null as File | null,
+    halaalCertificate: null as File | null
   });
 
   useEffect(() => {
@@ -75,25 +82,64 @@ const ClaimRestaurant = () => {
     }
   };
 
+  const uploadFileToStorage = async (file: File, bucket: string, path: string): Promise<string> => {
+    const { data, error } = await supabase.storage
+      .from(bucket)
+      .upload(path, file, {
+        cacheControl: '3600',
+        upsert: false
+      });
+
+    if (error) {
+      throw error;
+    }
+
+    const { data: urlData } = supabase.storage
+      .from(bucket)
+      .getPublicUrl(data.path);
+
+    return urlData.publicUrl;
+  };
+
   const handleClaim = async () => {
     if (!user) {
       toast.error('Please sign in to claim this restaurant');
       return;
     }
 
-    if (!claimData.business_email || !claimData.halaal_certificate_url) {
-      toast.error('Please fill in all required fields');
+    if (!claimData.business_email || (!files.halaalCertificate && !claimData.halaal_certificate_url)) {
+      toast.error('Please fill in all required fields and upload the required documents');
       return;
     }
 
     setClaiming(true);
+    setUploadingFiles(true);
+
     try {
+      let updatedClaimData = { ...claimData };
+
+      // Upload proof of ownership if provided
+      if (files.proofOfOwnership) {
+        const proofPath = `${user.id}/${id}/proof-of-ownership-${Date.now()}.${files.proofOfOwnership.name.split('.').pop()}`;
+        const proofUrl = await uploadFileToStorage(files.proofOfOwnership, 'restaurant-documents', proofPath);
+        updatedClaimData.proof_of_ownership_url = proofUrl;
+      }
+
+      // Upload halaal certificate if provided
+      if (files.halaalCertificate) {
+        const halaalPath = `${user.id}/${id}/halaal-certificate-${Date.now()}.${files.halaalCertificate.name.split('.').pop()}`;
+        const halaalUrl = await uploadFileToStorage(files.halaalCertificate, 'restaurant-documents', halaalPath);
+        updatedClaimData.halaal_certificate_url = halaalUrl;
+      }
+
+      setUploadingFiles(false);
+
       if (existingClaim) {
         // Update existing claim
         const { error } = await supabase
           .from('restaurant_claims')
           .update({
-            ...claimData,
+            ...updatedClaimData,
             status: 'pending',
             updated_at: new Date().toISOString()
           })
@@ -108,7 +154,7 @@ const ClaimRestaurant = () => {
           .insert({
             restaurant_id: id,
             user_id: user.id,
-            ...claimData
+            ...updatedClaimData
           });
 
         if (error) throw error;
@@ -121,12 +167,13 @@ const ClaimRestaurant = () => {
         .update({ claim_status: 'pending' })
         .eq('id', id);
 
-      navigate('/dashboard');
+      navigate('/restaurant-dashboard');
     } catch (error) {
       console.error('Error submitting claim:', error);
-      toast.error('Failed to submit claim');
+      toast.error('Failed to submit claim. Please try again.');
     } finally {
       setClaiming(false);
+      setUploadingFiles(false);
     }
   };
 
@@ -205,7 +252,7 @@ const ClaimRestaurant = () => {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Claim Your Restaurant</h1>
           <p className="text-gray-600">
-            Verify your ownership of {restaurant.name} to unlock restaurant management features
+            Verify your ownership of {restaurant?.name} to unlock restaurant management features
           </p>
         </div>
 
@@ -237,16 +284,16 @@ const ClaimRestaurant = () => {
             <CardContent>
               <div className="space-y-4">
                 <div>
-                  <h3 className="font-semibold text-lg">{restaurant.name}</h3>
-                  <p className="text-gray-600">{restaurant.address}, {restaurant.city}</p>
+                  <h3 className="font-semibold text-lg">{restaurant?.name}</h3>
+                  <p className="text-gray-600">{restaurant?.address}, {restaurant?.city}</p>
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">Cuisine Type</p>
-                  <p className="font-medium">{restaurant.cuisine_type}</p>
+                  <p className="font-medium">{restaurant?.cuisine_type}</p>
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">Restaurant Type</p>
-                  <p className="font-medium">{restaurant.restaurant_type}</p>
+                  <p className="font-medium">{restaurant?.restaurant_type}</p>
                 </div>
               </div>
             </CardContent>
@@ -283,34 +330,32 @@ const ClaimRestaurant = () => {
                 />
               </div>
 
-              <div>
-                <Label htmlFor="proof_of_ownership_url">Proof of Ownership (Photo URL)</Label>
-                <Input
-                  id="proof_of_ownership_url"
-                  type="url"
-                  value={claimData.proof_of_ownership_url}
-                  onChange={(e) => setClaimData(prev => ({ ...prev, proof_of_ownership_url: e.target.value }))}
-                  placeholder="Upload a photo of your restaurant storefront"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Upload a clear photo showing your restaurant's exterior or interior
-                </p>
-              </div>
+              <FileUpload
+                id="proof_of_ownership"
+                label="Proof of Ownership"
+                description="Upload a clear photo showing your restaurant's exterior or interior"
+                accept="image/*"
+                onChange={(file, url) => {
+                  setFiles(prev => ({ ...prev, proofOfOwnership: file }));
+                  if (!file) {
+                    setClaimData(prev => ({ ...prev, proof_of_ownership_url: '' }));
+                  }
+                }}
+              />
 
-              <div>
-                <Label htmlFor="halaal_certificate_url">Halaal Certificate (Photo URL) *</Label>
-                <Input
-                  id="halaal_certificate_url"
-                  type="url"
-                  value={claimData.halaal_certificate_url}
-                  onChange={(e) => setClaimData(prev => ({ ...prev, halaal_certificate_url: e.target.value }))}
-                  placeholder="Upload your Halaal certification"
-                  required
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Required: Valid Halaal certification from a recognized body
-                </p>
-              </div>
+              <FileUpload
+                id="halaal_certificate"
+                label="Halaal Certificate"
+                description="Required: Valid Halaal certification from a recognized body"
+                accept="image/*"
+                required
+                onChange={(file, url) => {
+                  setFiles(prev => ({ ...prev, halaalCertificate: file }));
+                  if (!file) {
+                    setClaimData(prev => ({ ...prev, halaal_certificate_url: '' }));
+                  }
+                }}
+              />
 
               <div>
                 <Label htmlFor="additional_notes">Additional Notes</Label>
@@ -325,10 +370,10 @@ const ClaimRestaurant = () => {
 
               <Button 
                 onClick={handleClaim}
-                disabled={claiming || !claimData.business_email || !claimData.halaal_certificate_url}
+                disabled={claiming || uploadingFiles || !claimData.business_email || (!files.halaalCertificate && !claimData.halaal_certificate_url)}
                 className="w-full bg-green-600 hover:bg-green-700"
               >
-                {claiming ? 'Submitting...' : existingClaim?.status === 'rejected' ? 'Resubmit Claim' : 'Submit Claim for Verification'}
+                {uploadingFiles ? 'Uploading Documents...' : claiming ? 'Submitting...' : existingClaim?.status === 'rejected' ? 'Resubmit Claim' : 'Submit Claim for Verification'}
               </Button>
 
               <div className="bg-blue-50 p-4 rounded-lg">
