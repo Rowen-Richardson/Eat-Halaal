@@ -22,6 +22,7 @@ import ClaimRestaurant from "./pages/ClaimRestaurant";
 import ClaimRestaurantSearch from "./pages/ClaimRestaurantSearch";
 import ProfileSettings from "./pages/ProfileSettings";
 import About from "./pages/About";
+import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -53,6 +54,7 @@ function App() {
               <Route path="/claim-restaurant/:id" element={<ClaimRestaurant />} />
               <Route path="/profile-settings" element={<ProfileSettings />} />
               <Route path="/about" element={<About />} />
+              <Route path="/contact" element={<Contact />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AuthProvider>
