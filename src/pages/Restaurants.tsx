@@ -35,6 +35,17 @@ interface Restaurant {
   website: string;
 }
 
+interface AdvancedFiltersType {
+  priceRange?: [number, number];
+  isHalaalCertified?: boolean;
+  isVerified?: boolean;
+  hasDelivery?: boolean;
+  openNow?: boolean;
+  minRating?: number;
+  maxDistance?: number;
+  amenities?: string[];
+}
+
 const Restaurants = () => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -47,7 +58,16 @@ const Restaurants = () => {
     (searchParams.get('type') as RestaurantType) || 'all'
   );
   const [showFilters, setShowFilters] = useState(false);
-  const [advancedFilters, setAdvancedFilters] = useState({});
+  const [advancedFilters, setAdvancedFilters] = useState<AdvancedFiltersType>({
+    priceRange: [1, 4],
+    isHalaalCertified: false,
+    isVerified: false,
+    hasDelivery: false,
+    openNow: false,
+    minRating: 0,
+    maxDistance: 50,
+    amenities: []
+  });
   const [sortBy, setSortBy] = useState('rating');
 
   // Track current search criteria for saving
@@ -97,7 +117,7 @@ const Restaurants = () => {
       query = query.eq('is_verified', true);
     }
 
-    if (advancedFilters.minRating > 0) {
+    if (advancedFilters.minRating && advancedFilters.minRating > 0) {
       query = query.gte('average_rating', advancedFilters.minRating);
     }
 
@@ -269,7 +289,16 @@ const Restaurants = () => {
                     setSelectedCity('all');
                     setSelectedCuisine('all');
                     setSelectedType('all');
-                    setAdvancedFilters({});
+                    setAdvancedFilters({
+                      priceRange: [1, 4],
+                      isHalaalCertified: false,
+                      isVerified: false,
+                      hasDelivery: false,
+                      openNow: false,
+                      minRating: 0,
+                      maxDistance: 50,
+                      amenities: []
+                    });
                   }}
                 >
                   Clear Filters
