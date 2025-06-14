@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -104,19 +105,28 @@ const Restaurants = () => {
         query = query.gte('average_rating', activeFilters.minRating);
       }
 
-      if (activeFilters.showClaimableOnly) {
-        console.log('Applying claimable filter');
-        query = query.or('claim_status.eq.unclaimed,claim_status.eq.rejected,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)');
-      }
-
       const { data, error } = await query.order('average_rating', { ascending: false });
 
       if (error) throw error;
       
       console.log('Fetched restaurants:', data);
-      console.log('Restaurants with rejected claim status:', data?.filter(r => r.claim_status === 'rejected'));
       
-      setRestaurants(data || []);
+      let filteredRestaurants = data || [];
+      
+      // Apply claimable filter on client side for better control
+      if (activeFilters.showClaimableOnly) {
+        console.log('Applying claimable filter client-side');
+        filteredRestaurants = filteredRestaurants.filter(restaurant => 
+          restaurant.claim_status === 'unclaimed' || 
+          restaurant.claim_status === 'rejected' ||
+          (!restaurant.owner_id && !['verified', 'approved', 'pending'].includes(restaurant.claim_status))
+        );
+        console.log('Filtered claimable restaurants:', filteredRestaurants);
+      }
+      
+      console.log('Restaurants with rejected claim status:', filteredRestaurants.filter(r => r.claim_status === 'rejected'));
+      
+      setRestaurants(filteredRestaurants);
     } catch (error) {
       console.error('Error fetching restaurants:', error);
     } finally {
@@ -133,7 +143,7 @@ const Restaurants = () => {
   const unclaimedCount = restaurants.filter(r => 
     r.claim_status === 'unclaimed' || 
     r.claim_status === 'rejected' ||
-    (!r.owner_id && r.claim_status !== 'verified' && r.claim_status !== 'approved')
+    (!r.owner_id && !['verified', 'approved', 'pending'].includes(r.claim_status))
   ).length;
 
   console.log('Unclaimed count:', unclaimedCount);

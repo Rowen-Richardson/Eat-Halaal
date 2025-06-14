@@ -75,10 +75,6 @@ const ClaimRestaurantSearch = () => {
         .eq('is_active', true);
       
       console.log('Fetching unclaimed restaurants...');
-      
-      // Make sure we get restaurants that are truly unclaimed
-      // This includes restaurants with claim_status = 'unclaimed', 'rejected' OR restaurants without an owner
-      query = query.or('claim_status.eq.unclaimed,claim_status.eq.rejected,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)');
 
       const activeFilters = searchFilters || filters;
 
@@ -123,11 +119,12 @@ const ClaimRestaurantSearch = () => {
       
       console.log('Raw data from database:', data);
       
-      // Additional client-side filtering to ensure we only show truly unclaimed restaurants
+      // Filter to only show restaurants that can be claimed
+      // This includes: unclaimed, rejected, or those without proper owner assignment
       const unclaimedRestaurants = (data || []).filter(restaurant => 
         restaurant.claim_status === 'unclaimed' || 
         restaurant.claim_status === 'rejected' ||
-        (!restaurant.owner_id && restaurant.claim_status !== 'verified' && restaurant.claim_status !== 'approved')
+        (!restaurant.owner_id && !['verified', 'approved', 'pending'].includes(restaurant.claim_status))
       );
       
       console.log('Filtered unclaimed restaurants:', unclaimedRestaurants);
