@@ -16,6 +16,7 @@ import PromotionsManager from "./pages/PromotionsManager";
 import EditRestaurant from "./pages/EditRestaurant";
 import MenuManagement from "./pages/MenuManagement";
 import ReviewManagement from "./pages/ReviewManagement";
+import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,10 +32,12 @@ function App() {
               <Route path="/" element={<Index />} />
               <Route path="/restaurants" element={<Restaurants />} />
               <Route path="/restaurants/:id" element={<RestaurantDetails />} />
+              <Route path="/restaurant/:id" element={<RestaurantDetails />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
               <Route path="/reviewer-dashboard" element={<ReviewerDashboard />} />
+              <Route path="/admin-dashboard" element={<AdminDashboard />} />
               <Route path="/add-restaurant" element={<AddRestaurant />} />
               <Route path="/promotions" element={<PromotionsManager />} />
               <Route path="/restaurant/edit/:id" element={<EditRestaurant />} />
