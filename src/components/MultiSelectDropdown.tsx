@@ -29,22 +29,26 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
 
+  // Ensure options is always an array and properly initialized
+  const safeOptions = Array.isArray(options) ? options : [];
+  const safeSelectedValues = Array.isArray(selectedValues) ? selectedValues : [];
+
   const handleSelect = (value: string) => {
-    if (selectedValues.includes(value)) {
-      onSelectionChange(selectedValues.filter(v => v !== value));
+    if (safeSelectedValues.includes(value)) {
+      onSelectionChange(safeSelectedValues.filter(v => v !== value));
     } else {
-      onSelectionChange([...selectedValues, value]);
+      onSelectionChange([...safeSelectedValues, value]);
     }
   };
 
   const handleRemove = (value: string) => {
-    onSelectionChange(selectedValues.filter(v => v !== value));
+    onSelectionChange(safeSelectedValues.filter(v => v !== value));
   };
 
-  const selectedOptions = options.filter(option => selectedValues.includes(option.value));
+  const selectedOptions = safeOptions.filter(option => safeSelectedValues.includes(option.value));
 
-  // Don't render the Command component if options is not properly initialized
-  if (!Array.isArray(options)) {
+  // Don't render if options is not properly initialized
+  if (!safeOptions || safeOptions.length === 0) {
     return (
       <div className="space-y-2">
         <Button
@@ -52,7 +56,7 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
           disabled
           className="w-full justify-between h-auto min-h-10 p-2"
         >
-          <span className="text-muted-foreground">Loading options...</span>
+          <span className="text-muted-foreground">No options available</span>
           <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </div>
@@ -99,7 +103,7 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
             <CommandInput placeholder={searchPlaceholder} />
             <CommandEmpty>No options found.</CommandEmpty>
             <CommandGroup className="max-h-64 overflow-auto">
-              {options.map((option) => (
+              {safeOptions.map((option) => (
                 <CommandItem
                   key={option.value}
                   value={option.value}
@@ -107,7 +111,7 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                 >
                   <Check
                     className={`mr-2 h-4 w-4 ${
-                      selectedValues.includes(option.value) ? 'opacity-100' : 'opacity-0'
+                      safeSelectedValues.includes(option.value) ? 'opacity-100' : 'opacity-0'
                     }`}
                   />
                   {option.label}
