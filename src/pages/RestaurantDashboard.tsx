@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,11 +7,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Eye, Star, Users, TrendingUp, DollarSign, Clock, Edit, ChefHat, MessageSquare, BarChart3, Activity } from 'lucide-react';
+import { Eye, Star, Users, TrendingUp, DollarSign, Clock, Edit, ChefHat, MessageSquare, BarChart3, Activity, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Header from '@/components/Header';
 import PostManager from '@/components/PostManager';
 import AnalyticsChart from '@/components/AnalyticsChart';
+import MostViewedDishes from '@/components/MostViewedDishes';
+import MenuVisibilitySettings from '@/components/MenuVisibilitySettings';
 import { useAnalytics } from '@/hooks/useAnalytics';
 
 interface Restaurant {
@@ -37,6 +38,7 @@ const RestaurantDashboard = () => {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
   const [analyticsRange, setAnalyticsRange] = useState('30');
+  const [receipts, setReceipts] = useState([]);
   
   const { data: analyticsData, loading: analyticsLoading } = useAnalytics(
     restaurant?.id || '', 
@@ -46,6 +48,7 @@ const RestaurantDashboard = () => {
   useEffect(() => {
     if (user) {
       fetchRestaurantData();
+      fetchReceipts();
     }
   }, [user]);
 
@@ -64,6 +67,20 @@ const RestaurantDashboard = () => {
       console.error('Error fetching restaurant data:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchReceipts = async () => {
+    try {
+      const { data } = await supabase
+        .from('payment_receipts')
+        .select('*')
+        .eq('restaurant_id', restaurant?.id)
+        .order('created_at', { ascending: false });
+
+      setReceipts(data || []);
+    } catch (error) {
+      console.error('Error fetching receipts:', error);
     }
   };
 
@@ -142,81 +159,101 @@ const RestaurantDashboard = () => {
           <p className="text-gray-700 mt-4">{restaurant?.description}</p>
         </div>
 
-        {/* Enhanced Stats Section */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Total Views</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {analyticsLoading ? '...' : getTotalViews().toLocaleString()}
-                  </p>
+        {/* Horizontal Scroll Stats Section */}
+        <div className="mb-8">
+          <div className="flex gap-6 overflow-x-auto pb-4">
+            <Card className="min-w-[200px] flex-shrink-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Total Views</p>
+                    <p className="text-2xl font-bold text-gray-900">
+                      {analyticsLoading ? '...' : getTotalViews().toLocaleString()}
+                    </p>
+                  </div>
+                  <Eye className="h-8 w-8 text-green-600" />
                 </div>
-                <Eye className="h-8 w-8 text-green-600" />
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Average Rating</p>
-                  <p className="text-2xl font-bold text-gray-900">{restaurant?.average_rating || 0}</p>
+            <Card className="min-w-[200px] flex-shrink-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Profile Visits</p>
+                    <p className="text-2xl font-bold text-gray-900">
+                      {analyticsLoading ? '...' : getTotalEngagement().toLocaleString()}
+                    </p>
+                  </div>
+                  <Users className="h-8 w-8 text-blue-600" />
                 </div>
-                <Star className="h-8 w-8 text-yellow-400" />
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Total Reviews</p>
-                  <p className="text-2xl font-bold text-gray-900">{restaurant?.total_reviews || 0}</p>
+            <Card className="min-w-[200px] flex-shrink-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Average Rating</p>
+                    <p className="text-2xl font-bold text-gray-900">{restaurant?.average_rating || 0}</p>
+                  </div>
+                  <Star className="h-8 w-8 text-yellow-400" />
                 </div>
-                <MessageSquare className="h-8 w-8 text-blue-600" />
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Engagement</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {analyticsLoading ? '...' : getTotalEngagement().toLocaleString()}
-                  </p>
+            <Card className="min-w-[200px] flex-shrink-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Total Reviews</p>
+                    <p className="text-2xl font-bold text-gray-900">{restaurant?.total_reviews || 0}</p>
+                  </div>
+                  <MessageSquare className="h-8 w-8 text-purple-600" />
                 </div>
-                <Activity className="h-8 w-8 text-purple-600" />
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+
+            <Card className="min-w-[200px] flex-shrink-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">This Month</p>
+                    <p className="text-2xl font-bold text-gray-900">R1,250</p>
+                    <p className="text-xs text-gray-500">Revenue</p>
+                  </div>
+                  <DollarSign className="h-8 w-8 text-green-500" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
 
         {/* Dashboard Tabs */}
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-7">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="analytics">Analytics</TabsTrigger>
             <TabsTrigger value="menu">Menu</TabsTrigger>
             <TabsTrigger value="reviews">Reviews</TabsTrigger>
             <TabsTrigger value="posts">Posts</TabsTrigger>
+            <TabsTrigger value="receipts">Receipts</TabsTrigger>
             <TabsTrigger value="subscription">Subscription</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Restaurant Overview</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p>Welcome to your restaurant dashboard! Here you can manage your restaurant's profile, menu, reviews, and social media presence.</p>
-              </CardContent>
-            </Card>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Restaurant Overview</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p>Welcome to your restaurant dashboard! Here you can manage your restaurant's profile, menu, reviews, and social media presence.</p>
+                </CardContent>
+              </Card>
+              
+              <MostViewedDishes restaurantId={restaurant?.id || ''} />
+            </div>
           </TabsContent>
 
           <TabsContent value="analytics" className="space-y-6">
@@ -266,18 +303,24 @@ const RestaurantDashboard = () => {
             </div>
           </TabsContent>
 
-          <TabsContent value="menu">
-            <Card>
-              <CardHeader>
-                <CardTitle>Menu Management</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p>Manage your restaurant's menu items here. Add, edit, or remove items to keep your menu up-to-date.</p>
-                <Link to="/menu/edit">
-                  <Button>Edit Menu</Button>
-                </Link>
-              </CardContent>
-            </Card>
+          <TabsContent value="menu" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Menu Management</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p>Manage your restaurant's menu items here. Add, edit, or remove items to keep your menu up-to-date.</p>
+                  <Link to="/menu/edit">
+                    <Button className="mt-4">Edit Menu</Button>
+                  </Link>
+                </CardContent>
+              </Card>
+              
+              <MenuVisibilitySettings restaurantId={restaurant?.id || ''} />
+            </div>
+            
+            <MostViewedDishes restaurantId={restaurant?.id || ''} />
           </TabsContent>
 
           <TabsContent value="reviews">
@@ -302,6 +345,49 @@ const RestaurantDashboard = () => {
               </CardHeader>
               <CardContent>
                 <PostManager />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="receipts" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  Payment Receipts
+                  <Button variant="outline" size="sm">
+                    <Download className="h-4 w-4 mr-2" />
+                    Download All
+                  </Button>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {receipts.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <p>No payment receipts available</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {receipts.map((receipt: any) => (
+                      <div key={receipt.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                        <div>
+                          <h4 className="font-medium">{receipt.description}</h4>
+                          <p className="text-sm text-gray-600">
+                            {new Date(receipt.created_at).toLocaleDateString()}
+                          </p>
+                          <p className="text-sm text-gray-500">
+                            Ref: {receipt.payment_reference}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-medium">R{receipt.amount}</p>
+                          <Button variant="ghost" size="sm">
+                            <Download className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

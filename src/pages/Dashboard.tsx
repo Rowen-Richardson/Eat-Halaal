@@ -9,6 +9,8 @@ import { Star, Heart, Bell, User, TrendingUp, Eye, MessageSquare } from 'lucide-
 import { Link } from 'react-router-dom';
 import Header from '@/components/Header';
 import RestaurantCard from '@/components/RestaurantCard';
+import UserFeed from '@/components/UserFeed';
+import NotificationCenter from '@/components/NotificationCenter';
 
 interface UserProfile {
   id: string;
@@ -197,13 +199,25 @@ const Dashboard = () => {
         </div>
 
         {/* Dashboard Tabs */}
-        <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
+        <Tabs defaultValue="feed" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="feed">Feed</TabsTrigger>
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="reviews">My Reviews</TabsTrigger>
             <TabsTrigger value="favorites">Favorites</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="feed" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2">
+                <UserFeed />
+              </div>
+              <div className="space-y-6">
+                <NotificationCenter />
+              </div>
+            </div>
+          </TabsContent>
 
           <TabsContent value="overview" className="space-y-6">
             {/* Stats Cards */}
@@ -386,18 +400,7 @@ const Dashboard = () => {
           </TabsContent>
 
           <TabsContent value="notifications">
-            <Card>
-              <CardHeader>
-                <CardTitle>Notifications</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8">
-                  <Bell className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">No notifications</h3>
-                  <p className="text-gray-600">You're all caught up! New notifications will appear here.</p>
-                </div>
-              </CardContent>
-            </Card>
+            <NotificationCenter />
           </TabsContent>
         </Tabs>
       </div>
