@@ -239,6 +239,56 @@ export type Database = {
           },
         ]
       }
+      restaurant_analytics: {
+        Row: {
+          contact_clicks: number | null
+          created_at: string | null
+          date: string
+          direction_clicks: number | null
+          id: string
+          menu_views: number | null
+          phone_clicks: number | null
+          profile_visits: number | null
+          restaurant_id: string
+          views: number | null
+          website_clicks: number | null
+        }
+        Insert: {
+          contact_clicks?: number | null
+          created_at?: string | null
+          date: string
+          direction_clicks?: number | null
+          id?: string
+          menu_views?: number | null
+          phone_clicks?: number | null
+          profile_visits?: number | null
+          restaurant_id: string
+          views?: number | null
+          website_clicks?: number | null
+        }
+        Update: {
+          contact_clicks?: number | null
+          created_at?: string | null
+          date?: string
+          direction_clicks?: number | null
+          id?: string
+          menu_views?: number | null
+          phone_clicks?: number | null
+          profile_visits?: number | null
+          restaurant_id?: string
+          views?: number | null
+          website_clicks?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_analytics_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurant_staff: {
         Row: {
           bio: string | null
@@ -444,6 +494,79 @@ export type Database = {
           },
         ]
       }
+      saved_searches: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_alert_enabled: boolean | null
+          name: string
+          search_criteria: Json
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_alert_enabled?: boolean | null
+          name: string
+          search_criteria: Json
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_alert_enabled?: boolean | null
+          name?: string
+          search_criteria?: Json
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_searches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      search_analytics: {
+        Row: {
+          created_at: string | null
+          filters_used: Json | null
+          id: string
+          results_count: number | null
+          search_term: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          filters_used?: Json | null
+          id?: string
+          results_count?: number | null
+          search_term: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          filters_used?: Json | null
+          id?: string
+          results_count?: number | null
+          search_term?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "search_analytics_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_reviews: {
         Row: {
           comment: string | null
@@ -572,6 +695,44 @@ export type Database = {
           },
         ]
       }
+      user_activity: {
+        Row: {
+          activity_type: string
+          created_at: string | null
+          id: string
+          metadata: Json | null
+          target_id: string
+          target_type: string
+          user_id: string | null
+        }
+        Insert: {
+          activity_type: string
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          target_id: string
+          target_type: string
+          user_id?: string | null
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          target_id?: string
+          target_type?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_activity_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_favorites: {
         Row: {
           created_at: string | null
@@ -613,7 +774,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      track_restaurant_view: {
+        Args: { restaurant_uuid: string; activity_type?: string }
+        Returns: undefined
+      }
     }
     Enums: {
       restaurant_type:

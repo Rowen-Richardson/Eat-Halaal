@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -6,10 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { Eye, Star, Users, TrendingUp, DollarSign, Clock, Edit, ChefHat, MessageSquare } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Eye, Star, Users, TrendingUp, DollarSign, Clock, Edit, ChefHat, MessageSquare, BarChart3, Activity } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Header from '@/components/Header';
 import PostManager from '@/components/PostManager';
+import AnalyticsChart from '@/components/AnalyticsChart';
+import { useAnalytics } from '@/hooks/useAnalytics';
 
 interface Restaurant {
   id: string;
@@ -32,6 +36,12 @@ const RestaurantDashboard = () => {
   const { user } = useAuth();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
+  const [analyticsRange, setAnalyticsRange] = useState('30');
+  
+  const { data: analyticsData, loading: analyticsLoading } = useAnalytics(
+    restaurant?.id || '', 
+    parseInt(analyticsRange)
+  );
 
   useEffect(() => {
     if (user) {
@@ -55,6 +65,17 @@ const RestaurantDashboard = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const getTotalViews = () => {
+    return analyticsData.reduce((sum, day) => sum + day.views, 0);
+  };
+
+  const getTotalEngagement = () => {
+    return analyticsData.reduce((sum, day) => 
+      sum + day.profile_visits + day.menu_views + day.contact_clicks + 
+      day.website_clicks + day.phone_clicks + day.direction_clicks, 0
+    );
   };
 
   if (!user) {
@@ -121,14 +142,16 @@ const RestaurantDashboard = () => {
           <p className="text-gray-700 mt-4">{restaurant?.description}</p>
         </div>
 
-        {/* Horizontal Stats Section */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        {/* Enhanced Stats Section */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           <Card>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-gray-600">Total Views</p>
-                  <p className="text-2xl font-bold text-gray-900">1,245</p>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {analyticsLoading ? '...' : getTotalViews().toLocaleString()}
+                  </p>
                 </div>
                 <Eye className="h-8 w-8 text-green-600" />
               </div>
@@ -158,16 +181,30 @@ const RestaurantDashboard = () => {
               </div>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Engagement</p>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {analyticsLoading ? '...' : getTotalEngagement().toLocaleString()}
+                  </p>
+                </div>
+                <Activity className="h-8 w-8 text-purple-600" />
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Dashboard Tabs */}
         <Tabs defaultValue="overview" className="space-y-6">
           <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="analytics">Analytics</TabsTrigger>
             <TabsTrigger value="menu">Menu</TabsTrigger>
             <TabsTrigger value="reviews">Reviews</TabsTrigger>
             <TabsTrigger value="posts">Posts</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
             <TabsTrigger value="subscription">Subscription</TabsTrigger>
           </TabsList>
 
@@ -180,6 +217,53 @@ const RestaurantDashboard = () => {
                 <p>Welcome to your restaurant dashboard! Here you can manage your restaurant's profile, menu, reviews, and social media presence.</p>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="analytics" className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-bold">Analytics Dashboard</h2>
+              <Select value={analyticsRange} onValueChange={setAnalyticsRange}>
+                <SelectTrigger className="w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7">Last 7 days</SelectItem>
+                  <SelectItem value="30">Last 30 days</SelectItem>
+                  <SelectItem value="90">Last 90 days</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <AnalyticsChart
+                data={analyticsData}
+                type="line"
+                title="Daily Views"
+                dataKey="views"
+                color="#22c55e"
+              />
+              <AnalyticsChart
+                data={analyticsData}
+                type="bar"
+                title="Profile Visits"
+                dataKey="profile_visits"
+                color="#3b82f6"
+              />
+              <AnalyticsChart
+                data={analyticsData}
+                type="line"
+                title="Menu Views"
+                dataKey="menu_views"
+                color="#f59e0b"
+              />
+              <AnalyticsChart
+                data={analyticsData}
+                type="bar"
+                title="Contact Clicks"
+                dataKey="contact_clicks"
+                color="#ef4444"
+              />
+            </div>
           </TabsContent>
 
           <TabsContent value="menu">
@@ -218,17 +302,6 @@ const RestaurantDashboard = () => {
               </CardHeader>
               <CardContent>
                 <PostManager />
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="analytics">
-            <Card>
-              <CardHeader>
-                <CardTitle>Analytics Dashboard</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p>Track your restaurant's performance with detailed analytics. Monitor views, ratings, and reviews to optimize your business.</p>
               </CardContent>
             </Card>
           </TabsContent>

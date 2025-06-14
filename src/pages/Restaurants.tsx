@@ -7,10 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Search, MapPin, Star, Phone, Globe, Filter } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Header from '@/components/Header';
 import RestaurantCard from '@/components/RestaurantCard';
 import SocialFeed from '@/components/SocialFeed';
+import AdvancedFilters from '@/components/AdvancedFilters';
+import SavedSearches from '@/components/SavedSearches';
+import { useAuth } from '@/contexts/AuthContext';
 
 type RestaurantType = 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck';
 
@@ -33,26 +36,42 @@ interface Restaurant {
 }
 
 const Restaurants = () => {
+  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCity, setSelectedCity] = useState('all');
-  const [selectedCuisine, setSelectedCuisine] = useState('all');
-  const [selectedType, setSelectedType] = useState<RestaurantType | 'all'>('all');
+  const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
+  const [selectedCity, setSelectedCity] = useState(searchParams.get('city') || 'all');
+  const [selectedCuisine, setSelectedCuisine] = useState(searchParams.get('cuisine') || 'all');
+  const [selectedType, setSelectedType] = useState<RestaurantType | 'all'>(
+    (searchParams.get('type') as RestaurantType) || 'all'
+  );
   const [showFilters, setShowFilters] = useState(false);
+  const [advancedFilters, setAdvancedFilters] = useState({});
+  const [sortBy, setSortBy] = useState('rating');
+
+  // Track current search criteria for saving
+  const currentSearchCriteria = {
+    searchTerm,
+    city: selectedCity,
+    cuisine: selectedCuisine,
+    type: selectedType,
+    ...advancedFilters
+  };
 
   useEffect(() => {
     fetchRestaurants();
-  }, [searchTerm, selectedCity, selectedCuisine, selectedType]);
+    trackSearch();
+  }, [searchTerm, selectedCity, selectedCuisine, selectedType, advancedFilters, sortBy]);
 
   const fetchRestaurants = async () => {
     setLoading(true);
     let query = supabase
       .from('restaurants')
       .select('*')
-      .eq('is_active', true)
-      .order('average_rating', { ascending: false });
+      .eq('is_active', true);
 
+    // Apply basic filters
     if (searchTerm) {
       query = query.or(`name.ilike.%${searchTerm}%,cuisine_type.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%`);
     }
@@ -69,6 +88,37 @@ const Restaurants = () => {
       query = query.eq('restaurant_type', selectedType);
     }
 
+    // Apply advanced filters
+    if (advancedFilters.isHalaalCertified) {
+      query = query.eq('is_halaal_certified', true);
+    }
+
+    if (advancedFilters.isVerified) {
+      query = query.eq('is_verified', true);
+    }
+
+    if (advancedFilters.minRating > 0) {
+      query = query.gte('average_rating', advancedFilters.minRating);
+    }
+
+    // Apply sorting
+    switch (sortBy) {
+      case 'rating':
+        query = query.order('average_rating', { ascending: false });
+        break;
+      case 'reviews':
+        query = query.order('total_reviews', { ascending: false });
+        break;
+      case 'name':
+        query = query.order('name', { ascending: true });
+        break;
+      case 'newest':
+        query = query.order('created_at', { ascending: false });
+        break;
+      default:
+        query = query.order('average_rating', { ascending: false });
+    }
+
     const { data, error } = await query;
 
     if (error) {
@@ -77,6 +127,28 @@ const Restaurants = () => {
       setRestaurants(data || []);
     }
     setLoading(false);
+  };
+
+  const trackSearch = async () => {
+    if (user && (searchTerm || selectedCity !== 'all' || selectedCuisine !== 'all' || selectedType !== 'all')) {
+      try {
+        await supabase
+          .from('search_analytics')
+          .insert({
+            search_term: searchTerm || 'browse',
+            filters_used: {
+              city: selectedCity,
+              cuisine: selectedCuisine,
+              type: selectedType,
+              ...advancedFilters
+            },
+            results_count: restaurants.length,
+            user_id: user.id
+          });
+      } catch (error) {
+        console.error('Error tracking search:', error);
+      }
+    }
   };
 
   const cities = [...new Set(restaurants.map(r => r.city))];
@@ -103,8 +175,8 @@ const Restaurants = () => {
             <h1 className="text-4xl font-bold mb-4">Discover Halaal Restaurants</h1>
             <p className="text-xl text-green-100 mb-8">Find verified Halaal dining experiences across South Africa</p>
             
-            {/* Search Bar */}
-            <div className="max-w-2xl">
+            {/* Enhanced Search Bar */}
+            <div className="max-w-3xl">
               <div className="flex items-center bg-white rounded-lg shadow-lg">
                 <div className="flex items-center px-4 py-3 flex-1">
                   <Search className="h-5 w-5 text-gray-400 mr-3" />
@@ -115,21 +187,27 @@ const Restaurants = () => {
                     className="border-0 focus:ring-0 text-gray-900 placeholder-gray-500"
                   />
                 </div>
-                <Button 
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowFilters(!showFilters)}
-                  className="mr-2 text-gray-600 hover:text-gray-900"
-                >
-                  <Filter className="h-4 w-4 mr-2" />
-                  Filters
-                </Button>
+                <div className="flex items-center gap-2 mr-2">
+                  <AdvancedFilters
+                    onFiltersChange={setAdvancedFilters}
+                    currentFilters={advancedFilters}
+                  />
+                  <Button 
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowFilters(!showFilters)}
+                    className="text-gray-600 hover:text-gray-900"
+                  >
+                    <Filter className="h-4 w-4 mr-2" />
+                    Filters
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Filters */}
+        {/* Basic Filters */}
         {showFilters && (
           <div className="bg-white border-b shadow-sm">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
@@ -172,6 +250,18 @@ const Restaurants = () => {
                   </SelectContent>
                 </Select>
 
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className="w-full lg:w-48">
+                    <SelectValue placeholder="Sort by" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="rating">Highest Rated</SelectItem>
+                    <SelectItem value="reviews">Most Reviews</SelectItem>
+                    <SelectItem value="name">Name (A-Z)</SelectItem>
+                    <SelectItem value="newest">Newest</SelectItem>
+                  </SelectContent>
+                </Select>
+
                 <Button 
                   variant="outline" 
                   onClick={() => {
@@ -179,6 +269,7 @@ const Restaurants = () => {
                     setSelectedCity('all');
                     setSelectedCuisine('all');
                     setSelectedType('all');
+                    setAdvancedFilters({});
                   }}
                 >
                   Clear Filters
@@ -189,11 +280,16 @@ const Restaurants = () => {
         )}
 
         {/* Results */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 mt-8">
+          {/* Saved Searches Sidebar */}
+          <div className="lg:col-span-1 space-y-6">
+            <SavedSearches currentSearchCriteria={currentSearchCriteria} />
+          </div>
+
           {/* Restaurants List */}
           <div className="lg:col-span-2">
             {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {[...Array(6)].map((_, i) => (
                   <Card key={i} className="animate-pulse">
                     <div className="h-48 bg-gray-200"></div>
@@ -224,7 +320,7 @@ const Restaurants = () => {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {restaurants.map((restaurant) => (
                     <RestaurantCard key={restaurant.id} restaurant={restaurant} />
                   ))}
