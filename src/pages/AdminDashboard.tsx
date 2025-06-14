@@ -5,7 +5,7 @@ import Header from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Users, Restaurant, Copy, Settings } from 'lucide-react';
+import { Users, Store, Copy, Settings } from 'lucide-react';
 import DuplicateManager from '@/components/DuplicateManager';
 import AdminPanel from '@/components/AdminPanel';
 
