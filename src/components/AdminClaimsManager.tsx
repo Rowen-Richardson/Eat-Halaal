@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Eye, CheckCircle, XCircle, Clock, ExternalLink, Mail, Phone, FileImage } from 'lucide-react';
+import { Eye, CheckCircle, XCircle, Clock, ExternalLink, Mail, Phone, FileImage, AlertCircle } from 'lucide-react';
 
 interface RestaurantClaim {
   id: string;
@@ -38,14 +39,33 @@ const AdminClaimsManager = () => {
   const [rejectionReason, setRejectionReason] = useState('');
   const [processingClaim, setProcessingClaim] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+  const [error, setError] = useState<string | null>(null);
+  const [debugInfo, setDebugInfo] = useState<any>(null);
 
   useEffect(() => {
     fetchClaims();
   }, []);
 
   const fetchClaims = async () => {
+    console.log('Fetching restaurant claims...');
+    setError(null);
+    
     try {
-      const { data, error } = await supabase
+      // First, let's check current user and their roles
+      const { data: { user } } = await supabase.auth.getUser();
+      console.log('Current user:', user?.id);
+      
+      if (user) {
+        const { data: userRoles } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', user.id);
+        console.log('User roles:', userRoles);
+        setDebugInfo({ userId: user.id, roles: userRoles });
+      }
+
+      // Try to fetch claims with detailed logging
+      const { data, error, count } = await supabase
         .from('restaurant_claims')
         .select(`
           *,
@@ -58,10 +78,16 @@ const AdminClaimsManager = () => {
           profiles (
             full_name
           )
-        `)
+        `, { count: 'exact' })
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      console.log('Claims query result:', { data, error, count });
+
+      if (error) {
+        console.error('Error fetching claims:', error);
+        setError(`Database error: ${error.message}`);
+        throw error;
+      }
       
       // Transform the data to match our interface with proper null handling
       const transformedData: RestaurantClaim[] = (data || []).map(item => ({
@@ -71,9 +97,15 @@ const AdminClaimsManager = () => {
           : null
       }));
       
+      console.log('Transformed claims data:', transformedData);
       setClaims(transformedData);
+      
+      if (transformedData.length === 0) {
+        setError('No restaurant claims found in the database. This could mean:\n1. No claims have been submitted yet\n2. There might be RLS policy issues\n3. Claims exist but aren\'t visible to your user role');
+      }
     } catch (error) {
       console.error('Error fetching claims:', error);
+      setError(`Failed to fetch claims: ${error}`);
       toast.error('Failed to fetch claims');
     } finally {
       setLoading(false);
@@ -204,6 +236,43 @@ const AdminClaimsManager = () => {
         <p className="text-gray-600">Review and manage restaurant ownership claims</p>
       </div>
 
+      {/* Debug Information */}
+      {debugInfo && (
+        <Card className="bg-blue-50 border-blue-200">
+          <CardContent className="p-4">
+            <h3 className="font-medium text-blue-900 mb-2">Debug Information</h3>
+            <div className="text-sm text-blue-800">
+              <p><strong>User ID:</strong> {debugInfo.userId}</p>
+              <p><strong>User Roles:</strong> {debugInfo.roles?.map((r: any) => r.role).join(', ') || 'No roles found'}</p>
+              <p><strong>Claims Found:</strong> {claims.length}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Error Display */}
+      {error && (
+        <Card className="bg-red-50 border-red-200">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-red-600 mt-0.5" />
+              <div>
+                <h3 className="font-medium text-red-900 mb-2">Issue Detected</h3>
+                <pre className="text-sm text-red-800 whitespace-pre-wrap">{error}</pre>
+                <Button 
+                  onClick={fetchClaims} 
+                  variant="outline" 
+                  size="sm" 
+                  className="mt-3 border-red-300 text-red-700 hover:bg-red-100"
+                >
+                  Retry Fetch Claims
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Filter Tabs */}
       <div className="flex gap-2 mb-6">
         {(['all', 'pending', 'approved', 'rejected'] as const).map((status) => (
@@ -222,7 +291,10 @@ const AdminClaimsManager = () => {
         {filteredClaims.length === 0 ? (
           <Card>
             <CardContent className="p-8 text-center text-gray-500">
-              No restaurant claims to review
+              {filter === 'all' ? 
+                'No restaurant claims found. Make sure users have submitted claims and you have admin permissions.' :
+                `No ${filter} restaurant claims found`
+              }
             </CardContent>
           </Card>
         ) : (
