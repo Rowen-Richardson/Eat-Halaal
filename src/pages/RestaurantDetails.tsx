@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -43,6 +44,7 @@ interface Review {
   content: string;
   created_at: string;
   tiktok_url?: string;
+  photos?: string[];
   profiles: {
     full_name: string;
   };
@@ -592,17 +594,51 @@ const RestaurantDetails = () => {
                   {reviews.map((review) => (
                     <div key={review.id} className="border-b border-gray-100 pb-6 last:border-b-0">
                       {review.tiktok_url || (review.photos && review.photos.length > 0) ? (
-                        // Social media layout: Media on left, content on right
-                        <div className="flex gap-4">
-                          {/* Media - Left Side */}
-                          <div className="flex-shrink-0 w-64">
-                            {review.tiktok_url && (
-                              <div className="mb-4">
-                                <TikTokEmbed url={review.tiktok_url} />
+                        // Social media layout: TikTok on left, images and content on right
+                        <div className="flex gap-6">
+                          {/* TikTok Video - Left Side */}
+                          {review.tiktok_url && (
+                            <div className="flex-shrink-0 w-80">
+                              <TikTokEmbed url={review.tiktok_url} />
+                            </div>
+                          )}
+                          
+                          {/* Content and Images - Right Side */}
+                          <div className="flex-1 min-w-0">
+                            {/* Review Content */}
+                            <div className="mb-4">
+                              <div className="flex items-start justify-between mb-3">
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <div className="flex items-center">
+                                      {[...Array(5)].map((_, i) => (
+                                        <Star
+                                          key={i}
+                                          className={`h-4 w-4 ${
+                                            i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
+                                          }`}
+                                        />
+                                      ))}
+                                    </div>
+                                    <span className="font-medium text-gray-900">{review.profiles?.full_name || 'Anonymous'}</span>
+                                  </div>
+                                  {review.title && (
+                                    <h4 className="font-semibold text-gray-900 mb-2 text-lg">{review.title}</h4>
+                                  )}
+                                </div>
+                                <span className="text-sm text-gray-500 flex-shrink-0 ml-4">
+                                  {new Date(review.created_at).toLocaleDateString()}
+                                </span>
                               </div>
-                            )}
+                              
+                              {review.content && (
+                                <p className="text-gray-700 leading-relaxed mb-4">{review.content}</p>
+                              )}
+                            </div>
+
+                            {/* Images */}
                             {review.photos && review.photos.length > 0 && (
-                              <div className="grid grid-cols-1 gap-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {review.photos.map((photo, index) => (
                                   <img
                                     key={index}
@@ -612,37 +648,6 @@ const RestaurantDetails = () => {
                                   />
                                 ))}
                               </div>
-                            )}
-                          </div>
-                          
-                          {/* Review Content - Right Side */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-start justify-between mb-3">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-2">
-                                  <div className="flex items-center">
-                                    {[...Array(5)].map((_, i) => (
-                                      <Star
-                                        key={i}
-                                        className={`h-4 w-4 ${
-                                          i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
-                                        }`}
-                                      />
-                                    ))}
-                                  </div>
-                                  <span className="font-medium text-gray-900">{review.profiles?.full_name || 'Anonymous'}</span>
-                                </div>
-                                {review.title && (
-                                  <h4 className="font-semibold text-gray-900 mb-2 text-lg">{review.title}</h4>
-                                )}
-                              </div>
-                              <span className="text-sm text-gray-500 flex-shrink-0 ml-4">
-                                {new Date(review.created_at).toLocaleDateString()}
-                              </span>
-                            </div>
-                            
-                            {review.content && (
-                              <p className="text-gray-700 leading-relaxed">{review.content}</p>
                             )}
                           </div>
                         </div>
