@@ -252,13 +252,15 @@ const AdminClaimsManager = () => {
         return;
       }
 
+      // Update restaurant to be unclaimed again
       if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
           .from('restaurants')
           .update({
             claim_status: 'unclaimed',
             owner_id: null,
-            is_verified: false
+            is_verified: false,
+            is_halaal_certified: false
           })
           .eq('id', claim.restaurant_id);
 
@@ -275,6 +277,72 @@ const AdminClaimsManager = () => {
     } catch (error) {
       console.error('Error rejecting claim:', error);
       toast.error('Failed to reject claim');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const revokeApprovedClaim = async (claimId: string) => {
+    if (!confirm('Are you sure you want to revoke this approved claim? This will remove ownership and make the restaurant available for claiming again.')) {
+      return;
+    }
+
+    setProcessingId(claimId);
+    try {
+      const claim = claims.find(c => c.id === claimId);
+      
+      // Update claim status to revoked
+      const { error: claimError } = await supabase
+        .from('restaurant_claims')
+        .update({ 
+          status: 'revoked',
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: (await supabase.auth.getUser()).data.user?.id
+        })
+        .eq('id', claimId);
+
+      if (claimError) {
+        console.error('Error revoking claim:', claimError);
+        toast.error('Failed to revoke claim');
+        return;
+      }
+
+      // Update restaurant status
+      if (claim?.restaurant_id) {
+        const { error: restaurantError } = await supabase
+          .from('restaurants')
+          .update({
+            claim_status: 'unclaimed',
+            owner_id: null,
+            is_verified: false,
+            is_halaal_certified: false
+          })
+          .eq('id', claim.restaurant_id);
+
+        if (restaurantError) {
+          console.error('Error updating restaurant status:', restaurantError);
+          toast.error('Failed to update restaurant status');
+          return;
+        }
+
+        // Remove user roles
+        const { error: roleError } = await supabase
+          .from('user_roles')
+          .delete()
+          .eq('restaurant_id', claim.restaurant_id)
+          .eq('role', 'restaurant_owner');
+
+        if (roleError) {
+          console.error('Error removing user roles:', roleError);
+        }
+      }
+
+      toast.success('Claim revoked successfully');
+      fetchClaims();
+      fetchUnclaimedRestaurants();
+    } catch (error) {
+      console.error('Error revoking claim:', error);
+      toast.error('Failed to revoke claim');
     } finally {
       setProcessingId(null);
     }
@@ -300,6 +368,8 @@ const AdminClaimsManager = () => {
         return <Badge className="bg-green-100 text-green-800">Approved</Badge>;
       case 'rejected':
         return <Badge variant="destructive">Rejected</Badge>;
+      case 'revoked':
+        return <Badge className="bg-gray-100 text-gray-800">Revoked</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -530,6 +600,21 @@ const AdminClaimsManager = () => {
                                 </Button>
                               )}
                             </div>
+                          </div>
+                        )}
+
+                        {claim.status === 'approved' && (
+                          <div className="flex gap-2 pt-3 border-t">
+                            <Button
+                              onClick={() => revokeApprovedClaim(claim.id)}
+                              disabled={processingId === claim.id}
+                              variant="destructive"
+                              size="sm"
+                              className="flex items-center gap-1"
+                            >
+                              <UserX className="h-3 w-3" />
+                              {processingId === claim.id ? 'Revoking...' : 'Revoke Ownership'}
+                            </Button>
                           </div>
                         )}
                       </div>
