@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -41,6 +40,7 @@ interface FavoriteRestaurant {
     name: string;
     cuisine_type: string;
     city: string;
+    address: string;
     average_rating: number;
     total_reviews: number;
     is_verified: boolean;
@@ -103,6 +103,7 @@ const Dashboard = () => {
             name,
             cuisine_type,
             city,
+            address,
             average_rating,
             total_reviews,
             is_verified,
