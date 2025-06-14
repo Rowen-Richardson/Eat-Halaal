@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Star, Shield, Clock, CheckCircle } from 'lucide-react';
+import { MapPin, Star, Shield, CheckCircle } from 'lucide-react';
 
 interface Restaurant {
   id: string;
@@ -28,31 +28,16 @@ interface RestaurantCardProps {
 }
 
 const RestaurantCard = ({ restaurant }: RestaurantCardProps) => {
-  const getClaimStatusBadge = () => {
-    switch (restaurant.claim_status) {
-      case 'verified':
-      case 'approved':
-        return (
-          <Badge className="bg-green-100 text-green-800">
-            <CheckCircle className="h-3 w-3 mr-1" />
-            Verified
-          </Badge>
-        );
-      case 'pending':
-        return (
-          <Badge className="bg-yellow-100 text-yellow-800">
-            <Clock className="h-3 w-3 mr-1" />
-            Claim Pending
-          </Badge>
-        );
-      case 'unclaimed':
-      default:
-        return (
-          <Badge variant="outline" className="text-blue-600 border-blue-200">
-            Available to Claim
-          </Badge>
-        );
+  const getVerifiedBadge = () => {
+    if (restaurant.claim_status === 'verified' || restaurant.claim_status === 'approved' || restaurant.is_verified) {
+      return (
+        <Badge className="bg-green-100 text-green-800">
+          <CheckCircle className="h-3 w-3 mr-1" />
+          Verified
+        </Badge>
+      );
     }
+    return null;
   };
 
   const formatRestaurantType = (type: string) => {
@@ -98,7 +83,7 @@ const RestaurantCard = ({ restaurant }: RestaurantCardProps) => {
               Halaal
             </Badge>
           )}
-          {getClaimStatusBadge()}
+          {getVerifiedBadge()}
         </div>
       </div>
       
@@ -136,20 +121,11 @@ const RestaurantCard = ({ restaurant }: RestaurantCardProps) => {
             <span className="text-sm text-gray-500">({restaurant.total_reviews} reviews)</span>
           </div>
           
-          <div className="flex gap-2">
-            <Link to={`/restaurants/${restaurant.id}`}>
-              <Button variant="outline" size="sm" className="border-green-300 text-green-700 hover:bg-green-50">
-                View Details
-              </Button>
-            </Link>
-            {restaurant.claim_status === 'unclaimed' && (
-              <Link to={`/claim-restaurant/${restaurant.id}`}>
-                <Button size="sm" className="bg-green-600 hover:bg-green-700">
-                  Claim Restaurant
-                </Button>
-              </Link>
-            )}
-          </div>
+          <Link to={`/restaurants/${restaurant.id}`}>
+            <Button variant="outline" size="sm" className="border-green-300 text-green-700 hover:bg-green-50">
+              View Details
+            </Button>
+          </Link>
         </div>
       </CardContent>
     </Card>
