@@ -2,15 +2,17 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Link } from 'react-router-dom';
 import Header from '@/components/Header';
-import SavedSearches from '@/components/SavedSearches';
-import UserFeed from '@/components/UserFeed';
-import AdminPanel from '@/components/AdminPanel';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Shield } from 'lucide-react';
+import DashboardHeader from '@/components/dashboard/DashboardHeader';
+import ReviewSummaryPanel from '@/components/dashboard/ReviewSummaryPanel';
+import ActivityFeed from '@/components/dashboard/ActivityFeed';
+import MyReviews from '@/components/dashboard/MyReviews';
+import DiscoveryTools from '@/components/dashboard/DiscoveryTools';
+import SavedRestaurants from '@/components/dashboard/SavedRestaurants';
+import AchievementsPanel from '@/components/dashboard/AchievementsPanel';
+import QuickAddReview from '@/components/dashboard/QuickAddReview';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -32,7 +34,6 @@ const Dashboard = () => {
 
       const roles = data?.map(r => r.role) || [];
       setUserRoles(roles);
-      console.log('User roles:', roles); // Debug log
     } catch (error) {
       console.error('Error fetching user roles:', error);
     } finally {
@@ -74,103 +75,38 @@ const Dashboard = () => {
       <Header />
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-          <p className="text-gray-600">Welcome back! Here's what's happening.</p>
+        {/* Dashboard Header with Welcome Message */}
+        <DashboardHeader user={user} isAdmin={isAdmin} />
+
+        {/* Main Dashboard Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
+          {/* Left Column - Main Content */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Review Summary Panel */}
+            <ReviewSummaryPanel />
+            
+            {/* Activity Feed */}
+            <ActivityFeed />
+            
+            {/* My Reviews */}
+            <MyReviews />
+          </div>
+
+          {/* Right Column - Sidebar */}
+          <div className="space-y-8">
+            {/* Quick Add Review */}
+            <QuickAddReview />
+            
+            {/* Discovery Tools */}
+            <DiscoveryTools />
+            
+            {/* Saved Restaurants */}
+            <SavedRestaurants />
+            
+            {/* Achievements & Gamification */}
+            <AchievementsPanel />
+          </div>
         </div>
-
-        {/* Admin Access Card - Show prominently for admin users */}
-        {isAdmin && (
-          <div className="mb-8">
-            <Card className="border-green-200 bg-green-50">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Shield className="h-8 w-8 text-green-600" />
-                    <div>
-                      <h3 className="text-lg font-semibold text-green-900">Admin Access</h3>
-                      <p className="text-green-700">You have administrator privileges. Access the admin dashboard to manage restaurant claims and verifications.</p>
-                    </div>
-                  </div>
-                  <Link to="/admin-dashboard">
-                    <Button className="bg-green-600 hover:bg-green-700">
-                      Go to Admin Dashboard
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
-
-        {isAdmin ? (
-          <Tabs defaultValue="personal" className="w-full">
-            <TabsList>
-              <TabsTrigger value="personal">Personal Dashboard</TabsTrigger>
-              <TabsTrigger value="admin">Quick Admin Panel</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="personal">
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div className="lg:col-span-2">
-                  <UserFeed />
-                </div>
-                
-                <div className="space-y-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Quick Actions</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <Link to="/restaurants">
-                        <Button className="w-full">Find Restaurants</Button>
-                      </Link>
-                      <Link to="/add-restaurant">
-                        <Button variant="outline" className="w-full">Add Your Restaurant</Button>
-                      </Link>
-                      <Link to="/admin-dashboard">
-                        <Button variant="outline" className="w-full bg-green-50 border-green-200 text-green-700 hover:bg-green-100">
-                          <Shield className="h-4 w-4 mr-2" />
-                          Admin Dashboard
-                        </Button>
-                      </Link>
-                    </CardContent>
-                  </Card>
-                  
-                  <SavedSearches />
-                </div>
-              </div>
-            </TabsContent>
-            
-            <TabsContent value="admin">
-              <AdminPanel />
-            </TabsContent>
-          </Tabs>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2">
-              <UserFeed />
-            </div>
-            
-            <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Quick Actions</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Link to="/restaurants">
-                    <Button className="w-full">Find Restaurants</Button>
-                  </Link>
-                  <Link to="/add-restaurant">
-                    <Button variant="outline" className="w-full">Add Your Restaurant</Button>
-                  </Link>
-                </CardContent>
-              </Card>
-              
-              <SavedSearches />
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
