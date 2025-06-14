@@ -36,7 +36,7 @@ interface RestaurantData {
   cuisine_type: string;
   price_range: string;
   halaal_certification_body: string;
-  halaal_certificate_expiry: string;
+  halaal_certificate_expiry_date: string;
   is_owner: boolean;
   owner_name: string;
 }
@@ -102,7 +102,7 @@ const AddRestaurant = () => {
     cuisine_type: '',
     price_range: 'R',
     halaal_certification_body: '',
-    halaal_certificate_expiry: '',
+    halaal_certificate_expiry_date: '',
     is_owner: false,
     owner_name: ''
   });
@@ -588,8 +588,8 @@ const AddRestaurant = () => {
                           <Input
                             id="cert_expiry"
                             type="date"
-                            value={formData.halaal_certificate_expiry}
-                            onChange={(e) => handleInputChange('halaal_certificate_expiry', e.target.value)}
+                            value={formData.halaal_certificate_expiry_date}
+                            onChange={(e) => handleInputChange('halaal_certificate_expiry_date', e.target.value)}
                             className="mt-1"
                           />
                         </div>
