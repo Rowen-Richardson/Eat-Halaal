@@ -35,6 +35,11 @@ const ClaimRestaurant = () => {
     halaalCertificate: null as File | null
   });
 
+  const [previews, setPreviews] = useState({
+    proofOfOwnership: '',
+    halaalCertificate: ''
+  });
+
   useEffect(() => {
     if (id && user) {
       fetchRestaurantAndClaim();
@@ -43,6 +48,8 @@ const ClaimRestaurant = () => {
 
   const fetchRestaurantAndClaim = async () => {
     try {
+      console.log('Fetching restaurant with id:', id);
+      
       // Fetch restaurant
       const { data: restaurantData, error: restaurantError } = await supabase
         .from('restaurants')
@@ -50,7 +57,12 @@ const ClaimRestaurant = () => {
         .eq('id', id)
         .single();
 
-      if (restaurantError) throw restaurantError;
+      if (restaurantError) {
+        console.error('Restaurant error:', restaurantError);
+        throw restaurantError;
+      }
+      
+      console.log('Restaurant data:', restaurantData);
       setRestaurant(restaurantData);
 
       // Check for existing claim
@@ -61,7 +73,12 @@ const ClaimRestaurant = () => {
         .eq('user_id', user?.id)
         .maybeSingle();
 
-      if (claimError && claimError.code !== 'PGRST116') throw claimError;
+      if (claimError && claimError.code !== 'PGRST116') {
+        console.error('Claim error:', claimError);
+        throw claimError;
+      }
+
+      console.log('Existing claim data:', claimData);
       setExistingClaim(claimData);
 
       if (claimData) {
@@ -71,6 +88,12 @@ const ClaimRestaurant = () => {
           proof_of_ownership_url: claimData.proof_of_ownership_url || '',
           halaal_certificate_url: claimData.halaal_certificate_url || '',
           additional_notes: claimData.additional_notes || ''
+        });
+
+        // Set previews for existing images
+        setPreviews({
+          proofOfOwnership: claimData.proof_of_ownership_url || '',
+          halaalCertificate: claimData.halaal_certificate_url || ''
         });
       }
     } catch (error) {
@@ -83,6 +106,8 @@ const ClaimRestaurant = () => {
   };
 
   const uploadFileToStorage = async (file: File, bucket: string, path: string): Promise<string> => {
+    console.log('Uploading file:', file.name, 'to bucket:', bucket, 'path:', path);
+    
     const { data, error } = await supabase.storage
       .from(bucket)
       .upload(path, file, {
@@ -91,24 +116,35 @@ const ClaimRestaurant = () => {
       });
 
     if (error) {
+      console.error('Upload error:', error);
       throw error;
     }
+
+    console.log('Upload successful:', data);
 
     const { data: urlData } = supabase.storage
       .from(bucket)
       .getPublicUrl(data.path);
 
+    console.log('Public URL:', urlData.publicUrl);
     return urlData.publicUrl;
   };
 
   const handleClaim = async () => {
+    console.log('Starting claim submission...');
+    
     if (!user) {
       toast.error('Please sign in to claim this restaurant');
       return;
     }
 
-    if (!claimData.business_email || (!files.halaalCertificate && !claimData.halaal_certificate_url)) {
-      toast.error('Please fill in all required fields and upload the required documents');
+    if (!claimData.business_email) {
+      toast.error('Please provide a business email address');
+      return;
+    }
+
+    if (!files.halaalCertificate && !claimData.halaal_certificate_url) {
+      toast.error('Please upload a Halaal certificate');
       return;
     }
 
@@ -120,19 +156,25 @@ const ClaimRestaurant = () => {
 
       // Upload proof of ownership if provided
       if (files.proofOfOwnership) {
+        console.log('Uploading proof of ownership...');
         const proofPath = `${user.id}/${id}/proof-of-ownership-${Date.now()}.${files.proofOfOwnership.name.split('.').pop()}`;
         const proofUrl = await uploadFileToStorage(files.proofOfOwnership, 'restaurant-documents', proofPath);
         updatedClaimData.proof_of_ownership_url = proofUrl;
+        console.log('Proof of ownership uploaded:', proofUrl);
       }
 
       // Upload halaal certificate if provided
       if (files.halaalCertificate) {
+        console.log('Uploading halaal certificate...');
         const halaalPath = `${user.id}/${id}/halaal-certificate-${Date.now()}.${files.halaalCertificate.name.split('.').pop()}`;
         const halaalUrl = await uploadFileToStorage(files.halaalCertificate, 'restaurant-documents', halaalPath);
         updatedClaimData.halaal_certificate_url = halaalUrl;
+        console.log('Halaal certificate uploaded:', halaalUrl);
       }
 
       setUploadingFiles(false);
+
+      console.log('Submitting claim with data:', updatedClaimData);
 
       if (existingClaim) {
         // Update existing claim
@@ -145,7 +187,10 @@ const ClaimRestaurant = () => {
           })
           .eq('id', existingClaim.id);
 
-        if (error) throw error;
+        if (error) {
+          console.error('Update claim error:', error);
+          throw error;
+        }
         toast.success('Claim updated and resubmitted for review!');
       } else {
         // Create new claim
@@ -157,20 +202,27 @@ const ClaimRestaurant = () => {
             ...updatedClaimData
           });
 
-        if (error) throw error;
+        if (error) {
+          console.error('Insert claim error:', error);
+          throw error;
+        }
         toast.success('Restaurant claim submitted for verification!');
       }
 
       // Update restaurant claim status
-      await supabase
+      const { error: updateError } = await supabase
         .from('restaurants')
         .update({ claim_status: 'pending' })
         .eq('id', id);
 
+      if (updateError) {
+        console.error('Restaurant update error:', updateError);
+      }
+
       navigate('/restaurant-dashboard');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error submitting claim:', error);
-      toast.error('Failed to submit claim. Please try again.');
+      toast.error(`Failed to submit claim: ${error.message || 'Please try again.'}`);
     } finally {
       setClaiming(false);
       setUploadingFiles(false);
@@ -335,9 +387,13 @@ const ClaimRestaurant = () => {
                 label="Proof of Ownership"
                 description="Upload a clear photo showing your restaurant's exterior or interior"
                 accept="image/*"
+                value={previews.proofOfOwnership}
                 onChange={(file, url) => {
                   setFiles(prev => ({ ...prev, proofOfOwnership: file }));
-                  if (!file) {
+                  if (file) {
+                    setPreviews(prev => ({ ...prev, proofOfOwnership: url }));
+                  } else {
+                    setPreviews(prev => ({ ...prev, proofOfOwnership: '' }));
                     setClaimData(prev => ({ ...prev, proof_of_ownership_url: '' }));
                   }
                 }}
@@ -349,9 +405,13 @@ const ClaimRestaurant = () => {
                 description="Required: Valid Halaal certification from a recognized body"
                 accept="image/*"
                 required
+                value={previews.halaalCertificate}
                 onChange={(file, url) => {
                   setFiles(prev => ({ ...prev, halaalCertificate: file }));
-                  if (!file) {
+                  if (file) {
+                    setPreviews(prev => ({ ...prev, halaalCertificate: url }));
+                  } else {
+                    setPreviews(prev => ({ ...prev, halaalCertificate: '' }));
                     setClaimData(prev => ({ ...prev, halaal_certificate_url: '' }));
                   }
                 }}
