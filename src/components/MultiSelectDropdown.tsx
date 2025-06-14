@@ -97,7 +97,7 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
             <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-full p-0 bg-white border shadow-lg z-50" align="start">
+        <PopoverContent className="w-full p-0 bg-white border shadow-lg z-[1000]" align="start" side="bottom">
           <Command>
             <CommandInput placeholder={searchPlaceholder} className="border-0" />
             <CommandList className="max-h-64">
@@ -106,10 +106,7 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
-                    value={option.value}
-                    onSelect={(currentValue) => {
-                      handleSelect(currentValue);
-                    }}
+                    onSelect={() => handleSelect(option.value)}
                     className="cursor-pointer hover:bg-accent flex items-center gap-2 px-3 py-2"
                   >
                     <Check
