@@ -107,16 +107,15 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
-                    value={option.label}
                     onSelect={() => handleSelect(option.value)}
-                    className="cursor-pointer hover:bg-accent"
+                    className="cursor-pointer hover:bg-accent flex items-center gap-2"
                   >
                     <Check
-                      className={`mr-2 h-4 w-4 ${
+                      className={`h-4 w-4 ${
                         safeSelectedValues.includes(option.value) ? 'opacity-100' : 'opacity-0'
                       }`}
                     />
-                    {option.label}
+                    <span>{option.label}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
