@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -37,7 +38,7 @@ interface Restaurant {
   opening_hours: any;
   claim_status?: string;
   owner_id?: string;
-  delivery_services: any[];
+  delivery_services: any;
   halaal_certificate_expiry_date?: string;
 }
 
@@ -121,7 +122,11 @@ const RestaurantDetails = () => {
     if (error) {
       console.error('Error fetching restaurant:', error);
     } else {
-      setRestaurant(data);
+      // Type assertion to handle the Json type from Supabase
+      setRestaurant({
+        ...data,
+        delivery_services: Array.isArray(data.delivery_services) ? data.delivery_services : []
+      } as Restaurant);
     }
     setLoading(false);
   };
@@ -362,7 +367,7 @@ const RestaurantDetails = () => {
   const isRestaurantOpen = () => {
     if (!restaurant?.opening_hours) return false;
     const now = new Date();
-    const currentDay = now.toLocaleLowerCase();
+    const currentDay = now.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
     const currentTime = now.getHours() * 100 + now.getMinutes();
     // Simplified check - would need proper implementation
     return true;
