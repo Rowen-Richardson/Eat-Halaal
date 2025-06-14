@@ -29,8 +29,23 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
 
-  // Ensure we always have valid arrays
-  const safeOptions = Array.isArray(options) ? options : [];
+  // Early return if no options provided
+  if (!options || !Array.isArray(options) || options.length === 0) {
+    return (
+      <div className="space-y-2">
+        <Button
+          variant="outline"
+          disabled
+          className="w-full justify-between h-auto min-h-10 p-2"
+        >
+          <span className="text-muted-foreground">No options available</span>
+          <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </div>
+    );
+  }
+
+  // Ensure we have valid arrays after checking options exist
   const safeSelectedValues = Array.isArray(selectedValues) ? selectedValues : [];
 
   const handleSelect = (value: string) => {
@@ -45,23 +60,7 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
     onSelectionChange(safeSelectedValues.filter(v => v !== value));
   };
 
-  const selectedOptions = safeOptions.filter(option => safeSelectedValues.includes(option.value));
-
-  // Don't render the Command component if options is empty or undefined
-  if (!safeOptions || safeOptions.length === 0) {
-    return (
-      <div className="space-y-2">
-        <Button
-          variant="outline"
-          disabled
-          className="w-full justify-between h-auto min-h-10 p-2"
-        >
-          <span className="text-muted-foreground">No options available</span>
-          <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </div>
-    );
-  }
+  const selectedOptions = options.filter(option => safeSelectedValues.includes(option.value));
 
   return (
     <div className="space-y-2">
@@ -103,7 +102,7 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
             <CommandInput placeholder={searchPlaceholder} />
             <CommandEmpty>No options found.</CommandEmpty>
             <CommandGroup className="max-h-64 overflow-auto">
-              {safeOptions.map((option) => (
+              {options.map((option) => (
                 <CommandItem
                   key={option.value}
                   value={option.value}
