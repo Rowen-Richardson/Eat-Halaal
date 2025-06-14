@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Star, MapPin } from 'lucide-react';
+import { Star, MapPin, Shield, CheckCircle } from 'lucide-react';
 
 interface TrendingRestaurant {
   id: string;
@@ -17,6 +17,8 @@ interface TrendingRestaurant {
   total_reviews: number;
   description: string;
   claim_status: string;
+  is_halaal_certified: boolean;
+  is_verified: boolean;
 }
 
 const TrendingCarousel = () => {
@@ -31,7 +33,7 @@ const TrendingCarousel = () => {
     try {
       const { data, error } = await supabase
         .from('restaurants')
-        .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, claim_status')
+        .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, claim_status, is_halaal_certified, is_verified')
         .eq('is_active', true)
         .order('average_rating', { ascending: false })
         .limit(8);
@@ -93,11 +95,27 @@ const TrendingCarousel = () => {
               <CarouselItem key={restaurant.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
                 <Link to={`/restaurants/${restaurant.id}`}>
                   <Card className="hover:shadow-lg transition-shadow h-full border-green-100">
-                    <img 
-                      src={getPlaceholderImage(restaurant.id)}
-                      alt={restaurant.name}
-                      className="aspect-video w-full object-cover rounded-t-lg"
-                    />
+                    <div className="relative">
+                      <img 
+                        src={getPlaceholderImage(restaurant.id)}
+                        alt={restaurant.name}
+                        className="aspect-video w-full object-cover rounded-t-lg"
+                      />
+                      <div className="absolute top-3 right-3 flex flex-col gap-1">
+                        {restaurant.is_halaal_certified && (
+                          <Badge className="bg-green-100 text-green-800">
+                            <Shield className="h-3 w-3 mr-1" />
+                            Halaal
+                          </Badge>
+                        )}
+                        {restaurant.is_verified && (
+                          <Badge className="bg-blue-100 text-blue-800">
+                            <CheckCircle className="h-3 w-3 mr-1" />
+                            Verified
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
                     <CardContent className="p-6">
                       <div className="flex justify-between items-start mb-3">
                         <h3 className="font-semibold text-lg text-gray-900 line-clamp-1">
