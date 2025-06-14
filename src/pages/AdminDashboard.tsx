@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -138,7 +137,7 @@ const AdminDashboard = () => {
                   <p className="text-gray-600">Review and manage all restaurant ownership applications</p>
                 </CardHeader>
                 <CardContent>
-                  <AdminClaimsManager onClaimsUpdate={fetchClaimsCounts} />
+                  <AdminClaimsManager />
                 </CardContent>
               </Card>
             </div>
