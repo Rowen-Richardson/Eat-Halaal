@@ -39,7 +39,6 @@ interface RestaurantData {
   halaal_certificate_expiry: string;
   is_owner: boolean;
   owner_name: string;
-  owner_id_number: string;
 }
 
 const restaurantTypeOptions = [
@@ -105,8 +104,7 @@ const AddRestaurant = () => {
     halaal_certification_body: '',
     halaal_certificate_expiry: '',
     is_owner: false,
-    owner_name: '',
-    owner_id_number: ''
+    owner_name: ''
   });
 
   const handlePlaceSelect = (place: any) => {
@@ -455,67 +453,6 @@ const AddRestaurant = () => {
                   </div>
                 </div>
 
-                {/* Halaal Certification */}
-                <div className="space-y-6">
-                  <h3 className="text-lg font-semibold text-gray-800 border-b pb-2">Halaal Certification</h3>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <Label htmlFor="certification_body" className="text-sm font-medium text-gray-700">Certification Body</Label>
-                      <Select 
-                        value={formData.halaal_certification_body} 
-                        onValueChange={(value) => handleInputChange('halaal_certification_body', value)}
-                      >
-                        <SelectTrigger className="mt-1">
-                          <SelectValue placeholder="Select certification body" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {certificationBodies.map((body) => (
-                            <SelectItem key={body} value={body}>{body}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="cert_expiry" className="text-sm font-medium text-gray-700">Certificate Expiry Date</Label>
-                      <Input
-                        id="cert_expiry"
-                        type="date"
-                        value={formData.halaal_certificate_expiry}
-                        onChange={(e) => handleInputChange('halaal_certificate_expiry', e.target.value)}
-                        className="mt-1"
-                      />
-                    </div>
-
-                    <div className="md:col-span-2">
-                      <Label htmlFor="certificate" className="text-sm font-medium text-gray-700">Upload Certificate</Label>
-                      <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md hover:border-green-400 transition-colors">
-                        <div className="space-y-1 text-center">
-                          <Upload className="mx-auto h-12 w-12 text-gray-400" />
-                          <div className="flex text-sm text-gray-600">
-                            <label htmlFor="certificate-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500">
-                              <span>Upload a file</span>
-                              <input
-                                id="certificate-upload"
-                                type="file"
-                                className="sr-only"
-                                accept=".pdf,.jpg,.jpeg,.png"
-                                onChange={(e) => setCertificateFile(e.target.files?.[0] || null)}
-                              />
-                            </label>
-                            <p className="pl-1">or drag and drop</p>
-                          </div>
-                          <p className="text-xs text-gray-500">PDF, PNG, JPG up to 10MB</p>
-                        </div>
-                      </div>
-                      {certificateFile && (
-                        <p className="mt-2 text-sm text-green-600">Selected: {certificateFile.name}</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
                 {/* Photos Upload */}
                 <div className="space-y-6">
                   <h3 className="text-lg font-semibold text-gray-800 border-b pb-2 flex items-center gap-2">
@@ -585,7 +522,7 @@ const AddRestaurant = () => {
                   </div>
 
                   {formData.is_owner && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div className="space-y-6 p-4 bg-green-50 rounded-lg border border-green-200">
                       <div>
                         <Label htmlFor="owner_name" className="text-sm font-medium text-gray-700">Owner Name</Label>
                         <Input
@@ -596,15 +533,66 @@ const AddRestaurant = () => {
                           placeholder="Full name as on ID"
                         />
                       </div>
-                      <div>
-                        <Label htmlFor="owner_id" className="text-sm font-medium text-gray-700">ID Number</Label>
-                        <Input
-                          id="owner_id"
-                          value={formData.owner_id_number}
-                          onChange={(e) => handleInputChange('owner_id_number', e.target.value)}
-                          className="mt-1"
-                          placeholder="ID number for verification"
-                        />
+
+                      {/* Halaal Certification - Now inside ownership section */}
+                      <div className="space-y-6">
+                        <h4 className="text-md font-semibold text-gray-800 border-b pb-2">Halaal Certification</h4>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div>
+                            <Label htmlFor="certification_body" className="text-sm font-medium text-gray-700">Certification Body</Label>
+                            <Select 
+                              value={formData.halaal_certification_body} 
+                              onValueChange={(value) => handleInputChange('halaal_certification_body', value)}
+                            >
+                              <SelectTrigger className="mt-1">
+                                <SelectValue placeholder="Select certification body" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {certificationBodies.map((body) => (
+                                  <SelectItem key={body} value={body}>{body}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          <div>
+                            <Label htmlFor="cert_expiry" className="text-sm font-medium text-gray-700">Certificate Expiry Date</Label>
+                            <Input
+                              id="cert_expiry"
+                              type="date"
+                              value={formData.halaal_certificate_expiry}
+                              onChange={(e) => handleInputChange('halaal_certificate_expiry', e.target.value)}
+                              className="mt-1"
+                            />
+                          </div>
+
+                          <div className="md:col-span-2">
+                            <Label htmlFor="certificate" className="text-sm font-medium text-gray-700">Upload Certificate</Label>
+                            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md hover:border-green-400 transition-colors">
+                              <div className="space-y-1 text-center">
+                                <Upload className="mx-auto h-12 w-12 text-gray-400" />
+                                <div className="flex text-sm text-gray-600">
+                                  <label htmlFor="certificate-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500">
+                                    <span>Upload a file</span>
+                                    <input
+                                      id="certificate-upload"
+                                      type="file"
+                                      className="sr-only"
+                                      accept=".pdf,.jpg,.jpeg,.png"
+                                      onChange={(e) => setCertificateFile(e.target.files?.[0] || null)}
+                                    />
+                                  </label>
+                                  <p className="pl-1">or drag and drop</p>
+                                </div>
+                                <p className="text-xs text-gray-500">PDF, PNG, JPG up to 10MB</p>
+                              </div>
+                            </div>
+                            {certificateFile && (
+                              <p className="mt-2 text-sm text-green-600">Selected: {certificateFile.name}</p>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   )}
