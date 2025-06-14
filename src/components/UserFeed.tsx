@@ -42,6 +42,22 @@ const UserFeed = () => {
 
   const fetchFeed = async () => {
     try {
+      // First get the user IDs that the current user follows
+      const { data: followingData, error: followingError } = await supabase
+        .from('user_follows')
+        .select('following_id')
+        .eq('follower_id', user?.id);
+
+      if (followingError) throw followingError;
+
+      const followingIds = followingData?.map(f => f.following_id) || [];
+
+      if (followingIds.length === 0) {
+        setFeedItems([]);
+        setLoading(false);
+        return;
+      }
+
       // Get reviews from users that the current user follows
       const { data, error } = await supabase
         .from('reviews')
@@ -54,13 +70,7 @@ const UserFeed = () => {
           user:profiles!reviews_user_id_fkey(id, full_name),
           restaurant:restaurants(id, name, city)
         `)
-        .in('user_id', [
-          // Subquery to get followed users
-          supabase
-            .from('user_follows')
-            .select('following_id')
-            .eq('follower_id', user?.id)
-        ])
+        .in('user_id', followingIds)
         .order('created_at', { ascending: false })
         .limit(20);
 

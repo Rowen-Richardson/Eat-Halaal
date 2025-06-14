@@ -13,6 +13,7 @@ interface MenuVisibilitySettingsProps {
 }
 
 interface VisibilitySettings {
+  [key: string]: boolean;
   appetizers: boolean;
   mains: boolean;
   desserts: boolean;
@@ -49,8 +50,12 @@ const MenuVisibilitySettings = ({ restaurantId }: MenuVisibilitySettingsProps) =
 
       if (error) throw error;
 
-      if (data?.menu_sections_visibility) {
-        setSettings({ ...settings, ...data.menu_sections_visibility });
+      if (data?.menu_sections_visibility && typeof data.menu_sections_visibility === 'object') {
+        const visibilityData = data.menu_sections_visibility as Record<string, boolean>;
+        setSettings(prevSettings => ({
+          ...prevSettings,
+          ...visibilityData
+        }));
       }
     } catch (error) {
       console.error('Error fetching menu visibility settings:', error);
@@ -64,7 +69,7 @@ const MenuVisibilitySettings = ({ restaurantId }: MenuVisibilitySettingsProps) =
     try {
       const { error } = await supabase
         .from('restaurants')
-        .update({ menu_sections_visibility: settings })
+        .update({ menu_sections_visibility: settings as any })
         .eq('id', restaurantId);
 
       if (error) throw error;
