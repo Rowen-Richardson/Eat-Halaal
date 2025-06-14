@@ -1,4 +1,3 @@
-
 import React from 'react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -6,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Link } from 'react-router-dom';
 import { 
-  Mosque, 
+  Building2, 
   Handshake, 
   Smartphone, 
   Briefcase, 
@@ -20,7 +19,7 @@ import {
 const About = () => {
   const missionItems = [
     {
-      icon: Mosque,
+      icon: Building2,
       title: "Promote verified Halaal dining",
       description: "Ensuring authenticity and trust in every meal"
     },
