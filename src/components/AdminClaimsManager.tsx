@@ -141,7 +141,7 @@ const AdminClaimsManager = () => {
       const { data, error } = await supabase
         .from('restaurants')
         .select('id, name, address, city, province, owner_id, claim_status, is_verified')
-        .in('claim_status', ['unclaimed', 'pending_verification'])
+        .in('claim_status', ['unclaimed', 'pending_verification', 'rejected'])
         .order('name');
 
       if (error) {
