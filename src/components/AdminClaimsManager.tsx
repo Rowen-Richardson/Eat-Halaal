@@ -141,7 +141,6 @@ const AdminClaimsManager = () => {
       const { data, error } = await supabase
         .from('restaurants')
         .select('id, name, address, city, province, owner_id, claim_status, is_verified')
-        .or('claim_status.eq.unclaimed,claim_status.eq.rejected,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)')
         .order('name');
 
       if (error) {
@@ -149,9 +148,18 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      console.log('Fetched unclaimed restaurants:', data);
-      setRestaurants(data || []);
-      setFilteredRestaurants(data || []);
+      console.log('All restaurants fetched:', data);
+      
+      // Filter on the client side for better control
+      const unclaimedRestaurants = (data || []).filter(restaurant => 
+        restaurant.claim_status === 'unclaimed' || 
+        restaurant.claim_status === 'rejected' ||
+        (!restaurant.owner_id && !['verified', 'approved', 'pending'].includes(restaurant.claim_status))
+      );
+      
+      console.log('Filtered unclaimed restaurants:', unclaimedRestaurants);
+      setRestaurants(unclaimedRestaurants);
+      setFilteredRestaurants(unclaimedRestaurants);
     } catch (error) {
       console.error('Error in fetchUnclaimedRestaurants:', error);
     }
@@ -387,7 +395,7 @@ const AdminClaimsManager = () => {
       console.log('Resetting restaurant to unclaimed:', claim.restaurant_id);
 
       // Reset restaurant to original unclaimed status
-      const { error: restaurantError } = await supabase
+      const { data: updateData, error: restaurantError } = await supabase
         .from('restaurants')
         .update({
           claim_status: 'unclaimed',
@@ -396,13 +404,16 @@ const AdminClaimsManager = () => {
           is_halaal_certified: false,
           halaal_certificate_expiry_date: null
         })
-        .eq('id', claim.restaurant_id);
+        .eq('id', claim.restaurant_id)
+        .select('*');
 
       if (restaurantError) {
         console.error('Error updating restaurant status:', restaurantError);
         toast.error('Failed to reset restaurant status');
         return;
       }
+
+      console.log('Restaurant updated to:', updateData);
 
       // Remove any existing user roles for this restaurant
       const { error: roleError } = await supabase
