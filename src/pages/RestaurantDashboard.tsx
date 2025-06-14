@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -144,14 +145,6 @@ const RestaurantDashboard = () => {
             restaurant={restaurant}
           />
 
-          {/* Key Features Section */}
-          <KeyFeaturesSection
-            restaurantId={restaurant?.id || ''}
-            verificationStatus={restaurant?.verification_status}
-            certificateUrl={restaurant?.halaal_certificate_image_url}
-            onStatusUpdate={fetchRestaurantData}
-          />
-
           {/* Dashboard Tabs */}
           <TabsSection
             hasFeature={hasFeatureBoolean}
@@ -159,6 +152,14 @@ const RestaurantDashboard = () => {
             setAnalyticsRange={setAnalyticsRange}
             analyticsData={analyticsData}
             receipts={receipts}
+          />
+
+          {/* Key Features Section */}
+          <KeyFeaturesSection
+            restaurantId={restaurant?.id || ''}
+            verificationStatus={restaurant?.verification_status}
+            certificateUrl={restaurant?.halaal_certificate_image_url}
+            onStatusUpdate={fetchRestaurantData}
           />
         </div>
       </div>
