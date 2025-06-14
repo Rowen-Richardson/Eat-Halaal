@@ -33,6 +33,7 @@ interface PromotionAnalytics {
 
 const PromotionsManager = () => {
   const { user } = useAuth();
+  const [restaurantId, setRestaurantId] = useState<string | null>(null);
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [analytics, setAnalytics] = useState<Record<string, PromotionAnalytics[]>>({});
   const [loading, setLoading] = useState(true);
@@ -47,50 +48,89 @@ const PromotionsManager = () => {
   });
 
   useEffect(() => {
-    if (user) {
-      fetchPromotions();
+    if (user?.id) {
+      fetchRestaurantId();
     }
   }, [user]);
 
-  const fetchPromotions = async () => {
+  useEffect(() => {
+    if (restaurantId) {
+      fetchPromotions();
+    }
+  }, [restaurantId]);
+
+  const fetchRestaurantId = async () => {
+    if (!user?.id) {
+      setLoading(false);
+      return;
+    }
+
     try {
-      const { data: restaurantData } = await supabase
+      const { data: restaurantData, error } = await supabase
         .from('restaurants')
         .select('id')
-        .eq('owner_id', user?.id)
-        .single();
+        .eq('owner_id', user.id)
+        .maybeSingle();
 
-      if (restaurantData) {
-        const { data: promotionsData } = await supabase
-          .from('promotions')
-          .select('*')
-          .eq('restaurant_id', restaurantData.id)
-          .order('created_at', { ascending: false });
+      if (error) {
+        console.error('Error fetching restaurant:', error);
+        toast.error('Failed to load restaurant data');
+        setLoading(false);
+        return;
+      }
 
-        if (promotionsData) {
-          setPromotions(promotionsData);
-          
-          // Fetch analytics for each promotion
-          const analyticsPromises = promotionsData.map(async (promotion) => {
-            const { data: analyticsData } = await supabase
-              .from('promotion_analytics')
-              .select('*')
-              .eq('promotion_id', promotion.id)
-              .order('date', { ascending: false })
-              .limit(7);
-            
-            return { promotionId: promotion.id, analytics: analyticsData || [] };
-          });
+      if (restaurantData?.id) {
+        setRestaurantId(restaurantData.id);
+      } else {
+        setLoading(false);
+      }
+    } catch (error) {
+      console.error('Error fetching restaurant ID:', error);
+      toast.error('Failed to load restaurant data');
+      setLoading(false);
+    }
+  };
 
-          const analyticsResults = await Promise.all(analyticsPromises);
-          const analyticsMap: Record<string, PromotionAnalytics[]> = {};
+  const fetchPromotions = async () => {
+    if (!restaurantId) return;
+
+    try {
+      const { data: promotionsData, error } = await supabase
+        .from('promotions')
+        .select('*')
+        .eq('restaurant_id', restaurantId)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching promotions:', error);
+        toast.error('Failed to load promotions');
+        setLoading(false);
+        return;
+      }
+
+      if (promotionsData) {
+        setPromotions(promotionsData);
+        
+        // Fetch analytics for each promotion
+        const analyticsPromises = promotionsData.map(async (promotion) => {
+          const { data: analyticsData } = await supabase
+            .from('promotion_analytics')
+            .select('*')
+            .eq('promotion_id', promotion.id)
+            .order('date', { ascending: false })
+            .limit(7);
           
-          analyticsResults.forEach(({ promotionId, analytics }) => {
-            analyticsMap[promotionId] = analytics;
-          });
-          
-          setAnalytics(analyticsMap);
-        }
+          return { promotionId: promotion.id, analytics: analyticsData || [] };
+        });
+
+        const analyticsResults = await Promise.all(analyticsPromises);
+        const analyticsMap: Record<string, PromotionAnalytics[]> = {};
+        
+        analyticsResults.forEach(({ promotionId, analytics }) => {
+          analyticsMap[promotionId] = analytics;
+        });
+        
+        setAnalytics(analyticsMap);
       }
     } catch (error) {
       console.error('Error fetching promotions:', error);
@@ -106,41 +146,38 @@ const PromotionsManager = () => {
       return;
     }
 
+    if (!restaurantId) {
+      toast.error('No restaurant found for this user');
+      return;
+    }
+
     try {
-      const { data: restaurantData } = await supabase
-        .from('restaurants')
-        .select('id')
-        .eq('owner_id', user?.id)
-        .single();
-
-      if (restaurantData) {
-        const { error } = await supabase
-          .from('promotions')
-          .insert({
-            restaurant_id: restaurantData.id,
-            title: newPromotion.title,
-            description: newPromotion.description,
-            target_region: newPromotion.target_region,
-            start_date: newPromotion.start_date,
-            end_date: newPromotion.end_date,
-            budget: parseFloat(newPromotion.budget) || null,
-            status: 'draft'
-          });
-
-        if (error) throw error;
-
-        toast.success('Promotion created successfully!');
-        setShowCreateForm(false);
-        setNewPromotion({
-          title: '',
-          description: '',
-          target_region: '',
-          start_date: '',
-          end_date: '',
-          budget: ''
+      const { error } = await supabase
+        .from('promotions')
+        .insert({
+          restaurant_id: restaurantId,
+          title: newPromotion.title,
+          description: newPromotion.description,
+          target_region: newPromotion.target_region,
+          start_date: newPromotion.start_date,
+          end_date: newPromotion.end_date,
+          budget: parseFloat(newPromotion.budget) || null,
+          status: 'draft'
         });
-        fetchPromotions();
-      }
+
+      if (error) throw error;
+
+      toast.success('Promotion created successfully!');
+      setShowCreateForm(false);
+      setNewPromotion({
+        title: '',
+        description: '',
+        target_region: '',
+        start_date: '',
+        end_date: '',
+        budget: ''
+      });
+      fetchPromotions();
     } catch (error) {
       console.error('Error creating promotion:', error);
       toast.error('Failed to create promotion');
@@ -174,12 +211,39 @@ const PromotionsManager = () => {
     }
   };
 
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="flex items-center justify-center h-96">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Please sign in to manage promotions</h2>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header />
         <div className="flex items-center justify-center h-96">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-green-600"></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!restaurantId) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="flex items-center justify-center h-96">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">No restaurant found</h2>
+            <p className="text-gray-600">You need to have a restaurant registered to manage promotions.</p>
+          </div>
         </div>
       </div>
     );

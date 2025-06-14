@@ -24,20 +24,35 @@ export const useSubscription = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (user) {
+    if (user?.id) {
       fetchSubscription();
+    } else {
+      // Set default subscription for non-authenticated users
+      setSubscription({
+        tier: 'basic',
+        isActive: false,
+        endDate: null,
+        features: getFeaturesByTier('basic')
+      });
+      setLoading(false);
     }
   }, [user]);
 
   const fetchSubscription = async () => {
+    if (!user?.id) {
+      setLoading(false);
+      return;
+    }
+
     try {
       const { data, error } = await supabase
         .from('subscribers')
         .select('subscription_tier, subscribed, subscription_end')
-        .eq('user_id', user?.id)
+        .eq('user_id', user.id)
         .maybeSingle();
 
       if (error && error.code !== 'PGRST116') {
+        console.error('Subscription fetch error:', error);
         throw error;
       }
 

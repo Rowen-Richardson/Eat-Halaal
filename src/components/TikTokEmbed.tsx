@@ -9,6 +9,8 @@ interface TikTokEmbedProps {
 const TikTokEmbed = ({ url, className = "" }: TikTokEmbedProps) => {
   // Extract TikTok video ID from URL
   const getTikTokEmbedUrl = (url: string) => {
+    if (!url || typeof url !== 'string') return null;
+    
     try {
       // Handle different TikTok URL formats
       const patterns = [
@@ -19,19 +21,20 @@ const TikTokEmbed = ({ url, className = "" }: TikTokEmbedProps) => {
 
       for (const pattern of patterns) {
         const match = url.match(pattern);
-        if (match) {
+        if (match && match[1]) {
           return `https://www.tiktok.com/embed/v2/${match[1]}`;
         }
       }
       return null;
-    } catch {
+    } catch (error) {
+      console.error('Error parsing TikTok URL:', error);
       return null;
     }
   };
 
-  const embedUrl = getTikTokEmbedUrl(url);
-
   if (!url) return null;
+
+  const embedUrl = getTikTokEmbedUrl(url);
 
   return (
     <div className={`tiktok-embed ${className}`}>

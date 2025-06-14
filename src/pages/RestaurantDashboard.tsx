@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -48,19 +49,35 @@ const RestaurantDashboard = () => {
   );
 
   useEffect(() => {
-    if (user) {
+    if (user?.id) {
       fetchRestaurantData();
-      fetchReceipts();
     }
   }, [user]);
 
+  useEffect(() => {
+    if (restaurant?.id) {
+      fetchReceipts();
+    }
+  }, [restaurant]);
+
   const fetchRestaurantData = async () => {
+    if (!user?.id) {
+      setLoading(false);
+      return;
+    }
+
     try {
-      const { data: restaurantData } = await supabase
+      const { data: restaurantData, error } = await supabase
         .from('restaurants')
         .select('*')
-        .eq('owner_id', user?.id)
-        .single();
+        .eq('owner_id', user.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error fetching restaurant data:', error);
+        setLoading(false);
+        return;
+      }
 
       if (restaurantData) {
         setRestaurant(restaurantData);
@@ -73,12 +90,19 @@ const RestaurantDashboard = () => {
   };
 
   const fetchReceipts = async () => {
+    if (!restaurant?.id) return;
+
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('payment_receipts')
         .select('*')
-        .eq('restaurant_id', restaurant?.id)
+        .eq('restaurant_id', restaurant.id)
         .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching receipts:', error);
+        return;
+      }
 
       setReceipts(data || []);
     } catch (error) {
@@ -87,10 +111,12 @@ const RestaurantDashboard = () => {
   };
 
   const getTotalViews = () => {
+    if (!analyticsData || analyticsData.length === 0) return 0;
     return analyticsData.reduce((sum, day) => sum + day.views, 0);
   };
 
   const getTotalEngagement = () => {
+    if (!analyticsData || analyticsData.length === 0) return 0;
     return analyticsData.reduce((sum, day) => 
       sum + day.profile_visits + day.menu_views + day.contact_clicks + 
       day.website_clicks + day.phone_clicks + day.direction_clicks, 0
@@ -129,6 +155,23 @@ const RestaurantDashboard = () => {
     );
   }
 
+  if (!restaurant) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="flex items-center justify-center h-96">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">No restaurant found</h2>
+            <p className="text-gray-600 mb-4">You need to have a restaurant registered to access the dashboard.</p>
+            <Link to="/add-restaurant">
+              <Button>Add Your Restaurant</Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
@@ -151,25 +194,21 @@ const RestaurantDashboard = () => {
             hasFeature={hasFeatureBoolean}
             analyticsRange={analyticsRange}
             setAnalyticsRange={setAnalyticsRange}
-            analyticsData={analyticsData}
+            analyticsData={analyticsData || []}
             receipts={receipts}
           />
 
           {/* Staff Management Section */}
-          {restaurant && (
-            <StaffManagement restaurantId={restaurant.id} />
-          )}
+          <StaffManagement restaurantId={restaurant.id} />
 
           {/* Menu Visibility Settings */}
-          {restaurant && (
-            <MenuVisibilitySettings restaurantId={restaurant.id} />
-          )}
+          <MenuVisibilitySettings restaurantId={restaurant.id} />
 
           {/* Key Features Section */}
           <KeyFeaturesSection
-            restaurantId={restaurant?.id || ''}
-            verificationStatus={restaurant?.verification_status}
-            certificateUrl={restaurant?.halaal_certificate_image_url}
+            restaurantId={restaurant.id}
+            verificationStatus={restaurant.verification_status}
+            certificateUrl={restaurant.halaal_certificate_image_url}
             onStatusUpdate={fetchRestaurantData}
           />
         </div>
