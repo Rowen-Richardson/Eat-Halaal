@@ -1185,6 +1185,18 @@ export type Database = {
         Args: { _user_id: string; _restaurant_id: string }
         Returns: boolean
       }
+      get_follower_count: {
+        Args: { user_uuid: string }
+        Returns: number
+      }
+      get_following_count: {
+        Args: { user_uuid: string }
+        Returns: number
+      }
+      get_review_like_count: {
+        Args: { review_uuid: string }
+        Returns: number
+      }
       has_restaurant_access: {
         Args: { _user_id: string; _restaurant_id: string }
         Returns: boolean
@@ -1199,6 +1211,14 @@ export type Database = {
       track_restaurant_view: {
         Args: { restaurant_uuid: string; activity_type?: string }
         Returns: undefined
+      }
+      user_follows_user: {
+        Args: { follower_uuid: string; following_uuid: string }
+        Returns: boolean
+      }
+      user_liked_review: {
+        Args: { review_uuid: string; user_uuid: string }
+        Returns: boolean
       }
     }
     Enums: {

@@ -1,0 +1,114 @@
+
+import React, { useState, useEffect } from 'react';
+import { Heart } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
+
+interface ReviewLikeButtonProps {
+  reviewId: string;
+  className?: string;
+}
+
+const ReviewLikeButton = ({ reviewId, className = '' }: ReviewLikeButtonProps) => {
+  const { user } = useAuth();
+  const [isLiked, setIsLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetchLikeStatus();
+    fetchLikeCount();
+  }, [reviewId, user]);
+
+  const fetchLikeStatus = async () => {
+    if (!user || !reviewId) return;
+
+    try {
+      const { data, error } = await supabase.rpc('user_liked_review', {
+        review_uuid: reviewId,
+        user_uuid: user.id
+      });
+
+      if (error) throw error;
+      setIsLiked(data || false);
+    } catch (error) {
+      console.error('Error fetching like status:', error);
+    }
+  };
+
+  const fetchLikeCount = async () => {
+    if (!reviewId) return;
+
+    try {
+      const { data, error } = await supabase.rpc('get_review_like_count', {
+        review_uuid: reviewId
+      });
+
+      if (error) throw error;
+      setLikeCount(data || 0);
+    } catch (error) {
+      console.error('Error fetching like count:', error);
+    }
+  };
+
+  const handleToggleLike = async () => {
+    if (!user) {
+      toast.error('Please sign in to like reviews');
+      return;
+    }
+
+    if (loading) return;
+    setLoading(true);
+
+    try {
+      if (isLiked) {
+        // Unlike
+        const { error } = await supabase
+          .from('review_likes')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('review_id', reviewId);
+
+        if (error) throw error;
+        setIsLiked(false);
+        setLikeCount(prev => prev - 1);
+      } else {
+        // Like
+        const { error } = await supabase
+          .from('review_likes')
+          .insert({
+            user_id: user.id,
+            review_id: reviewId
+          });
+
+        if (error) throw error;
+        setIsLiked(true);
+        setLikeCount(prev => prev + 1);
+      }
+    } catch (error) {
+      console.error('Error toggling like:', error);
+      toast.error('Failed to update like status');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={handleToggleLike}
+      disabled={loading}
+      className={`flex items-center gap-2 ${className}`}
+    >
+      <Heart 
+        className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-gray-500'}`} 
+      />
+      <span className="text-sm text-gray-600">{likeCount}</span>
+    </Button>
+  );
+};
+
+export default ReviewLikeButton;

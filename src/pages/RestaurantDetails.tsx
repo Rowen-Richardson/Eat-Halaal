@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import Header from '@/components/Header';
 import TikTokEmbed from '@/components/TikTokEmbed';
 import StaffTipping from '@/components/StaffTipping';
+import ReviewLikeButton from '@/components/ReviewLikeButton';
 
 interface Restaurant {
   id: string;
@@ -50,6 +51,7 @@ interface Review {
   tiktok_url?: string;
   photos?: string[];
   profiles: {
+    id?: string;
     full_name: string;
     reviewer_level?: string;
     avatar_url?: string;
@@ -95,20 +97,63 @@ const RestaurantDetails = () => {
       fetchMenuItems();
       fetchStaffMembers();
       checkFavoriteStatus();
-      trackView();
+      trackActivity('views');
     }
   }, [id, user]);
 
-  const trackView = async () => {
+  const trackActivity = async (activityType: string) => {
     if (!id) return;
     try {
       await supabase.rpc('track_restaurant_view', { 
         restaurant_uuid: id,
-        activity_type: 'views'
+        activity_type: activityType
       });
     } catch (error) {
-      console.error('Error tracking view:', error);
+      console.error('Error tracking activity:', error);
     }
+  };
+
+  const handlePhoneClick = () => {
+    trackActivity('phone_clicks');
+  };
+
+  const handleWebsiteClick = () => {
+    trackActivity('website_clicks');
+  };
+
+  const handleDirectionsClick = () => {
+    trackActivity('direction_clicks');
+  };
+
+  const handleMenuView = () => {
+    trackActivity('menu_views');
+    setActiveTab('menu');
+  };
+
+  const handleShareRestaurant = async () => {
+    if (navigator.share && restaurant) {
+      try {
+        await navigator.share({
+          title: restaurant.name,
+          text: `Check out ${restaurant.name} on Halaal Food Reviews!`,
+          url: window.location.href
+        });
+      } catch (error) {
+        console.error('Error sharing:', error);
+        // Fallback to copying URL
+        copyToClipboard();
+      }
+    } else {
+      copyToClipboard();
+    }
+  };
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(window.location.href).then(() => {
+      toast.success('Restaurant link copied to clipboard!');
+    }).catch(() => {
+      toast.error('Failed to copy link');
+    });
   };
 
   const fetchRestaurantDetails = async () => {
@@ -121,7 +166,6 @@ const RestaurantDetails = () => {
     if (error) {
       console.error('Error fetching restaurant:', error);
     } else {
-      // Type assertion to handle the Json type from Supabase
       setRestaurant({
         ...data,
         delivery_services: Array.isArray(data.delivery_services) ? data.delivery_services : []
@@ -151,7 +195,10 @@ const RestaurantDetails = () => {
       .select(`
         *,
         profiles (
-          full_name
+          id,
+          full_name,
+          reviewer_level,
+          avatar_url
         )
       `)
       .eq('restaurant_id', id)
@@ -285,7 +332,7 @@ const RestaurantDetails = () => {
         setReviewData({ rating: 5, title: '', content: '', tiktok_url: '' });
         setSelectedImages([]);
         fetchReviews();
-        fetchRestaurantDetails(); // Refresh to update rating
+        fetchRestaurantDetails();
       }
     } catch (error) {
       console.error('Error submitting review:', error);
@@ -299,7 +346,7 @@ const RestaurantDetails = () => {
     const files = Array.from(e.target.files || []);
     const validFiles = files.filter(file => {
       const isValidType = file.type.startsWith('image/');
-      const isValidSize = file.size <= 5 * 1024 * 1024; // 5MB limit
+      const isValidSize = file.size <= 5 * 1024 * 1024;
       
       if (!isValidType) {
         toast.error(`${file.name} is not a valid image file`);
@@ -312,7 +359,7 @@ const RestaurantDetails = () => {
       return true;
     });
     
-    setSelectedImages(prev => [...prev, ...validFiles].slice(0, 5)); // Max 5 images
+    setSelectedImages(prev => [...prev, ...validFiles].slice(0, 5));
   };
 
   const removeImage = (index: number) => {
@@ -368,7 +415,6 @@ const RestaurantDetails = () => {
     const now = new Date();
     const currentDay = now.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
     const currentTime = now.getHours() * 100 + now.getMinutes();
-    // Simplified check - would need proper implementation
     return true;
   };
 
@@ -468,7 +514,7 @@ const RestaurantDetails = () => {
               <div className="flex flex-wrap gap-3">
                 {restaurant.phone && (
                   <Button variant="secondary" asChild>
-                    <a href={`tel:${restaurant.phone}`}>
+                    <a href={`tel:${restaurant.phone}`} onClick={handlePhoneClick}>
                       <Phone className="h-4 w-4 mr-2" />
                       Call Now
                     </a>
@@ -476,18 +522,18 @@ const RestaurantDetails = () => {
                 )}
                 {restaurant.phone && (
                   <Button variant="secondary" asChild>
-                    <a href={`https://wa.me/${restaurant.phone.replace(/\D/g, '')}`} target="_blank">
+                    <a href={`https://wa.me/${restaurant.phone.replace(/\D/g, '')}`} target="_blank" onClick={handlePhoneClick}>
                       <MessageCircle className="h-4 w-4 mr-2" />
                       WhatsApp
                     </a>
                   </Button>
                 )}
-                <Button variant="secondary" onClick={() => setActiveTab('menu')}>
+                <Button variant="secondary" onClick={handleMenuView}>
                   <ChefHat className="h-4 w-4 mr-2" />
                   View Menu
                 </Button>
                 <Button variant="secondary" asChild>
-                  <a href={`https://maps.google.com/?q=${encodeURIComponent(restaurant.address + ', ' + restaurant.city)}`} target="_blank">
+                  <a href={`https://maps.google.com/?q=${encodeURIComponent(restaurant.address + ', ' + restaurant.city)}`} target="_blank" onClick={handleDirectionsClick}>
                     <Navigation className="h-4 w-4 mr-2" />
                     Directions
                   </a>
@@ -536,7 +582,6 @@ const RestaurantDetails = () => {
 
           <TabsContent value="overview" className="space-y-8">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              {/* Restaurant Details */}
               <div className="lg:col-span-2 space-y-6">
                 <Card>
                   <CardHeader>
@@ -584,7 +629,6 @@ const RestaurantDetails = () => {
                   </CardContent>
                 </Card>
 
-                {/* Recent Reviews Preview */}
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle>Recent Reviews</CardTitle>
@@ -626,7 +670,6 @@ const RestaurantDetails = () => {
                 </Card>
               </div>
 
-              {/* Contact & Actions Sidebar */}
               <div className="space-y-6">
                 <Card>
                   <CardHeader>
@@ -682,13 +725,11 @@ const RestaurantDetails = () => {
                   </CardContent>
                 </Card>
 
-                {/* Staff Tipping */}
                 <StaffTipping 
                   staffMembers={staffMembers} 
                   restaurantName={restaurant?.name || ''} 
                 />
 
-                {/* Quick Actions */}
                 <Card>
                   <CardHeader>
                     <CardTitle>Quick Actions</CardTitle>
@@ -957,18 +998,14 @@ const RestaurantDetails = () => {
                     {reviews.map((review) => (
                       <div key={review.id} className="border-b border-gray-100 pb-6 last:border-b-0">
                         {review.tiktok_url || (review.photos && review.photos.length > 0) ? (
-                          // Social media layout: TikTok on left, images and content on right
                           <div className="flex gap-6 overflow-hidden">
-                            {/* TikTok Video - Left Side */}
                             {review.tiktok_url && (
                               <div className="flex-shrink-0 w-80">
                                 <TikTokEmbed url={review.tiktok_url} />
                               </div>
                             )}
                             
-                            {/* Content and Images - Right Side */}
                             <div className="flex-1 min-w-0 overflow-hidden">
-                              {/* Review Content */}
                               <div className="mb-4">
                                 <div className="flex items-start justify-between mb-3">
                                   <div className="flex-1 min-w-0">
@@ -983,23 +1020,38 @@ const RestaurantDetails = () => {
                                           />
                                         ))}
                                       </div>
-                                      <span className="font-medium text-gray-900 truncate">{review.profiles?.full_name || 'Anonymous'}</span>
+                                      <Link 
+                                        to={`/user/${review.profiles?.id || ''}`}
+                                        className="font-medium text-gray-900 hover:text-green-600 truncate"
+                                      >
+                                        {review.profiles?.full_name || 'Anonymous'}
+                                      </Link>
+                                      {review.profiles?.reviewer_level && (
+                                        <Badge variant="secondary" className="text-xs">
+                                          {review.profiles.reviewer_level}
+                                        </Badge>
+                                      )}
                                     </div>
                                     {review.title && (
                                       <h4 className="font-semibold text-gray-900 mb-2 text-lg">{review.title}</h4>
                                     )}
                                   </div>
-                                  <span className="text-sm text-gray-500 flex-shrink-0 ml-4">
-                                    {new Date(review.created_at).toLocaleDateString()}
-                                  </span>
+                                  <div className="flex items-center gap-2 flex-shrink-0 ml-4">
+                                    <span className="text-sm text-gray-500">
+                                      {new Date(review.created_at).toLocaleDateString()}
+                                    </span>
+                                  </div>
                                 </div>
                                 
                                 {review.content && (
                                   <p className="text-gray-700 leading-relaxed mb-4">{review.content}</p>
                                 )}
+
+                                <div className="flex items-center gap-4">
+                                  <ReviewLikeButton reviewId={review.id} />
+                                </div>
                               </div>
 
-                              {/* Images */}
                               {review.photos && review.photos.length > 0 && (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                   {review.photos.map((photo, index) => (
@@ -1015,7 +1067,6 @@ const RestaurantDetails = () => {
                             </div>
                           </div>
                         ) : (
-                          // Traditional layout for reviews without media
                           <div>
                             <div className="flex items-start justify-between mb-2">
                               <div>
@@ -1030,7 +1081,17 @@ const RestaurantDetails = () => {
                                       />
                                     ))}
                                   </div>
-                                  <span className="font-medium">{review.profiles?.full_name || 'Anonymous'}</span>
+                                  <Link 
+                                    to={`/user/${review.profiles?.id || ''}`}
+                                    className="font-medium text-gray-900 hover:text-green-600"
+                                  >
+                                    {review.profiles?.full_name || 'Anonymous'}
+                                  </Link>
+                                  {review.profiles?.reviewer_level && (
+                                    <Badge variant="secondary" className="text-xs">
+                                      {review.profiles.reviewer_level}
+                                    </Badge>
+                                  )}
                                 </div>
                                 {review.title && (
                                   <h4 className="font-medium text-gray-900 mb-1">{review.title}</h4>
@@ -1042,8 +1103,12 @@ const RestaurantDetails = () => {
                             </div>
                             
                             {review.content && (
-                              <p className="text-gray-700">{review.content}</p>
+                              <p className="text-gray-700 mb-3">{review.content}</p>
                             )}
+
+                            <div className="flex items-center gap-4">
+                              <ReviewLikeButton reviewId={review.id} />
+                            </div>
                           </div>
                         )}
                       </div>
@@ -1078,6 +1143,36 @@ const RestaurantDetails = () => {
             </Card>
           </TabsContent>
         </Tabs>
+
+        <div className="fixed bottom-6 right-6 space-y-3 z-50">
+          <Button 
+            className="w-full shadow-lg" 
+            onClick={() => setShowReviewForm(true)}
+          >
+            <Star className="h-4 w-4 mr-2" />
+            Leave a Review
+          </Button>
+          <Button 
+            variant="outline" 
+            className="w-full shadow-lg bg-white" 
+            onClick={handleShareRestaurant}
+          >
+            <Share2 className="h-4 w-4 mr-2" />
+            Share Restaurant
+          </Button>
+          {restaurant?.website && (
+            <Button 
+              variant="outline" 
+              className="w-full shadow-lg bg-white" 
+              asChild
+            >
+              <a href={restaurant.website} target="_blank" onClick={handleWebsiteClick}>
+                <ExternalLink className="h-4 w-4 mr-2" />
+                Visit Website
+              </a>
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
