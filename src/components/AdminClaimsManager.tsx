@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -63,7 +62,16 @@ const AdminClaimsManager = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setClaims((data as RestaurantClaim[]) || []);
+      
+      // Transform the data to match our interface
+      const transformedData: RestaurantClaim[] = (data || []).map(item => ({
+        ...item,
+        profiles: item.profiles && typeof item.profiles === 'object' && 'full_name' in item.profiles 
+          ? item.profiles as { full_name: string | null }
+          : null
+      }));
+      
+      setClaims(transformedData);
     } catch (error) {
       console.error('Error fetching claims:', error);
       toast.error('Failed to fetch claims');
