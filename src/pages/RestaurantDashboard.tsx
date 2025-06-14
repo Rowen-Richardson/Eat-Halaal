@@ -45,6 +45,7 @@ const RestaurantDashboard = () => {
   const [analyticsRange, setAnalyticsRange] = useState('30');
   const [receipts, setReceipts] = useState([]);
   const [hasAccess, setHasAccess] = useState(false);
+  const [userRoles, setUserRoles] = useState<string[]>([]);
   
   const { subscription, hasFeature } = useSubscription();
   const { data: analyticsData, loading: analyticsLoading } = useAnalytics(
@@ -55,6 +56,7 @@ const RestaurantDashboard = () => {
   useEffect(() => {
     if (user?.id) {
       fetchRestaurantData();
+      fetchUserRoles();
     }
   }, [user]);
 
@@ -64,6 +66,22 @@ const RestaurantDashboard = () => {
       checkDashboardAccess();
     }
   }, [restaurant, user]);
+
+  const fetchUserRoles = async () => {
+    if (!user?.id) return;
+
+    try {
+      const { data } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id);
+
+      const roles = data?.map(r => r.role) || [];
+      setUserRoles(roles);
+    } catch (error) {
+      console.error('Error fetching user roles:', error);
+    }
+  };
 
   const fetchRestaurantData = async () => {
     if (!user?.id) {
@@ -166,6 +184,8 @@ const RestaurantDashboard = () => {
   const hasFeatureBoolean = (feature: string): boolean => {
     return Boolean(hasFeature(feature as any));
   };
+
+  const isAdmin = userRoles.includes('admin');
 
   if (!user) {
     return (
@@ -271,8 +291,8 @@ const RestaurantDashboard = () => {
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="space-y-8">
-          {/* Restaurant Header */}
-          <DashboardHeader restaurant={restaurant} subscription={subscription} />
+          {/* Restaurant Header - using user and isAdmin props instead of restaurant */}
+          <DashboardHeader user={user} isAdmin={isAdmin} />
 
           {/* Stats Section */}
           <StatsSection
