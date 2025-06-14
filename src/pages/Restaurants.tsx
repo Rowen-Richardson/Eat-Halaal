@@ -125,7 +125,7 @@ const Restaurants = () => {
   const unclaimedCount = restaurants.filter(r => r.claim_status === 'unclaimed').length;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50">
       <Header />
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -135,7 +135,7 @@ const Restaurants = () => {
             <AdvancedSearch onSearch={handleSearch} initialFilters={filters} />
             
             {/* Claim Info Card */}
-            <Card className="bg-blue-50 border-blue-200">
+            <Card className="bg-gradient-to-br from-blue-50 to-green-50 border-blue-200">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-blue-900">
                   <Info className="h-5 w-5" />
@@ -167,7 +167,7 @@ const Restaurants = () => {
             <div className="lg:hidden">
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button variant="outline" className="w-full">
+                  <Button variant="outline" className="w-full border-green-300 text-green-700 hover:bg-green-50">
                     <Shuffle className="h-4 w-4 mr-2" />
                     Feeling Lucky? Try Roulette!
                   </Button>
@@ -189,7 +189,7 @@ const Restaurants = () => {
           {/* Restaurant Grid */}
           <div className="lg:w-2/3">
             <div className="mb-6">
-              <h1 className="text-2xl font-bold text-gray-900 mb-2">
+              <h1 className="text-2xl font-bold text-gradient mb-2">
                 {filters.showClaimableOnly ? 'Claimable Restaurants' : 'Discover Halaal Restaurants'}
               </h1>
               <p className="text-gray-600">
@@ -231,7 +231,7 @@ const Restaurants = () => {
                     minRating: 0,
                     showClaimableOnly: false
                   })}
-                  className="mt-4"
+                  className="mt-4 bg-green-600 hover:bg-green-700"
                 >
                   Clear Filters
                 </Button>

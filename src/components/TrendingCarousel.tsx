@@ -46,13 +46,16 @@ const TrendingCarousel = () => {
   };
 
   const getPlaceholderImage = (restaurantId: string) => {
-    // Use different placeholder images based on restaurant ID to add variety
+    // Food and restaurant related placeholder images
     const imageOptions = [
-      'photo-1649972904349-6e44c42644a7', // restaurant scene
-      'photo-1488590528505-98d2b5aba04b', // food preparation
-      'photo-1518770660439-4636190af475', // dining ambiance
-      'photo-1461749280684-dccba630e2f6', // kitchen view
-      'photo-1486312338219-ce68d2c6f44d'  // restaurant interior
+      'photo-1555396273-367ea4eb4db5', // restaurant interior
+      'photo-1517248135467-4c7edcad34c4', // restaurant dining
+      'photo-1414235077428-338989a2e8c0', // restaurant food
+      'photo-1424847651672-bf20a4b0982b', // food plating
+      'photo-1559339352-11d035aa65de', // restaurant kitchen
+      'photo-1565299624946-b28f40a0ca4b', // food dishes
+      'photo-1504674900247-0877df9cc836', // food photography
+      'photo-1606787366850-de6330128bfc' // halal food
     ];
     
     const hash = restaurantId.split('').reduce((a, b) => {
@@ -66,9 +69,9 @@ const TrendingCarousel = () => {
 
   if (loading) {
     return (
-      <section className="py-16 bg-gray-50">
+      <section className="py-16 bg-gradient-to-br from-green-50 to-amber-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-center mb-12">Trending Now</h2>
+          <h2 className="text-3xl font-bold text-center mb-12 text-gradient">Trending Now</h2>
           <div className="flex gap-4 overflow-hidden">
             {[...Array(4)].map((_, i) => (
               <div key={i} className="min-w-80 h-64 bg-gray-200 rounded-lg animate-pulse"></div>
@@ -80,16 +83,16 @@ const TrendingCarousel = () => {
   }
 
   return (
-    <section className="py-16 bg-gray-50">
+    <section className="py-16 bg-gradient-to-br from-green-50 to-amber-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className="text-3xl font-bold text-center mb-12">Trending Now</h2>
+        <h2 className="text-3xl font-bold text-center mb-12 text-gradient">Trending Now</h2>
         
         <Carousel className="w-full">
           <CarouselContent className="-ml-4">
             {restaurants.map((restaurant) => (
               <CarouselItem key={restaurant.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
                 <Link to={`/restaurants/${restaurant.id}`}>
-                  <Card className="hover:shadow-lg transition-shadow h-full">
+                  <Card className="hover:shadow-lg transition-shadow h-full border-green-100">
                     <img 
                       src={getPlaceholderImage(restaurant.id)}
                       alt={restaurant.name}
@@ -111,7 +114,7 @@ const TrendingCarousel = () => {
                         <span className="text-sm text-gray-600">{restaurant.city}, {restaurant.province}</span>
                       </div>
                       
-                      <Badge variant="secondary" className="mb-3">
+                      <Badge variant="secondary" className="mb-3 bg-green-100 text-green-800">
                         {restaurant.cuisine_type}
                       </Badge>
                       

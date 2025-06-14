@@ -59,13 +59,16 @@ const PromotedSection = () => {
   };
 
   const getPlaceholderImage = (restaurantId: string) => {
-    // Use different placeholder images based on restaurant ID to add variety
+    // Food and restaurant related placeholder images
     const imageOptions = [
-      'photo-1649972904349-6e44c42644a7', // restaurant scene
-      'photo-1488590528505-98d2b5aba04b', // food preparation
-      'photo-1518770660439-4636190af475', // dining ambiance
-      'photo-1461749280684-dccba630e2f6', // kitchen view
-      'photo-1486312338219-ce68d2c6f44d'  // restaurant interior
+      'photo-1555396273-367ea4eb4db5', // restaurant interior
+      'photo-1517248135467-4c7edcad34c4', // restaurant dining
+      'photo-1414235077428-338989a2e8c0', // restaurant food
+      'photo-1424847651672-bf20a4b0982b', // food plating
+      'photo-1559339352-11d035aa65de', // restaurant kitchen
+      'photo-1565299624946-b28f40a0ca4b', // food dishes
+      'photo-1504674900247-0877df9cc836', // food photography
+      'photo-1606787366850-de6330128bfc' // halal food
     ];
     
     const hash = restaurantId.split('').reduce((a, b) => {
@@ -87,7 +90,7 @@ const PromotedSection = () => {
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-2 mb-4">
             <Crown className="h-6 w-6 text-amber-600" />
-            <h2 className="text-3xl font-bold text-gray-900">Promoted Restaurants</h2>
+            <h2 className="text-3xl font-bold text-gradient">Promoted Restaurants</h2>
             <Crown className="h-6 w-6 text-amber-600" />
           </div>
           <p className="text-lg text-gray-600">Featured restaurants investing in our platform</p>
@@ -126,7 +129,7 @@ const PromotedSection = () => {
                         <span className="text-sm text-gray-600">{restaurant.city}, {restaurant.province}</span>
                       </div>
                       
-                      <Badge variant="secondary" className="mb-3">
+                      <Badge variant="secondary" className="mb-3 bg-green-100 text-green-800">
                         {restaurant.cuisine_type}
                       </Badge>
                       

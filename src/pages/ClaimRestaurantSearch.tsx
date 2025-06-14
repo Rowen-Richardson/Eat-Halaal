@@ -138,7 +138,7 @@ const ClaimRestaurantSearch = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50">
       <Header />
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -147,7 +147,7 @@ const ClaimRestaurantSearch = () => {
           <Button 
             variant="ghost" 
             onClick={() => navigate('/restaurants')}
-            className="mb-4"
+            className="mb-4 text-green-700 hover:bg-green-50"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to All Restaurants
@@ -155,8 +155,8 @@ const ClaimRestaurantSearch = () => {
           
           <div className="text-center">
             <div className="flex items-center justify-center mb-4">
-              <Shield className="h-8 w-8 text-blue-600 mr-3" />
-              <h1 className="text-3xl font-bold text-gray-900">Claim Your Restaurant</h1>
+              <Shield className="h-8 w-8 text-green-600 mr-3" />
+              <h1 className="text-3xl font-bold text-gradient">Claim Your Restaurant</h1>
             </div>
             <p className="text-lg text-gray-600 mb-6">
               Search for your restaurant below and claim it to unlock management features
@@ -170,9 +170,9 @@ const ClaimRestaurantSearch = () => {
                   value={quickSearch}
                   onChange={(e) => setQuickSearch(e.target.value)}
                   onKeyPress={handleKeyPress}
-                  className="flex-1"
+                  className="flex-1 border-green-200 focus:border-green-400"
                 />
-                <Button onClick={handleQuickSearch}>
+                <Button onClick={handleQuickSearch} className="bg-green-600 hover:bg-green-700">
                   <Search className="h-4 w-4" />
                 </Button>
               </div>
@@ -189,7 +189,7 @@ const ClaimRestaurantSearch = () => {
             />
             
             {/* Info Card */}
-            <Card className="mt-6 bg-blue-50 border-blue-200">
+            <Card className="mt-6 bg-gradient-to-br from-blue-50 to-green-50 border-blue-200">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-blue-900">
                   <Shield className="h-5 w-5" />
@@ -222,7 +222,7 @@ const ClaimRestaurantSearch = () => {
           {/* Restaurant Results */}
           <div className="lg:w-2/3">
             <div className="mb-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-2">
+              <h2 className="text-xl font-semibold text-gradient mb-2">
                 Available Restaurants to Claim
               </h2>
               <p className="text-gray-600">
@@ -240,7 +240,7 @@ const ClaimRestaurantSearch = () => {
                 ))}
               </div>
             ) : restaurants.length === 0 ? (
-              <Card>
+              <Card className="border-green-100">
                 <CardContent className="text-center py-12">
                   <Shield className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                   <h3 className="text-lg font-medium text-gray-900 mb-2">
@@ -265,6 +265,7 @@ const ClaimRestaurantSearch = () => {
                       fetchUnclaimedRestaurants();
                     }}
                     variant="outline"
+                    className="border-green-300 text-green-700 hover:bg-green-50"
                   >
                     Clear All Filters
                   </Button>
