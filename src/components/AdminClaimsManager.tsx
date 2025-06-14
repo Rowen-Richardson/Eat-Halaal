@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -251,12 +252,12 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // IMPORTANT: Reset restaurant to unclaimed status so it can be claimed again
+      // IMPORTANT: Set restaurant to rejected status so it can be claimed again
       if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
           .from('restaurants')
           .update({
-            claim_status: 'unclaimed',
+            claim_status: 'rejected',
             owner_id: null,
             is_verified: false,
             is_halaal_certified: false
@@ -317,12 +318,12 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // Update restaurant status
+      // Update restaurant status to rejected so it can be claimed again
       if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
           .from('restaurants')
           .update({
-            claim_status: 'unclaimed',
+            claim_status: 'rejected',
             owner_id: null,
             is_verified: false,
             is_halaal_certified: false
