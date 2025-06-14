@@ -117,12 +117,6 @@ const Header = () => {
             >
               About
             </Link>
-            <Link 
-              to="/contact" 
-              className="text-gray-700 hover:text-green-600 transition-colors"
-            >
-              Contact
-            </Link>
           </nav>
 
           <div className="flex items-center space-x-4">
