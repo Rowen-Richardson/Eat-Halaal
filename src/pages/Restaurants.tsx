@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Search, MapPin, Star, Phone, Globe } from 'lucide-react';
+import { Search, MapPin, Star, Phone, Globe, Filter } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Header from '@/components/Header';
+import RestaurantCard from '@/components/RestaurantCard';
 
 type RestaurantType = 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck';
 
@@ -37,6 +38,7 @@ const Restaurants = () => {
   const [selectedCity, setSelectedCity] = useState('all');
   const [selectedCuisine, setSelectedCuisine] = useState('all');
   const [selectedType, setSelectedType] = useState<RestaurantType | 'all'>('all');
+  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     fetchRestaurants();
@@ -79,7 +81,6 @@ const Restaurants = () => {
   const cities = [...new Set(restaurants.map(r => r.city))];
   const cuisines = [...new Set(restaurants.map(r => r.cuisine_type).filter(Boolean))];
   
-  // Define restaurant types that match our enum
   const restaurantTypes = [
     { value: 'casual_dining' as const, label: 'Casual Dining' },
     { value: 'fast_food' as const, label: 'Fast Food' },
@@ -90,92 +91,100 @@ const Restaurants = () => {
     { value: 'food_truck' as const, label: 'Food Truck' }
   ];
 
-  const formatRestaurantType = (type: RestaurantType) => {
-    const typeMap: Record<RestaurantType, string> = {
-      'casual_dining': 'Casual Dining',
-      'fast_food': 'Fast Food',
-      'fine_dining': 'Fine Dining',
-      'takeaway': 'Takeaway',
-      'cafe': 'Cafe',
-      'bakery': 'Bakery',
-      'food_truck': 'Food Truck'
-    };
-    return typeMap[type] || type;
-  };
-
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
       
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <h1 className="text-3xl font-bold text-gray-900 mb-6">Discover Halaal Restaurants</h1>
+      {/* Hero Section */}
+      <div className="bg-gradient-to-br from-green-600 to-green-700 text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <h1 className="text-4xl font-bold mb-4">Discover Halaal Restaurants</h1>
+          <p className="text-xl text-green-100 mb-8">Find verified Halaal dining experiences across South Africa</p>
           
-          {/* Search and Filters */}
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-              <Input
-                placeholder="Search restaurants, cuisine, or location..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+          {/* Search Bar */}
+          <div className="max-w-2xl">
+            <div className="flex items-center bg-white rounded-lg shadow-lg">
+              <div className="flex items-center px-4 py-3 flex-1">
+                <Search className="h-5 w-5 text-gray-400 mr-3" />
+                <Input
+                  placeholder="Search restaurants, cuisine, or location..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="border-0 focus:ring-0 text-gray-900 placeholder-gray-500"
+                />
+              </div>
+              <Button 
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowFilters(!showFilters)}
+                className="mr-2 text-gray-600 hover:text-gray-900"
+              >
+                <Filter className="h-4 w-4 mr-2" />
+                Filters
+              </Button>
             </div>
-            
-            <Select value={selectedCity} onValueChange={setSelectedCity}>
-              <SelectTrigger className="w-full lg:w-48">
-                <SelectValue placeholder="City" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Cities</SelectItem>
-                {cities.map(city => (
-                  <SelectItem key={city} value={city}>{city}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={selectedCuisine} onValueChange={setSelectedCuisine}>
-              <SelectTrigger className="w-full lg:w-48">
-                <SelectValue placeholder="Cuisine" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Cuisines</SelectItem>
-                {cuisines.map(cuisine => (
-                  <SelectItem key={cuisine} value={cuisine}>{cuisine}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={selectedType} onValueChange={(value: RestaurantType | 'all') => setSelectedType(value)}>
-              <SelectTrigger className="w-full lg:w-48">
-                <SelectValue placeholder="Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                {restaurantTypes.map(type => (
-                  <SelectItem key={type.value} value={type.value}>
-                    {type.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                setSearchTerm('');
-                setSelectedCity('all');
-                setSelectedCuisine('all');
-                setSelectedType('all');
-              }}
-            >
-              Clear Filters
-            </Button>
           </div>
         </div>
       </div>
+
+      {/* Filters */}
+      {showFilters && (
+        <div className="bg-white border-b shadow-sm">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div className="flex flex-col lg:flex-row gap-4">
+              <Select value={selectedCity} onValueChange={setSelectedCity}>
+                <SelectTrigger className="w-full lg:w-48">
+                  <SelectValue placeholder="City" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Cities</SelectItem>
+                  {cities.map(city => (
+                    <SelectItem key={city} value={city}>{city}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={selectedCuisine} onValueChange={setSelectedCuisine}>
+                <SelectTrigger className="w-full lg:w-48">
+                  <SelectValue placeholder="Cuisine" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Cuisines</SelectItem>
+                  {cuisines.map(cuisine => (
+                    <SelectItem key={cuisine} value={cuisine}>{cuisine}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={selectedType} onValueChange={(value: RestaurantType | 'all') => setSelectedType(value)}>
+                <SelectTrigger className="w-full lg:w-48">
+                  <SelectValue placeholder="Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  {restaurantTypes.map(type => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setSearchTerm('');
+                  setSelectedCity('all');
+                  setSelectedCuisine('all');
+                  setSelectedType('all');
+                }}
+              >
+                Clear Filters
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Results */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -183,6 +192,7 @@ const Restaurants = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[...Array(6)].map((_, i) => (
               <Card key={i} className="animate-pulse">
+                <div className="h-48 bg-gray-200"></div>
                 <CardHeader>
                   <div className="h-4 bg-gray-200 rounded w-3/4"></div>
                   <div className="h-3 bg-gray-200 rounded w-1/2"></div>
@@ -198,80 +208,33 @@ const Restaurants = () => {
           </div>
         ) : (
           <>
-            <div className="mb-6">
+            <div className="flex justify-between items-center mb-6">
               <p className="text-gray-600">Found {restaurants.length} restaurants</p>
+              <div className="flex gap-2">
+                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                  {restaurants.filter(r => r.is_halaal_certified).length} Halaal Certified
+                </Badge>
+                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                  {restaurants.filter(r => r.is_verified).length} Verified
+                </Badge>
+              </div>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {restaurants.map((restaurant) => (
-                <Link key={restaurant.id} to={`/restaurant/${restaurant.id}`}>
-                  <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-                    <CardHeader>
-                      <div className="flex justify-between items-start">
-                        <CardTitle className="text-lg">{restaurant.name}</CardTitle>
-                        <div className="flex gap-1">
-                          {restaurant.is_halaal_certified && (
-                            <Badge className="bg-green-100 text-green-800">Halaal Certified</Badge>
-                          )}
-                          {restaurant.is_verified && (
-                            <Badge className="bg-blue-100 text-blue-800">Verified</Badge>
-                          )}
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                        <span>{restaurant.average_rating.toFixed(1)}</span>
-                        <span>({restaurant.total_reviews} reviews)</span>
-                      </div>
-                    </CardHeader>
-                    
-                    <CardContent>
-                      <div className="space-y-2">
-                        <div className="flex items-center text-sm text-gray-600">
-                          <MapPin className="h-4 w-4 mr-2" />
-                          {restaurant.address}, {restaurant.city}
-                        </div>
-                        
-                        <div className="flex flex-wrap gap-2">
-                          <Badge variant="outline">{restaurant.cuisine_type}</Badge>
-                          <Badge variant="outline">
-                            {formatRestaurantType(restaurant.restaurant_type)}
-                          </Badge>
-                          {restaurant.price_range && (
-                            <Badge variant="outline">{restaurant.price_range}</Badge>
-                          )}
-                        </div>
-                        
-                        {restaurant.description && (
-                          <p className="text-sm text-gray-600 line-clamp-2">{restaurant.description}</p>
-                        )}
-                        
-                        <div className="flex items-center gap-4 pt-2">
-                          {restaurant.phone && (
-                            <div className="flex items-center text-sm text-gray-500">
-                              <Phone className="h-4 w-4 mr-1" />
-                              <span>Call</span>
-                            </div>
-                          )}
-                          {restaurant.website && (
-                            <div className="flex items-center text-sm text-gray-500">
-                              <Globe className="h-4 w-4 mr-1" />
-                              <span>Website</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
+                <RestaurantCard key={restaurant.id} restaurant={restaurant} />
               ))}
             </div>
             
             {restaurants.length === 0 && !loading && (
               <div className="text-center py-12">
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No restaurants found</h3>
-                <p className="text-gray-600">Try adjusting your search criteria or add a new restaurant.</p>
+                <p className="text-gray-600 mb-4">Try adjusting your search criteria or add a new restaurant.</p>
+                <Link to="/add-restaurant">
+                  <Button className="bg-green-600 hover:bg-green-700 text-white">
+                    Add Restaurant
+                  </Button>
+                </Link>
               </div>
             )}
           </>

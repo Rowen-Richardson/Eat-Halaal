@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, MapPin } from 'lucide-react';
+import { Search, MapPin, Star, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const HeroSection = () => {
@@ -10,7 +10,11 @@ const HeroSection = () => {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate(`/restaurants?search=${encodeURIComponent(searchTerm)}`);
+    if (searchTerm.trim()) {
+      navigate(`/restaurants?search=${encodeURIComponent(searchTerm.trim())}`);
+    } else {
+      navigate('/restaurants');
+    }
   };
 
   return (
@@ -18,6 +22,13 @@ const HeroSection = () => {
       <div className="absolute inset-0 bg-gradient-to-br from-green-600/5 to-amber-600/5"></div>
       
       <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="flex justify-center mb-6">
+          <div className="flex items-center gap-2 bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-medium">
+            <Shield className="h-4 w-4" />
+            Verified Halaal Restaurants
+          </div>
+        </div>
+
         <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
           Discover Authentic
           <span className="text-gradient block">Halaal Restaurants</span>
@@ -47,6 +58,22 @@ const HeroSection = () => {
             </Button>
           </div>
         </form>
+
+        {/* Stats */}
+        <div className="flex flex-col sm:flex-row gap-8 justify-center items-center mb-8">
+          <div className="text-center">
+            <div className="text-2xl font-bold text-gray-900">1,200+</div>
+            <div className="text-sm text-gray-600">Restaurants</div>
+          </div>
+          <div className="text-center">
+            <div className="text-2xl font-bold text-gray-900">850+</div>
+            <div className="text-sm text-gray-600">Halaal Certified</div>
+          </div>
+          <div className="text-center">
+            <div className="text-2xl font-bold text-gray-900">15,000+</div>
+            <div className="text-sm text-gray-600">Reviews</div>
+          </div>
+        </div>
         
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
           <Button 
