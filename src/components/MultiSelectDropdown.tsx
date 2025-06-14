@@ -55,7 +55,9 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
     }
   };
 
-  const handleRemove = (value: string) => {
+  const handleRemove = (value: string, event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
     onSelectionChange(safeSelectedValues.filter(v => v !== value));
   };
 
@@ -81,15 +83,12 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                   <Badge
                     key={option.value}
                     variant="secondary"
-                    className="flex items-center gap-1"
+                    className="flex items-center gap-1 bg-green-100 text-green-800 hover:bg-green-200"
                   >
-                    {option.label}
+                    <span>{option.label}</span>
                     <X
-                      className="h-3 w-3 cursor-pointer"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRemove(option.value);
-                      }}
+                      className="h-3 w-3 cursor-pointer hover:text-red-600"
+                      onClick={(e) => handleRemove(option.value, e)}
                     />
                   </Badge>
                 ))
@@ -107,15 +106,18 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
-                    onSelect={() => handleSelect(option.value)}
-                    className="cursor-pointer hover:bg-accent flex items-center gap-2"
+                    value={option.value}
+                    onSelect={(currentValue) => {
+                      handleSelect(currentValue);
+                    }}
+                    className="cursor-pointer hover:bg-accent flex items-center gap-2 px-3 py-2"
                   >
                     <Check
                       className={`h-4 w-4 ${
-                        safeSelectedValues.includes(option.value) ? 'opacity-100' : 'opacity-0'
+                        safeSelectedValues.includes(option.value) ? 'opacity-100 text-green-600' : 'opacity-0'
                       }`}
                     />
-                    <span>{option.label}</span>
+                    <span className="flex-1">{option.label}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
