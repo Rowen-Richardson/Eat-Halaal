@@ -78,7 +78,7 @@ const AddRestaurant = () => {
   const [loading, setLoading] = useState(false);
   const [selectedCuisineTypes, setSelectedCuisineTypes] = useState<string[]>([]);
   const [selectedRestaurantTypes, setSelectedRestaurantTypes] = useState<string[]>([]);
-  const [showManualForm, setShowManualForm] = useState(true); // Changed to true by default
+  const [showManualForm, setShowManualForm] = useState(true);
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [duplicateRestaurant, setDuplicateRestaurant] = useState<any>(null);
   const [certificateFile, setCertificateFile] = useState<File | null>(null);
@@ -175,6 +175,11 @@ const AddRestaurant = () => {
       return;
     }
 
+    if (selectedRestaurantTypes.length === 0) {
+      toast.error('Please select at least one restaurant type');
+      return;
+    }
+
     const hasDuplicate = await checkForDuplicates();
     if (hasDuplicate) {
       return;
@@ -186,13 +191,15 @@ const AddRestaurant = () => {
       // Prepare the data for insertion
       const restaurantData = {
         ...formData,
-        restaurant_type: selectedRestaurantTypes[0] as RestaurantType || formData.restaurant_type,
-        cuisine_type: selectedCuisineTypes.join(',') || formData.cuisine_type,
+        restaurant_type: selectedRestaurantTypes[0] as RestaurantType,
+        cuisine_type: selectedCuisineTypes.length > 0 ? selectedCuisineTypes.join(',') : '',
         owner_id: user?.id || null,
         is_verified: false,
-        is_active: false, // Requires admin approval
+        is_active: false,
         verification_status: 'pending'
       };
+
+      console.log('Submitting restaurant data:', restaurantData);
 
       const { data, error } = await supabase
         .from('restaurants')
@@ -400,25 +407,29 @@ const AddRestaurant = () => {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <Label className="text-sm font-medium text-gray-700">Restaurant Type *</Label>
-                    <MultiSelectDropdown
-                      options={restaurantTypeOptions}
-                      selectedValues={selectedRestaurantTypes}
-                      onSelectionChange={setSelectedRestaurantTypes}
-                      placeholder="Select restaurant types..."
-                      searchPlaceholder="Search restaurant types..."
-                    />
+                    <Label className="text-sm font-medium text-gray-700">Restaurant Type * ({selectedRestaurantTypes.length} selected)</Label>
+                    <div className="mt-1">
+                      <MultiSelectDropdown
+                        options={restaurantTypeOptions}
+                        selectedValues={selectedRestaurantTypes}
+                        onSelectionChange={setSelectedRestaurantTypes}
+                        placeholder="Select restaurant types..."
+                        searchPlaceholder="Search restaurant types..."
+                      />
+                    </div>
                   </div>
 
                   <div>
-                    <Label className="text-sm font-medium text-gray-700">Cuisine Type</Label>
-                    <MultiSelectDropdown
-                      options={cuisineTypeOptions}
-                      selectedValues={selectedCuisineTypes}
-                      onSelectionChange={setSelectedCuisineTypes}
-                      placeholder="Select cuisine types..."
-                      searchPlaceholder="Search cuisine types..."
-                    />
+                    <Label className="text-sm font-medium text-gray-700">Cuisine Type ({selectedCuisineTypes.length} selected)</Label>
+                    <div className="mt-1">
+                      <MultiSelectDropdown
+                        options={cuisineTypeOptions}
+                        selectedValues={selectedCuisineTypes}
+                        onSelectionChange={setSelectedCuisineTypes}
+                        placeholder="Select cuisine types..."
+                        searchPlaceholder="Search cuisine types..."
+                      />
+                    </div>
                   </div>
 
                   <div>
@@ -611,7 +622,7 @@ const AddRestaurant = () => {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={loading || !termsAccepted}
+                  disabled={loading || !termsAccepted || selectedRestaurantTypes.length === 0}
                   className="flex-1 bg-gradient-to-r from-green-500 to-amber-500 hover:from-green-600 hover:to-amber-600 text-white border-0"
                 >
                   {loading ? 'Submitting for Review...' : 'Submit Restaurant for Review'}
