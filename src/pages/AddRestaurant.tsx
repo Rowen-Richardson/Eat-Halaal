@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { MapPin, Phone, Mail, Globe, Upload, Camera, Star } from 'lucide-react';
+import { MapPin, Phone, Mail, Globe, Upload, Camera } from 'lucide-react';
 import GooglePlacesSearch from '@/components/GooglePlacesSearch';
 import MultiSelectDropdown from '@/components/MultiSelectDropdown';
 import { checkForDuplicateRestaurant } from '@/utils/duplicateDetection';
@@ -188,15 +188,15 @@ const AddRestaurant = () => {
     setLoading(true);
 
     try {
-      // Prepare the data for insertion
+      // Prepare the data for insertion - restaurant goes live immediately
       const restaurantData = {
         ...formData,
         restaurant_type: selectedRestaurantTypes[0] as RestaurantType,
         cuisine_type: selectedCuisineTypes.length > 0 ? selectedCuisineTypes.join(',') : '',
         owner_id: user?.id || null,
         is_verified: false,
-        is_active: false,
-        verification_status: 'pending'
+        is_active: true, // Restaurant is immediately active
+        verification_status: 'approved' // Auto-approved for immediate listing
       };
 
       console.log('Submitting restaurant data:', restaurantData);
@@ -209,20 +209,51 @@ const AddRestaurant = () => {
 
       if (error) throw error;
 
-      toast.success('Restaurant submitted for review! We\'ll notify you once it\'s approved.');
-      navigate('/dashboard');
+      toast.success('Restaurant added successfully! It\'s now live on Eat Halaal.');
+      navigate('/restaurants');
     } catch (error) {
       console.error('Error adding restaurant:', error);
-      toast.error('Failed to submit restaurant. Please try again.');
+      toast.error('Failed to add restaurant. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleContinueWithDuplicate = () => {
+  const handleContinueWithDuplicate = async () => {
     setShowDuplicateDialog(false);
-    // Continue with form submission
-    handleSubmit(new Event('submit') as any);
+    
+    setLoading(true);
+
+    try {
+      // Prepare the data for insertion - restaurant goes live immediately even if duplicate confirmed
+      const restaurantData = {
+        ...formData,
+        restaurant_type: selectedRestaurantTypes[0] as RestaurantType,
+        cuisine_type: selectedCuisineTypes.length > 0 ? selectedCuisineTypes.join(',') : '',
+        owner_id: user?.id || null,
+        is_verified: false,
+        is_active: true, // Restaurant is immediately active
+        verification_status: 'approved' // Auto-approved for immediate listing
+      };
+
+      console.log('Submitting restaurant data (duplicate confirmed):', restaurantData);
+
+      const { data, error } = await supabase
+        .from('restaurants')
+        .insert([restaurantData])
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast.success('Restaurant added successfully! It\'s now live on Eat Halaal.');
+      navigate('/restaurants');
+    } catch (error) {
+      console.error('Error adding restaurant:', error);
+      toast.error('Failed to add restaurant. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -236,7 +267,7 @@ const AddRestaurant = () => {
             Add a Restaurant
           </h1>
           <p className="text-gray-600 mt-2 text-lg">
-            Can't find your favourite Halaal spot? Help others by listing it here!
+            Help grow our Halaal food directory! Your listing goes live immediately.
           </p>
         </div>
 
@@ -532,7 +563,7 @@ const AddRestaurant = () => {
 
                     {/* Halaal Certification - Now inside ownership section */}
                     <div className="space-y-6">
-                      <h4 className="text-md font-semibold text-gray-800 border-b pb-2">Halaal Certification</h4>
+                      <h4 className="text-md font-semibold text-gray-800 border-b pb-2">Halaal Certification (Optional)</h4>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
@@ -604,7 +635,7 @@ const AddRestaurant = () => {
                     className="mt-1"
                   />
                   <Label htmlFor="terms" className="text-sm text-gray-700 leading-5">
-                    I confirm this is a real Halaal restaurant and understand Eat Halaal may contact the restaurant to verify. 
+                    I confirm this is a real Halaal restaurant and understand that false information may result in removal. 
                     I agree that user-submitted images or videos may appear on Eat Halaal platforms.
                   </Label>
                 </div>
@@ -625,7 +656,7 @@ const AddRestaurant = () => {
                   disabled={loading || !termsAccepted || selectedRestaurantTypes.length === 0}
                   className="flex-1 bg-gradient-to-r from-green-500 to-amber-500 hover:from-green-600 hover:to-amber-600 text-white border-0"
                 >
-                  {loading ? 'Submitting for Review...' : 'Submit Restaurant for Review'}
+                  {loading ? 'Adding Restaurant...' : 'Add Restaurant'}
                 </Button>
               </div>
             </form>
