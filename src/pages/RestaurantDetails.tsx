@@ -639,28 +639,33 @@ const RestaurantDetails = () => {
                   <CardContent>
                     {reviews.slice(0, 3).map((review) => (
                       <div key={review.id} className="border-b border-gray-100 pb-4 mb-4 last:border-b-0 last:mb-0">
-                        <div className="flex items-center gap-2 mb-2">
-                          <div className="flex items-center">
-                            {[...Array(5)].map((_, i) => (
-                              <Star
-                                key={i}
-                                className={`h-4 w-4 ${
-                                  i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
-                                }`}
-                              />
-                            ))}
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-2">
+                              <div className="flex items-center">
+                                {[...Array(5)].map((_, i) => (
+                                  <Star
+                                    key={i}
+                                    className={`h-4 w-4 ${
+                                      i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              <span className="font-medium">{review.profiles?.full_name || 'Anonymous'}</span>
+                              {review.profiles?.reviewer_level && (
+                                <Badge variant="secondary" className="text-xs">
+                                  {review.profiles.reviewer_level}
+                                </Badge>
+                              )}
+                            </div>
+                            {review.title && (
+                              <h5 className="font-medium text-gray-900 mb-1">{review.title}</h5>
+                            )}
+                            <p className="text-gray-700 text-sm line-clamp-2">{review.content}</p>
                           </div>
-                          <span className="font-medium">{review.profiles?.full_name || 'Anonymous'}</span>
-                          {review.profiles?.reviewer_level && (
-                            <Badge variant="secondary" className="text-xs">
-                              {review.profiles.reviewer_level}
-                            </Badge>
-                          )}
+                          <ReviewLikeButton reviewId={review.id} className="ml-4" />
                         </div>
-                        {review.title && (
-                          <h5 className="font-medium text-gray-900 mb-1">{review.title}</h5>
-                        )}
-                        <p className="text-gray-700 text-sm line-clamp-2">{review.content}</p>
                       </div>
                     ))}
                     {reviews.length === 0 && (
@@ -1040,16 +1045,13 @@ const RestaurantDetails = () => {
                                     <span className="text-sm text-gray-500">
                                       {new Date(review.created_at).toLocaleDateString()}
                                     </span>
+                                    <ReviewLikeButton reviewId={review.id} />
                                   </div>
                                 </div>
                                 
                                 {review.content && (
                                   <p className="text-gray-700 leading-relaxed mb-4">{review.content}</p>
                                 )}
-
-                                <div className="flex items-center gap-4">
-                                  <ReviewLikeButton reviewId={review.id} />
-                                </div>
                               </div>
 
                               {review.photos && review.photos.length > 0 && (
@@ -1068,8 +1070,8 @@ const RestaurantDetails = () => {
                           </div>
                         ) : (
                           <div>
-                            <div className="flex items-start justify-between mb-2">
-                              <div>
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-1">
                                   <div className="flex items-center">
                                     {[...Array(5)].map((_, i) => (
@@ -1096,18 +1098,16 @@ const RestaurantDetails = () => {
                                 {review.title && (
                                   <h4 className="font-medium text-gray-900 mb-1">{review.title}</h4>
                                 )}
+                                {review.content && (
+                                  <p className="text-gray-700 mb-3">{review.content}</p>
+                                )}
                               </div>
-                              <span className="text-sm text-gray-500">
-                                {new Date(review.created_at).toLocaleDateString()}
-                              </span>
-                            </div>
-                            
-                            {review.content && (
-                              <p className="text-gray-700 mb-3">{review.content}</p>
-                            )}
-
-                            <div className="flex items-center gap-4">
-                              <ReviewLikeButton reviewId={review.id} />
+                              <div className="flex items-start gap-2 ml-4">
+                                <span className="text-sm text-gray-500">
+                                  {new Date(review.created_at).toLocaleDateString()}
+                                </span>
+                                <ReviewLikeButton reviewId={review.id} />
+                              </div>
                             </div>
                           </div>
                         )}

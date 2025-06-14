@@ -14,12 +14,10 @@ interface ReviewLikeButtonProps {
 const ReviewLikeButton = ({ reviewId, className = '' }: ReviewLikeButtonProps) => {
   const { user } = useAuth();
   const [isLiked, setIsLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(0);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     fetchLikeStatus();
-    fetchLikeCount();
   }, [reviewId, user]);
 
   const fetchLikeStatus = async () => {
@@ -35,21 +33,6 @@ const ReviewLikeButton = ({ reviewId, className = '' }: ReviewLikeButtonProps) =
       setIsLiked(data || false);
     } catch (error) {
       console.error('Error fetching like status:', error);
-    }
-  };
-
-  const fetchLikeCount = async () => {
-    if (!reviewId) return;
-
-    try {
-      const { data, error } = await supabase.rpc('get_review_like_count', {
-        review_uuid: reviewId
-      });
-
-      if (error) throw error;
-      setLikeCount(data || 0);
-    } catch (error) {
-      console.error('Error fetching like count:', error);
     }
   };
 
@@ -73,7 +56,6 @@ const ReviewLikeButton = ({ reviewId, className = '' }: ReviewLikeButtonProps) =
 
         if (error) throw error;
         setIsLiked(false);
-        setLikeCount(prev => prev - 1);
       } else {
         // Like
         const { error } = await supabase
@@ -85,7 +67,6 @@ const ReviewLikeButton = ({ reviewId, className = '' }: ReviewLikeButtonProps) =
 
         if (error) throw error;
         setIsLiked(true);
-        setLikeCount(prev => prev + 1);
       }
     } catch (error) {
       console.error('Error toggling like:', error);
@@ -101,12 +82,11 @@ const ReviewLikeButton = ({ reviewId, className = '' }: ReviewLikeButtonProps) =
       size="sm"
       onClick={handleToggleLike}
       disabled={loading}
-      className={`flex items-center gap-2 ${className}`}
+      className={`p-2 ${className}`}
     >
       <Heart 
         className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-gray-500'}`} 
       />
-      <span className="text-sm text-gray-600">{likeCount}</span>
     </Button>
   );
 };
