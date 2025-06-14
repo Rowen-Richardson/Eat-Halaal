@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { Calendar, User, Phone, Mail, FileText, Shield, CheckCircle, X, ExternalLink, Search, Users, UserX } from 'lucide-react';
+import { Calendar, User, Phone, Mail, FileText, Shield, CheckCircle, X, ExternalLink, Search, Users, UserX, Eye, Clock } from 'lucide-react';
 import AdminOwnershipManager from './AdminOwnershipManager';
 
 interface RestaurantClaim {
@@ -32,7 +32,7 @@ interface RestaurantClaim {
   profile?: {
     full_name: string;
     email?: string;
-  };
+  } | null;
 }
 
 interface Restaurant {
@@ -58,6 +58,7 @@ const AdminClaimsManager = () => {
   const [filteredRestaurants, setFilteredRestaurants] = useState<Restaurant[]>([]);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [activeTab, setActiveTab] = useState<'claims' | 'ownership'>('claims');
+  const [expandedClaimId, setExpandedClaimId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchClaims();
@@ -88,7 +89,6 @@ const AdminClaimsManager = () => {
     try {
       setLoading(true);
       
-      // Fetch claims
       const { data: claimsData, error: claimsError } = await supabase
         .from('restaurant_claims')
         .select('*')
@@ -100,18 +100,15 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // Fetch restaurant and profile data separately
       const claimsWithDetails = await Promise.all(
         (claimsData || []).map(async (claim) => {
           try {
-            // Fetch restaurant data
             const { data: restaurantData } = await supabase
               .from('restaurants')
               .select('name, address, city, province')
               .eq('id', claim.restaurant_id)
               .single();
 
-            // Fetch profile data
             const { data: profileData } = await supabase
               .from('profiles')
               .select('full_name')
@@ -169,7 +166,6 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // Update claim status
       const { error: claimError } = await supabase
         .from('restaurant_claims')
         .update({ 
@@ -185,7 +181,6 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // Update restaurant verification status and halaal certification
       const updateData: any = {
         is_verified: true,
         is_halaal_certified: true,
@@ -193,7 +188,6 @@ const AdminClaimsManager = () => {
         owner_id: claim.user_id
       };
 
-      // Add halaal certificate expiry date if provided
       if (claim.halaal_certificate_expiry_date) {
         updateData.halaal_certificate_expiry_date = claim.halaal_certificate_expiry_date;
       }
@@ -209,7 +203,6 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // Add user role for restaurant owner access
       const { error: roleError } = await supabase
         .from('user_roles')
         .upsert({
@@ -220,12 +213,11 @@ const AdminClaimsManager = () => {
 
       if (roleError) {
         console.error('Error adding user role:', roleError);
-        // Don't return here as the main approval was successful
       }
 
       toast.success('Claim approved successfully');
-      fetchClaims(); // Refresh the list
-      fetchUnclaimedRestaurants(); // Refresh unclaimed restaurants
+      fetchClaims();
+      fetchUnclaimedRestaurants();
     } catch (error) {
       console.error('Error approving claim:', error);
       toast.error('Failed to approve claim');
@@ -260,7 +252,6 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // Reset restaurant to unclaimed status if it was rejected
       if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
           .from('restaurants')
@@ -280,7 +271,7 @@ const AdminClaimsManager = () => {
       setRejectionReason('');
       setSelectedClaimId(null);
       fetchClaims();
-      fetchUnclaimedRestaurants(); // Refresh unclaimed restaurants
+      fetchUnclaimedRestaurants();
     } catch (error) {
       console.error('Error rejecting claim:', error);
       toast.error('Failed to reject claim');
@@ -297,8 +288,8 @@ const AdminClaimsManager = () => {
   const handleBackToClaims = () => {
     setActiveTab('claims');
     setSelectedRestaurant(null);
-    fetchClaims(); // Refresh the list
-    fetchUnclaimedRestaurants(); // Refresh unclaimed restaurants
+    fetchClaims();
+    fetchUnclaimedRestaurants();
   };
 
   const getStatusBadge = (status: string) => {
@@ -312,6 +303,10 @@ const AdminClaimsManager = () => {
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
+  };
+
+  const toggleClaimExpansion = (claimId: string) => {
+    setExpandedClaimId(expandedClaimId === claimId ? null : claimId);
   };
 
   if (activeTab === 'ownership' && selectedRestaurant) {
@@ -361,7 +356,7 @@ const AdminClaimsManager = () => {
         {/* Claims Section */}
         <Card>
           <CardHeader>
-            <CardTitle>Pending Claims</CardTitle>
+            <CardTitle>Restaurant Ownership Claims</CardTitle>
           </CardHeader>
           <CardContent>
             {filteredClaims.length === 0 ? (
@@ -374,7 +369,7 @@ const AdminClaimsManager = () => {
                 {filteredClaims.map((claim) => (
                   <div key={claim.id} className="border rounded-lg p-4 space-y-3">
                     <div className="flex items-start justify-between">
-                      <div className="space-y-2">
+                      <div className="space-y-2 flex-1">
                         <div className="flex items-center gap-2">
                           <h4 className="font-medium">
                             {claim.restaurant?.name || 'Unknown Restaurant'}
@@ -384,89 +379,159 @@ const AdminClaimsManager = () => {
                         <p className="text-sm text-gray-600">
                           {claim.restaurant?.address}, {claim.restaurant?.city}
                         </p>
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        {new Date(claim.created_at).toLocaleDateString()}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-2 text-sm">
-                      <div className="flex items-center gap-2">
-                        <User className="h-3 w-3 text-gray-500" />
-                        <span>{claim.profile?.full_name || 'Unknown User'}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Mail className="h-3 w-3 text-gray-500" />
-                        <span>{claim.business_email}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Phone className="h-3 w-3 text-gray-500" />
-                        <span>{claim.business_phone}</span>
-                      </div>
-                    </div>
-
-                    {claim.status === 'rejected' && claim.rejection_reason && (
-                      <div className="bg-red-50 border border-red-200 rounded p-2">
-                        <span className="font-medium text-red-800 text-xs">Rejected:</span>
-                        <p className="text-red-700 text-xs mt-1">{claim.rejection_reason}</p>
-                      </div>
-                    )}
-
-                    {claim.status === 'pending' && (
-                      <div className="flex gap-2 pt-2 border-t">
-                        <Button
-                          onClick={() => approveClaim(claim.id)}
-                          disabled={processingId === claim.id}
-                          size="sm"
-                          className="bg-green-600 hover:bg-green-700"
-                        >
-                          <CheckCircle className="h-3 w-3 mr-1" />
-                          {processingId === claim.id ? 'Approving...' : 'Approve'}
-                        </Button>
                         
-                        <div className="flex gap-2 flex-1">
-                          {selectedClaimId === claim.id ? (
-                            <>
-                              <Textarea
-                                placeholder="Enter rejection reason..."
-                                value={rejectionReason}
-                                onChange={(e) => setRejectionReason(e.target.value)}
-                                className="flex-1"
-                                rows={2}
-                              />
-                              <div className="flex flex-col gap-1">
+                        <div className="grid grid-cols-1 gap-2 text-sm">
+                          <div className="flex items-center gap-2">
+                            <User className="h-3 w-3 text-gray-500" />
+                            <span>{claim.profile?.full_name || 'Unknown User'}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Mail className="h-3 w-3 text-gray-500" />
+                            <span>{claim.business_email}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Phone className="h-3 w-3 text-gray-500" />
+                            <span>{claim.business_phone}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Calendar className="h-3 w-3 text-gray-500" />
+                            <span>Applied: {new Date(claim.created_at).toLocaleDateString()}</span>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex flex-col gap-2 ml-4">
+                        <Button
+                          onClick={() => toggleClaimExpansion(claim.id)}
+                          size="sm"
+                          variant="outline"
+                          className="flex items-center gap-1"
+                        >
+                          <Eye className="h-3 w-3" />
+                          {expandedClaimId === claim.id ? 'Hide' : 'View'} Details
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Expanded Details */}
+                    {expandedClaimId === claim.id && (
+                      <div className="border-t pt-3 space-y-3">
+                        <div className="grid grid-cols-1 gap-3">
+                          {claim.halaal_certificate_url && (
+                            <div>
+                              <label className="text-sm font-medium text-gray-700">Halaal Certificate:</label>
+                              <div className="mt-1">
                                 <Button
-                                  onClick={() => rejectClaim(claim.id)}
-                                  disabled={processingId === claim.id || !rejectionReason.trim()}
-                                  variant="destructive"
+                                  onClick={() => window.open(claim.halaal_certificate_url, '_blank')}
                                   size="sm"
-                                >
-                                  {processingId === claim.id ? 'Rejecting...' : 'Reject'}
-                                </Button>
-                                <Button
-                                  onClick={() => {
-                                    setSelectedClaimId(null);
-                                    setRejectionReason('');
-                                  }}
                                   variant="outline"
-                                  size="sm"
+                                  className="flex items-center gap-1"
                                 >
-                                  Cancel
+                                  <ExternalLink className="h-3 w-3" />
+                                  View Certificate
                                 </Button>
                               </div>
-                            </>
-                          ) : (
-                            <Button
-                              onClick={() => setSelectedClaimId(claim.id)}
-                              variant="outline"
-                              size="sm"
-                              className="border-red-300 text-red-700 hover:bg-red-50"
-                            >
-                              <X className="h-3 w-3 mr-1" />
-                              Reject
-                            </Button>
+                            </div>
+                          )}
+                          
+                          {claim.proof_of_ownership_url && (
+                            <div>
+                              <label className="text-sm font-medium text-gray-700">Proof of Ownership:</label>
+                              <div className="mt-1">
+                                <Button
+                                  onClick={() => window.open(claim.proof_of_ownership_url, '_blank')}
+                                  size="sm"
+                                  variant="outline"
+                                  className="flex items-center gap-1"
+                                >
+                                  <ExternalLink className="h-3 w-3" />
+                                  View Document
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                          
+                          {claim.halaal_certificate_expiry_date && (
+                            <div>
+                              <label className="text-sm font-medium text-gray-700">Certificate Expiry:</label>
+                              <p className="text-sm text-gray-600 mt-1">
+                                {new Date(claim.halaal_certificate_expiry_date).toLocaleDateString()}
+                              </p>
+                            </div>
+                          )}
+                          
+                          {claim.additional_notes && (
+                            <div>
+                              <label className="text-sm font-medium text-gray-700">Additional Notes:</label>
+                              <p className="text-sm text-gray-600 mt-1">{claim.additional_notes}</p>
+                            </div>
                           )}
                         </div>
+
+                        {claim.status === 'rejected' && claim.rejection_reason && (
+                          <div className="bg-red-50 border border-red-200 rounded p-3">
+                            <span className="font-medium text-red-800 text-sm">Rejection Reason:</span>
+                            <p className="text-red-700 text-sm mt-1">{claim.rejection_reason}</p>
+                          </div>
+                        )}
+
+                        {claim.status === 'pending' && (
+                          <div className="flex gap-2 pt-3 border-t">
+                            <Button
+                              onClick={() => approveClaim(claim.id)}
+                              disabled={processingId === claim.id}
+                              size="sm"
+                              className="bg-green-600 hover:bg-green-700"
+                            >
+                              <CheckCircle className="h-3 w-3 mr-1" />
+                              {processingId === claim.id ? 'Approving...' : 'Approve'}
+                            </Button>
+                            
+                            <div className="flex gap-2 flex-1">
+                              {selectedClaimId === claim.id ? (
+                                <>
+                                  <Textarea
+                                    placeholder="Enter rejection reason..."
+                                    value={rejectionReason}
+                                    onChange={(e) => setRejectionReason(e.target.value)}
+                                    className="flex-1"
+                                    rows={2}
+                                  />
+                                  <div className="flex flex-col gap-1">
+                                    <Button
+                                      onClick={() => rejectClaim(claim.id)}
+                                      disabled={processingId === claim.id || !rejectionReason.trim()}
+                                      variant="destructive"
+                                      size="sm"
+                                    >
+                                      {processingId === claim.id ? 'Rejecting...' : 'Reject'}
+                                    </Button>
+                                    <Button
+                                      onClick={() => {
+                                        setSelectedClaimId(null);
+                                        setRejectionReason('');
+                                      }}
+                                      variant="outline"
+                                      size="sm"
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </div>
+                                </>
+                              ) : (
+                                <Button
+                                  onClick={() => setSelectedClaimId(claim.id)}
+                                  variant="outline"
+                                  size="sm"
+                                  className="border-red-300 text-red-700 hover:bg-red-50"
+                                >
+                                  <X className="h-3 w-3 mr-1" />
+                                  Reject
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -509,7 +574,7 @@ const AdminClaimsManager = () => {
                         className="flex items-center gap-1"
                       >
                         <Users className="h-3 w-3" />
-                        Manage
+                        Manage Ownership
                       </Button>
                     </div>
                   </div>
