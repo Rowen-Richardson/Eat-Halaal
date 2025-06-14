@@ -34,9 +34,9 @@ const Restaurants = () => {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCity, setSelectedCity] = useState('');
-  const [selectedCuisine, setSelectedCuisine] = useState('');
-  const [selectedType, setSelectedType] = useState<RestaurantType | ''>('');
+  const [selectedCity, setSelectedCity] = useState('all');
+  const [selectedCuisine, setSelectedCuisine] = useState('all');
+  const [selectedType, setSelectedType] = useState<RestaurantType | 'all'>('all');
 
   useEffect(() => {
     fetchRestaurants();
@@ -54,15 +54,15 @@ const Restaurants = () => {
       query = query.or(`name.ilike.%${searchTerm}%,cuisine_type.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%`);
     }
 
-    if (selectedCity) {
+    if (selectedCity && selectedCity !== 'all') {
       query = query.eq('city', selectedCity);
     }
 
-    if (selectedCuisine) {
+    if (selectedCuisine && selectedCuisine !== 'all') {
       query = query.eq('cuisine_type', selectedCuisine);
     }
 
-    if (selectedType) {
+    if (selectedType && selectedType !== 'all') {
       query = query.eq('restaurant_type', selectedType);
     }
 
@@ -129,7 +129,7 @@ const Restaurants = () => {
                 <SelectValue placeholder="City" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Cities</SelectItem>
+                <SelectItem value="all">All Cities</SelectItem>
                 {cities.map(city => (
                   <SelectItem key={city} value={city}>{city}</SelectItem>
                 ))}
@@ -141,19 +141,19 @@ const Restaurants = () => {
                 <SelectValue placeholder="Cuisine" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Cuisines</SelectItem>
+                <SelectItem value="all">All Cuisines</SelectItem>
                 {cuisines.map(cuisine => (
                   <SelectItem key={cuisine} value={cuisine}>{cuisine}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
 
-            <Select value={selectedType} onValueChange={(value: RestaurantType | '') => setSelectedType(value)}>
+            <Select value={selectedType} onValueChange={(value: RestaurantType | 'all') => setSelectedType(value)}>
               <SelectTrigger className="w-full lg:w-48">
                 <SelectValue placeholder="Type" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Types</SelectItem>
+                <SelectItem value="all">All Types</SelectItem>
                 {restaurantTypes.map(type => (
                   <SelectItem key={type.value} value={type.value}>
                     {type.label}
@@ -166,9 +166,9 @@ const Restaurants = () => {
               variant="outline" 
               onClick={() => {
                 setSearchTerm('');
-                setSelectedCity('');
-                setSelectedCuisine('');
-                setSelectedType('');
+                setSelectedCity('all');
+                setSelectedCuisine('all');
+                setSelectedType('all');
               }}
             >
               Clear Filters
