@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
+import DuplicateRestaurantDialog from '@/components/DuplicateRestaurantDialog';
+import { checkForDuplicateRestaurant } from '@/utils/duplicateDetection';
 import { MapPin, Phone, Globe, Clock, Upload } from 'lucide-react';
 
 type RestaurantType = 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck';
@@ -19,6 +20,9 @@ const AddRestaurant = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
+  const [duplicateRestaurant, setDuplicateRestaurant] = useState<any>(null);
+  const [pendingSubmission, setPendingSubmission] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -60,22 +64,7 @@ const AddRestaurant = () => {
     'Chinese', 'Italian', 'Mexican', 'American', 'Fusion', 'Other'
   ];
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!user) {
-      toast.error('Please sign in to add a restaurant');
-      navigate('/auth');
-      return;
-    }
-
-    if (!formData.name || !formData.address || !formData.city || !formData.province || !formData.restaurant_type) {
-      toast.error('Please fill in all required fields');
-      return;
-    }
-
-    setLoading(true);
-
+  const submitRestaurant = async () => {
     try {
       const { error } = await supabase
         .from('restaurants')
@@ -97,7 +86,62 @@ const AddRestaurant = () => {
       toast.error('An unexpected error occurred');
     } finally {
       setLoading(false);
+      setPendingSubmission(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!user) {
+      toast.error('Please sign in to add a restaurant');
+      navigate('/auth');
+      return;
+    }
+
+    if (!formData.name || !formData.address || !formData.city || !formData.province || !formData.restaurant_type) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Check for duplicates first
+      const duplicateCheck = await checkForDuplicateRestaurant(
+        formData.name,
+        formData.address,
+        formData.city,
+        formData.province
+      );
+
+      if (duplicateCheck.isDuplicate && !pendingSubmission) {
+        setDuplicateRestaurant(duplicateCheck.existingRestaurant);
+        setDuplicateDialogOpen(true);
+        setLoading(false);
+        return;
+      }
+
+      // If no duplicates or user chose to continue anyway, submit the restaurant
+      await submitRestaurant();
+
+    } catch (error) {
+      console.error('Error during submission:', error);
+      toast.error('An unexpected error occurred');
+      setLoading(false);
+    }
+  };
+
+  const handleContinueWithDuplicate = () => {
+    setDuplicateDialogOpen(false);
+    setPendingSubmission(true);
+    submitRestaurant();
+  };
+
+  const handleCloseDuplicateDialog = () => {
+    setDuplicateDialogOpen(false);
+    setDuplicateRestaurant(null);
+    setLoading(false);
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -377,11 +421,18 @@ const AddRestaurant = () => {
               disabled={loading}
               className="flex-1 bg-green-600 hover:bg-green-700 text-white"
             >
-              {loading ? 'Adding Restaurant...' : 'Add Restaurant'}
+              {loading ? 'Checking for duplicates...' : 'Add Restaurant'}
             </Button>
           </div>
         </form>
       </div>
+
+      <DuplicateRestaurantDialog
+        isOpen={duplicateDialogOpen}
+        onClose={handleCloseDuplicateDialog}
+        onContinue={handleContinueWithDuplicate}
+        existingRestaurant={duplicateRestaurant}
+      />
     </div>
   );
 };
