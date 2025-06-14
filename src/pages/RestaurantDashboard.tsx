@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -160,7 +161,7 @@ const RestaurantDashboard = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="space-y-8">
           {/* Restaurant Header */}
-          <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
+          <div className="bg-white rounded-lg shadow-sm p-6">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
                 <ChefHat className="h-8 w-8 text-green-600" />
@@ -192,93 +193,99 @@ const RestaurantDashboard = () => {
             <p className="text-gray-700 mt-4">{restaurant?.description}</p>
           </div>
 
-          {/* Main Dashboard Grid */}
+          {/* Stats Section */}
+          <div className="overflow-x-auto">
+            <div className="flex gap-6 pb-4 min-w-max">
+              <Card className="min-w-[200px] flex-shrink-0">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Total Views</p>
+                      <p className="text-2xl font-bold text-gray-900">
+                        {analyticsLoading ? '...' : getTotalViews().toLocaleString()}
+                      </p>
+                    </div>
+                    <Eye className="h-8 w-8 text-green-600" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="min-w-[200px] flex-shrink-0">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Profile Visits</p>
+                      <p className="text-2xl font-bold text-gray-900">
+                        {analyticsLoading ? '...' : getTotalEngagement().toLocaleString()}
+                      </p>
+                    </div>
+                    <Users className="h-8 w-8 text-blue-600" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="min-w-[200px] flex-shrink-0">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Average Rating</p>
+                      <p className="text-2xl font-bold text-gray-900">{restaurant?.average_rating || 0}</p>
+                    </div>
+                    <Star className="h-8 w-8 text-yellow-400" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="min-w-[200px] flex-shrink-0">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Total Reviews</p>
+                      <p className="text-2xl font-bold text-gray-900">{restaurant?.total_reviews || 0}</p>
+                    </div>
+                    <MessageSquare className="h-8 w-8 text-purple-600" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="min-w-[200px] flex-shrink-0">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">This Month</p>
+                      <p className="text-2xl font-bold text-gray-900">R1,250</p>
+                      <p className="text-xs text-gray-500">Revenue</p>
+                    </div>
+                    <DollarSign className="h-8 w-8 text-green-500" />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          {/* Two Column Layout for Key Features */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Left Column */}
+            {/* Left Column - Key Features */}
             <div className="lg:col-span-2 space-y-6">
-              {/* Horizontal Scroll Stats Section */}
-              <div className="mb-8">
-                <div className="flex gap-6 overflow-x-auto pb-4">
-                  <Card className="min-w-[200px] flex-shrink-0">
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Total Views</p>
-                          <p className="text-2xl font-bold text-gray-900">
-                            {analyticsLoading ? '...' : getTotalViews().toLocaleString()}
-                          </p>
-                        </div>
-                        <Eye className="h-8 w-8 text-green-600" />
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card className="min-w-[200px] flex-shrink-0">
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Profile Visits</p>
-                          <p className="text-2xl font-bold text-gray-900">
-                            {analyticsLoading ? '...' : getTotalEngagement().toLocaleString()}
-                          </p>
-                        </div>
-                        <Users className="h-8 w-8 text-blue-600" />
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card className="min-w-[200px] flex-shrink-0">
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Average Rating</p>
-                          <p className="text-2xl font-bold text-gray-900">{restaurant?.average_rating || 0}</p>
-                        </div>
-                        <Star className="h-8 w-8 text-yellow-400" />
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card className="min-w-[200px] flex-shrink-0">
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Total Reviews</p>
-                          <p className="text-2xl font-bold text-gray-900">{restaurant?.total_reviews || 0}</p>
-                        </div>
-                        <MessageSquare className="h-8 w-8 text-purple-600" />
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card className="min-w-[200px] flex-shrink-0">
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">This Month</p>
-                          <p className="text-2xl font-bold text-gray-900">R1,250</p>
-                          <p className="text-xs text-gray-500">Revenue</p>
-                        </div>
-                        <DollarSign className="h-8 w-8 text-green-500" />
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-
-              {/* Halaal Verification Card */}
+              {/* Halaal Verification */}
               <HalaalVerification
                 restaurantId={restaurant?.id || ''}
                 currentStatus={restaurant?.verification_status}
                 currentCertificateUrl={restaurant?.halaal_certificate_image_url}
                 onStatusUpdate={fetchRestaurantData}
               />
+
+              {/* Most Viewed Dishes */}
+              <MostViewedDishes restaurantId={restaurant?.id || ''} />
             </div>
 
-            {/* Right Column */}
+            {/* Right Column - Subscription & Settings */}
             <div className="space-y-6">
               {/* Subscription Card */}
               <SubscriptionManager />
+
+              {/* Menu Visibility Settings */}
+              <MenuVisibilitySettings restaurantId={restaurant?.id || ''} />
             </div>
           </div>
 
@@ -295,18 +302,14 @@ const RestaurantDashboard = () => {
             </TabsList>
 
             <TabsContent value="overview" className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Restaurant Overview</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p>Welcome to your restaurant dashboard! Here you can manage your restaurant's profile, menu, reviews, and social media presence.</p>
-                  </CardContent>
-                </Card>
-                
-                <MostViewedDishes restaurantId={restaurant?.id || ''} />
-              </div>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Restaurant Overview</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p>Welcome to your restaurant dashboard! Here you can manage your restaurant's profile, menu, reviews, and social media presence.</p>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="analytics" className="space-y-6">
@@ -372,34 +375,28 @@ const RestaurantDashboard = () => {
             </TabsContent>
 
             <TabsContent value="menu" className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Menu Management</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {!hasFeature('hasMenuUpload') ? (
-                      <div className="text-center">
-                        <p className="text-gray-600 mb-4">Upgrade to Sizzlin' or Super Hot to upload and manage your full menu.</p>
-                        <Link to="#subscription">
-                          <Button>Upgrade Now</Button>
-                        </Link>
-                      </div>
-                    ) : (
-                      <div>
-                        <p>Manage your restaurant's menu items here. Add, edit, or remove items to keep your menu up-to-date.</p>
-                        <Link to="/menu/edit">
-                          <Button className="mt-4">Edit Menu</Button>
-                        </Link>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-                
-                <MenuVisibilitySettings restaurantId={restaurant?.id || ''} />
-              </div>
-              
-              <MostViewedDishes restaurantId={restaurant?.id || ''} />
+              <Card>
+                <CardHeader>
+                  <CardTitle>Menu Management</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {!hasFeature('hasMenuUpload') ? (
+                    <div className="text-center">
+                      <p className="text-gray-600 mb-4">Upgrade to Sizzlin' or Super Hot to upload and manage your full menu.</p>
+                      <Link to="#subscription">
+                        <Button>Upgrade Now</Button>
+                      </Link>
+                    </div>
+                  ) : (
+                    <div>
+                      <p>Manage your restaurant's menu items here. Add, edit, or remove items to keep your menu up-to-date.</p>
+                      <Link to="/menu/edit">
+                        <Button className="mt-4">Edit Menu</Button>
+                      </Link>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="reviews">
