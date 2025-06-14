@@ -6,7 +6,8 @@ import RestaurantCard from '@/components/RestaurantCard';
 import AdvancedSearch from '@/components/AdvancedSearch';
 import RouletteGame from '@/components/RouletteGame';
 import { Button } from '@/components/ui/button';
-import { Shuffle } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Shuffle, Info } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 interface Restaurant {
@@ -23,6 +24,7 @@ interface Restaurant {
   total_reviews: number;
   is_halaal_certified: boolean;
   is_verified: boolean;
+  claim_status: string;
 }
 
 interface SearchFilters {
@@ -34,6 +36,7 @@ interface SearchFilters {
   isHalaalCertified: boolean;
   isVerified: boolean;
   minRating: number;
+  showClaimableOnly?: boolean;
 }
 
 const Restaurants = () => {
@@ -47,7 +50,8 @@ const Restaurants = () => {
     priceRange: '',
     isHalaalCertified: false,
     isVerified: false,
-    minRating: 0
+    minRating: 0,
+    showClaimableOnly: false
   });
 
   useEffect(() => {
@@ -97,6 +101,10 @@ const Restaurants = () => {
         query = query.gte('average_rating', activeFilters.minRating);
       }
 
+      if (activeFilters.showClaimableOnly) {
+        query = query.eq('claim_status', 'unclaimed');
+      }
+
       const { data, error } = await query.order('average_rating', { ascending: false });
 
       if (error) throw error;
@@ -113,6 +121,8 @@ const Restaurants = () => {
     fetchRestaurants(newFilters);
   };
 
+  const unclaimedCount = restaurants.filter(r => r.claim_status === 'unclaimed').length;
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
@@ -122,6 +132,34 @@ const Restaurants = () => {
           {/* Sidebar */}
           <div className="lg:w-1/3 space-y-6">
             <AdvancedSearch onSearch={handleSearch} initialFilters={filters} />
+            
+            {/* Claim Info Card */}
+            <Card className="bg-blue-50 border-blue-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-blue-900">
+                  <Info className="h-5 w-5" />
+                  Restaurant Claims
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <p className="text-sm text-blue-800">
+                    <span className="font-medium">{unclaimedCount}</span> restaurants available to claim
+                  </p>
+                  <p className="text-xs text-blue-700">
+                    Own a restaurant? Claim it to manage your listing and unlock premium features.
+                  </p>
+                  <Button 
+                    onClick={() => handleSearch({ ...filters, showClaimableOnly: true })}
+                    variant="outline" 
+                    size="sm" 
+                    className="w-full mt-2 border-blue-300 text-blue-700 hover:bg-blue-100"
+                  >
+                    Show Only Claimable Restaurants
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
             
             {/* Roulette Game */}
             <div className="lg:hidden">
@@ -150,11 +188,16 @@ const Restaurants = () => {
           <div className="lg:w-2/3">
             <div className="mb-6">
               <h1 className="text-2xl font-bold text-gray-900 mb-2">
-                Discover Halaal Restaurants
+                {filters.showClaimableOnly ? 'Claimable Restaurants' : 'Discover Halaal Restaurants'}
               </h1>
               <p className="text-gray-600">
                 Found {restaurants.length} restaurants
                 {filters.searchTerm && ` for "${filters.searchTerm}"`}
+                {filters.showClaimableOnly ? ' available to claim' : unclaimedCount > 0 && (
+                  <span className="text-blue-600 ml-2">
+                    • {unclaimedCount} available to claim
+                  </span>
+                )}
               </p>
             </div>
 
@@ -168,7 +211,12 @@ const Restaurants = () => {
               </div>
             ) : restaurants.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-gray-500 text-lg">No restaurants found matching your criteria.</p>
+                <p className="text-gray-500 text-lg">
+                  {filters.showClaimableOnly 
+                    ? 'No claimable restaurants found matching your criteria.'
+                    : 'No restaurants found matching your criteria.'
+                  }
+                </p>
                 <Button 
                   onClick={() => handleSearch({
                     searchTerm: '',
@@ -178,7 +226,8 @@ const Restaurants = () => {
                     priceRange: '',
                     isHalaalCertified: false,
                     isVerified: false,
-                    minRating: 0
+                    minRating: 0,
+                    showClaimableOnly: false
                   })}
                   className="mt-4"
                 >

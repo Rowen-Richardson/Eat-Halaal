@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -19,6 +18,7 @@ interface SearchFilters {
   isHalaalCertified: boolean;
   isVerified: boolean;
   minRating: number;
+  showClaimableOnly?: boolean;
 }
 
 interface AdvancedSearchProps {
@@ -37,6 +37,7 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
     isHalaalCertified: false,
     isVerified: false,
     minRating: 0,
+    showClaimableOnly: false,
     ...initialFilters
   });
 
@@ -74,7 +75,8 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
       priceRange: '',
       isHalaalCertified: false,
       isVerified: false,
-      minRating: 0
+      minRating: 0,
+      showClaimableOnly: false
     };
     setFilters(clearedFilters);
     onSearch(clearedFilters);
@@ -90,6 +92,7 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
     if (filters.isHalaalCertified) count++;
     if (filters.isVerified) count++;
     if (filters.minRating > 0) count++;
+    if (filters.showClaimableOnly) count++;
     return count;
   };
 
@@ -232,6 +235,15 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
                     onCheckedChange={(checked) => handleFilterChange('isVerified', checked)}
                   />
                   <Label htmlFor="verified">Verified Restaurants Only</Label>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="claimable"
+                    checked={filters.showClaimableOnly}
+                    onCheckedChange={(checked) => handleFilterChange('showClaimableOnly', checked)}
+                  />
+                  <Label htmlFor="claimable">Show Claimable Restaurants Only</Label>
                 </div>
               </div>
 
