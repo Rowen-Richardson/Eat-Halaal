@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -9,6 +10,7 @@ import DuplicateManager from '@/components/DuplicateManager';
 import AdminPanel from '@/components/AdminPanel';
 import AdminClaimsManager from '@/components/AdminClaimsManager';
 import RestaurantVerificationManager from '@/components/RestaurantVerificationManager';
+import AdminRestaurantManager from '@/components/AdminRestaurantManager';
 
 const AdminDashboard = () => {
   const { user } = useAuth();
@@ -69,8 +71,12 @@ const AdminDashboard = () => {
           <p className="text-gray-600 mt-2">Manage restaurant ownership claims, verification, users, and system settings</p>
         </div>
 
-        <Tabs defaultValue="applications" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
+        <Tabs defaultValue="restaurants" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="restaurants" className="flex items-center gap-2">
+              <Store className="h-4 w-4" />
+              Restaurants
+            </TabsTrigger>
             <TabsTrigger value="applications" className="flex items-center gap-2">
               <Shield className="h-4 w-4" />
               Applications
@@ -92,6 +98,18 @@ const AdminDashboard = () => {
               Settings
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="restaurants">
+            <Card>
+              <CardHeader>
+                <CardTitle>Restaurant Management</CardTitle>
+                <p className="text-gray-600">Search, view, and edit all restaurants in the system</p>
+              </CardHeader>
+              <CardContent>
+                <AdminRestaurantManager />
+              </CardContent>
+            </Card>
+          </TabsContent>
 
           <TabsContent value="applications">
             <div className="space-y-6">
