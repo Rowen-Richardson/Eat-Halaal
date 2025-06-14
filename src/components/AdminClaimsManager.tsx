@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { Calendar, User, Phone, Mail, FileText, Shield, CheckCircle, X, ExternalLink, Search, Users, UserX, Eye, Clock } from 'lucide-react';
+import { Calendar, User, Phone, Mail, FileText, Shield, CheckCircle, X, ExternalLink, Search, Users, UserX, Eye, Clock, RotateCcw } from 'lucide-react';
 import AdminOwnershipManager from './AdminOwnershipManager';
 
 interface RestaurantClaim {
@@ -384,6 +383,8 @@ const AdminClaimsManager = () => {
         return;
       }
 
+      console.log('Resetting restaurant to unclaimed:', claim.restaurant_id);
+
       // Reset restaurant to original unclaimed status
       const { error: restaurantError } = await supabase
         .from('restaurants')
@@ -412,6 +413,7 @@ const AdminClaimsManager = () => {
         console.error('Error removing user roles:', roleError);
       }
 
+      console.log('Restaurant reset successfully');
       toast.success('Restaurant reset to unclaimed status successfully');
       fetchClaims();
       fetchUnclaimedRestaurants();
@@ -702,7 +704,7 @@ const AdminClaimsManager = () => {
                               size="sm"
                               className="flex items-center gap-1 border-blue-300 text-blue-700 hover:bg-blue-50"
                             >
-                              <CheckCircle className="h-3 w-3" />
+                              <RotateCcw className="h-3 w-3" />
                               {processingId === claim.id ? 'Resetting...' : 'Reset to Unclaimed'}
                             </Button>
                           </div>
