@@ -10,6 +10,7 @@ import SavedSearches from '@/components/SavedSearches';
 import UserFeed from '@/components/UserFeed';
 import AdminPanel from '@/components/AdminPanel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Shield } from 'lucide-react';
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -31,6 +32,7 @@ const Dashboard = () => {
 
       const roles = data?.map(r => r.role) || [];
       setUserRoles(roles);
+      console.log('User roles:', roles); // Debug log
     } catch (error) {
       console.error('Error fetching user roles:', error);
     } finally {
@@ -77,16 +79,36 @@ const Dashboard = () => {
           <p className="text-gray-600">Welcome back! Here's what's happening.</p>
         </div>
 
+        {/* Admin Access Card - Show prominently for admin users */}
+        {isAdmin && (
+          <div className="mb-8">
+            <Card className="border-green-200 bg-green-50">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Shield className="h-8 w-8 text-green-600" />
+                    <div>
+                      <h3 className="text-lg font-semibold text-green-900">Admin Access</h3>
+                      <p className="text-green-700">You have administrator privileges. Access the admin dashboard to manage restaurant claims and verifications.</p>
+                    </div>
+                  </div>
+                  <Link to="/admin-dashboard">
+                    <Button className="bg-green-600 hover:bg-green-700">
+                      Go to Admin Dashboard
+                    </Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         {isAdmin ? (
-          <Tabs defaultValue="admin" className="w-full">
+          <Tabs defaultValue="personal" className="w-full">
             <TabsList>
-              <TabsTrigger value="admin">Admin Panel</TabsTrigger>
               <TabsTrigger value="personal">Personal Dashboard</TabsTrigger>
+              <TabsTrigger value="admin">Quick Admin Panel</TabsTrigger>
             </TabsList>
-            
-            <TabsContent value="admin">
-              <AdminPanel />
-            </TabsContent>
             
             <TabsContent value="personal">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -106,12 +128,22 @@ const Dashboard = () => {
                       <Link to="/add-restaurant">
                         <Button variant="outline" className="w-full">Add Your Restaurant</Button>
                       </Link>
+                      <Link to="/admin-dashboard">
+                        <Button variant="outline" className="w-full bg-green-50 border-green-200 text-green-700 hover:bg-green-100">
+                          <Shield className="h-4 w-4 mr-2" />
+                          Admin Dashboard
+                        </Button>
+                      </Link>
                     </CardContent>
                   </Card>
                   
                   <SavedSearches />
                 </div>
               </div>
+            </TabsContent>
+            
+            <TabsContent value="admin">
+              <AdminPanel />
             </TabsContent>
           </Tabs>
         ) : (
