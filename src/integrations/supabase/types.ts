@@ -389,6 +389,65 @@ export type Database = {
           },
         ]
       }
+      restaurant_claims: {
+        Row: {
+          additional_notes: string | null
+          business_email: string
+          business_phone: string
+          created_at: string | null
+          halaal_certificate_url: string
+          id: string
+          proof_of_ownership_url: string | null
+          rejection_reason: string | null
+          restaurant_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          additional_notes?: string | null
+          business_email: string
+          business_phone: string
+          created_at?: string | null
+          halaal_certificate_url: string
+          id?: string
+          proof_of_ownership_url?: string | null
+          rejection_reason?: string | null
+          restaurant_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          additional_notes?: string | null
+          business_email?: string
+          business_phone?: string
+          created_at?: string | null
+          halaal_certificate_url?: string
+          id?: string
+          proof_of_ownership_url?: string | null
+          rejection_reason?: string | null
+          restaurant_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_claims_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurant_staff: {
         Row: {
           bio: string | null
@@ -435,6 +494,7 @@ export type Database = {
           address: string
           average_rating: number | null
           city: string
+          claim_status: string | null
           created_at: string | null
           cuisine_type: string | null
           delivery_services: Json | null
@@ -472,6 +532,7 @@ export type Database = {
           address: string
           average_rating?: number | null
           city: string
+          claim_status?: string | null
           created_at?: string | null
           cuisine_type?: string | null
           delivery_services?: Json | null
@@ -509,6 +570,7 @@ export type Database = {
           address?: string
           average_rating?: number | null
           city?: string
+          claim_status?: string | null
           created_at?: string | null
           cuisine_type?: string | null
           delivery_services?: Json | null
@@ -1104,6 +1166,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_access_restaurant_dashboard: {
+        Args: { _user_id: string; _restaurant_id: string }
+        Returns: boolean
+      }
       has_restaurant_access: {
         Args: { _user_id: string; _restaurant_id: string }
         Returns: boolean
