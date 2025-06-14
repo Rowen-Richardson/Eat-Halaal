@@ -14,12 +14,12 @@ interface DashboardHeaderProps {
 }
 
 interface Profile {
-  full_name: string;
-  first_name: string;
-  surname: string;
-  avatar_url: string;
-  current_level: string;
-  level_points: number;
+  full_name: string | null;
+  first_name: string | null;
+  surname: string | null;
+  avatar_url: string | null;
+  current_level: string | null;
+  level_points: number | null;
 }
 
 const DashboardHeader = ({ user, isAdmin }: DashboardHeaderProps) => {
@@ -83,7 +83,7 @@ const DashboardHeader = ({ user, isAdmin }: DashboardHeaderProps) => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Avatar className="h-16 w-16">
-              <AvatarImage src={profile?.avatar_url} alt={getDisplayName()} />
+              <AvatarImage src={profile?.avatar_url || ''} alt={getDisplayName()} />
               <AvatarFallback className="text-lg">
                 {getAvatarFallback()}
               </AvatarFallback>

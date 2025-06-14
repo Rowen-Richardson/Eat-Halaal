@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -64,16 +65,36 @@ const ProfileSettings = () => {
       if (error && error.code !== 'PGRST116') throw error;
       
       if (data) {
-        // Parse full_name into first_name and surname if it exists
-        const nameParts = data.full_name ? data.full_name.split(' ') : ['', ''];
-        setProfile({
-          first_name: data.first_name || nameParts[0] || '',
-          surname: data.surname || nameParts.slice(1).join(' ') || '',
-          cell_number: data.cell_number || '',
-          avatar_url: data.avatar_url || '',
-          bio: data.bio || '',
-          location: data.location || ''
-        });
+        // Handle both old full_name format and new first_name/surname format
+        if (data.first_name && data.surname) {
+          setProfile({
+            first_name: data.first_name || '',
+            surname: data.surname || '',
+            cell_number: data.cell_number || '',
+            avatar_url: data.avatar_url || '',
+            bio: data.bio || '',
+            location: data.location || ''
+          });
+        } else if (data.full_name) {
+          const nameParts = data.full_name.split(' ');
+          setProfile({
+            first_name: nameParts[0] || '',
+            surname: nameParts.slice(1).join(' ') || '',
+            cell_number: data.cell_number || '',
+            avatar_url: data.avatar_url || '',
+            bio: data.bio || '',
+            location: data.location || ''
+          });
+        } else {
+          setProfile({
+            first_name: '',
+            surname: '',
+            cell_number: data.cell_number || '',
+            avatar_url: data.avatar_url || '',
+            bio: data.bio || '',
+            location: data.location || ''
+          });
+        }
       }
     } catch (error) {
       console.error('Error fetching profile:', error);

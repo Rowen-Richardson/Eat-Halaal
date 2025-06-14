@@ -195,8 +195,10 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string | null
+          cell_number: string | null
           created_at: string | null
           current_level: string | null
+          first_name: string | null
           full_name: string | null
           id: string
           level_points: number | null
@@ -204,14 +206,17 @@ export type Database = {
           review_count: number | null
           review_score: number | null
           reviewer_level: Database["public"]["Enums"]["reviewer_level"] | null
+          surname: string | null
           updated_at: string | null
           user_type: Database["public"]["Enums"]["user_type"] | null
         }
         Insert: {
           avatar_url?: string | null
           bio?: string | null
+          cell_number?: string | null
           created_at?: string | null
           current_level?: string | null
+          first_name?: string | null
           full_name?: string | null
           id: string
           level_points?: number | null
@@ -219,14 +224,17 @@ export type Database = {
           review_count?: number | null
           review_score?: number | null
           reviewer_level?: Database["public"]["Enums"]["reviewer_level"] | null
+          surname?: string | null
           updated_at?: string | null
           user_type?: Database["public"]["Enums"]["user_type"] | null
         }
         Update: {
           avatar_url?: string | null
           bio?: string | null
+          cell_number?: string | null
           created_at?: string | null
           current_level?: string | null
+          first_name?: string | null
           full_name?: string | null
           id?: string
           level_points?: number | null
@@ -234,6 +242,7 @@ export type Database = {
           review_count?: number | null
           review_score?: number | null
           reviewer_level?: Database["public"]["Enums"]["reviewer_level"] | null
+          surname?: string | null
           updated_at?: string | null
           user_type?: Database["public"]["Enums"]["user_type"] | null
         }

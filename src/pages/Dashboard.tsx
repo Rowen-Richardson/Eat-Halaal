@@ -15,8 +15,9 @@ import { Button } from '@/components/ui/button';
 import { Menu } from 'lucide-react';
 
 interface Profile {
-  first_name: string;
-  surname: string;
+  first_name: string | null;
+  surname: string | null;
+  full_name: string | null;
 }
 
 const Dashboard = () => {
@@ -63,19 +64,7 @@ const Dashboard = () => {
       }
       
       if (data) {
-        // Handle both old full_name format and new first_name/surname format
-        if (data.first_name && data.surname) {
-          setProfile({
-            first_name: data.first_name,
-            surname: data.surname
-          });
-        } else if (data.full_name) {
-          const nameParts = data.full_name.split(' ');
-          setProfile({
-            first_name: nameParts[0] || '',
-            surname: nameParts.slice(1).join(' ') || ''
-          });
-        }
+        setProfile(data);
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
