@@ -1,12 +1,52 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, MapPin, Star, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
 
 const HeroSection = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [stats, setStats] = useState({
+    totalRestaurants: 0,
+    halalCertified: 0,
+    totalReviews: 0
+  });
   const navigate = useNavigate();
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
+
+  const fetchStats = async () => {
+    try {
+      // Get total restaurants
+      const { count: totalRestaurants } = await supabase
+        .from('restaurants')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_active', true);
+
+      // Get halal certified restaurants
+      const { count: halalCertified } = await supabase
+        .from('restaurants')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_active', true)
+        .eq('is_halaal_certified', true);
+
+      // Get total reviews
+      const { count: totalReviews } = await supabase
+        .from('reviews')
+        .select('*', { count: 'exact', head: true });
+
+      setStats({
+        totalRestaurants: totalRestaurants || 0,
+        halalCertified: halalCertified || 0,
+        totalReviews: totalReviews || 0
+      });
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+    }
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,15 +102,15 @@ const HeroSection = () => {
         {/* Stats */}
         <div className="flex flex-col sm:flex-row gap-8 justify-center items-center mb-8">
           <div className="text-center">
-            <div className="text-2xl font-bold text-gray-900">1,200+</div>
+            <div className="text-2xl font-bold text-gray-900">{stats.totalRestaurants.toLocaleString()}+</div>
             <div className="text-sm text-gray-600">Restaurants</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-gray-900">850+</div>
+            <div className="text-2xl font-bold text-gray-900">{stats.halalCertified.toLocaleString()}+</div>
             <div className="text-sm text-gray-600">Halaal Certified</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-gray-900">15,000+</div>
+            <div className="text-2xl font-bold text-gray-900">{stats.totalReviews.toLocaleString()}+</div>
             <div className="text-sm text-gray-600">Reviews</div>
           </div>
         </div>
