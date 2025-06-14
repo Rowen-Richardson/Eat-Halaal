@@ -47,17 +47,19 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
   // Ensure we have valid arrays after checking options exist
   const safeSelectedValues = Array.isArray(selectedValues) ? selectedValues : [];
 
-  const handleSelect = (value: string) => {
-    if (safeSelectedValues.includes(value)) {
-      onSelectionChange(safeSelectedValues.filter(v => v !== value));
+  const handleSelect = (currentValue: string) => {
+    console.log('Selecting:', currentValue);
+    if (safeSelectedValues.includes(currentValue)) {
+      onSelectionChange(safeSelectedValues.filter(v => v !== currentValue));
     } else {
-      onSelectionChange([...safeSelectedValues, value]);
+      onSelectionChange([...safeSelectedValues, currentValue]);
     }
   };
 
   const handleRemove = (value: string, event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
+    console.log('Removing:', value);
     onSelectionChange(safeSelectedValues.filter(v => v !== value));
   };
 
@@ -73,7 +75,7 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="w-full justify-between h-auto min-h-10 p-2"
+            className="w-full justify-between h-auto min-h-10 p-2 hover:bg-gray-50"
           >
             <div className="flex flex-wrap gap-1 flex-1">
               {selectedOptions.length === 0 ? (
@@ -99,13 +101,17 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
         </PopoverTrigger>
         <PopoverContent className="w-full p-0 bg-white border shadow-lg z-[1000]" align="start" side="bottom">
           <Command>
-            <CommandInput placeholder={searchPlaceholder} className="border-0" />
-            <CommandList className="max-h-64">
+            <CommandInput 
+              placeholder={searchPlaceholder} 
+              className="h-9 border-0 focus:ring-0"
+            />
+            <CommandList className="max-h-64 overflow-y-auto">
               <CommandEmpty>No options found.</CommandEmpty>
               <CommandGroup>
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
+                    value={option.value}
                     onSelect={() => handleSelect(option.value)}
                     className="cursor-pointer hover:bg-accent flex items-center gap-2 px-3 py-2"
                   >
