@@ -10,6 +10,8 @@ import MenuVisibilitySettings from '@/components/MenuVisibilitySettings';
 import StaffManagement from '@/components/StaffManagement';
 import { Card, CardContent } from '@/components/ui/card';
 import { Shield, Clock, AlertCircle, Menu } from 'lucide-react';
+import { useSubscription } from '@/hooks/useSubscription';
+import { useAnalytics } from '@/hooks/useAnalytics';
 
 interface Restaurant {
   id: string;
@@ -41,6 +43,11 @@ const RestaurantDashboard = () => {
   const [hasAccess, setHasAccess] = useState(false);
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [receipts, setReceipts] = useState<any[]>([]);
+  
+  // Use subscription and analytics hooks
+  const { hasFeature } = useSubscription();
+  const { data: analyticsData } = useAnalytics(restaurant?.id || '', 30);
   
   useEffect(() => {
     if (user?.id) {
