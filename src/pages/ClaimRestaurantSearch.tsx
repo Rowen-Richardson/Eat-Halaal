@@ -71,8 +71,11 @@ const ClaimRestaurantSearch = () => {
       let query = supabase
         .from('restaurants')
         .select('*')
-        .eq('is_active', true)
-        .eq('claim_status', 'unclaimed');
+        .eq('is_active', true);
+      
+      // Make sure we get restaurants that are truly unclaimed
+      // This includes restaurants with claim_status = 'unclaimed' OR restaurants without an owner
+      query = query.or('claim_status.eq.unclaimed,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)');
 
       const activeFilters = searchFilters || filters;
 
@@ -112,7 +115,14 @@ const ClaimRestaurantSearch = () => {
       const { data, error } = await query.order('average_rating', { ascending: false });
 
       if (error) throw error;
-      setRestaurants(data || []);
+      
+      // Additional client-side filtering to ensure we only show truly unclaimed restaurants
+      const unclaimedRestaurants = (data || []).filter(restaurant => 
+        restaurant.claim_status === 'unclaimed' || 
+        (!restaurant.owner_id && restaurant.claim_status !== 'verified' && restaurant.claim_status !== 'approved')
+      );
+      
+      setRestaurants(unclaimedRestaurants);
     } catch (error) {
       console.error('Error fetching restaurants:', error);
     } finally {

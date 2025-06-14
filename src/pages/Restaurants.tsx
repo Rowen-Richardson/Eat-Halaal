@@ -122,7 +122,11 @@ const Restaurants = () => {
     fetchRestaurants(newFilters);
   };
 
-  const unclaimedCount = restaurants.filter(r => r.claim_status === 'unclaimed').length;
+  // Count unclaimed restaurants more accurately
+  const unclaimedCount = restaurants.filter(r => 
+    r.claim_status === 'unclaimed' || 
+    (r.claim_status !== 'verified' && r.claim_status !== 'approved' && !r.owner_id)
+  ).length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50">
