@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { MapPin, Phone, Globe, Clock } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface PlaceResult {
   name: string;
@@ -22,8 +23,6 @@ interface GooglePlacesSearchProps {
   onPlaceSelect: (place: PlaceResult) => void;
   onManualEntry?: () => void;
 }
-
-const GOOGLE_PLACES_API_KEY = 'AIzaSyCYNNq9CKNQeg5MlWAsmebqFiEfT1RjYmc';
 
 const GooglePlacesSearch: React.FC<GooglePlacesSearchProps> = ({ 
   onPlaceSelect, 
@@ -44,104 +43,30 @@ const GooglePlacesSearch: React.FC<GooglePlacesSearchProps> = ({
     setIsSearching(true);
     
     try {
-      // First, search for places using Text Search API
-      const searchResponse = await fetch(
-        `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query + ' restaurant South Africa')}&key=${GOOGLE_PLACES_API_KEY}`,
-        {
-          method: 'GET',
-        }
-      );
-
-      if (!searchResponse.ok) {
-        throw new Error('Failed to search places');
-      }
-
-      const searchData = await searchResponse.json();
+      console.log('Searching for:', query);
       
-      if (searchData.status !== 'OK' && searchData.status !== 'ZERO_RESULTS') {
-        throw new Error(`Places API error: ${searchData.status}`);
+      const { data, error } = await supabase.functions.invoke('google-places-search', {
+        body: { query }
+      });
+
+      if (error) {
+        console.error('Supabase function error:', error);
+        throw error;
       }
 
-      const places = searchData.results || [];
-      const placeResults: PlaceResult[] = [];
-
-      // Get detailed information for each place
-      for (const place of places.slice(0, 5)) { // Limit to 5 results
-        try {
-          const detailsResponse = await fetch(
-            `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,formatted_phone_number,website,rating,opening_hours,address_components&key=${GOOGLE_PLACES_API_KEY}`
-          );
-
-          if (detailsResponse.ok) {
-            const detailsData = await detailsResponse.json();
-            const details = detailsData.result;
-
-            if (details) {
-              // Parse address components
-              const addressComponents = details.address_components || [];
-              let city = '';
-              let province = '';
-              let postal_code = '';
-
-              addressComponents.forEach((component: any) => {
-                if (component.types.includes('locality')) {
-                  city = component.long_name;
-                } else if (component.types.includes('administrative_area_level_1')) {
-                  province = component.long_name;
-                } else if (component.types.includes('postal_code')) {
-                  postal_code = component.long_name;
-                }
-              });
-
-              // If no city found, try sublocality
-              if (!city) {
-                addressComponents.forEach((component: any) => {
-                  if (component.types.includes('sublocality')) {
-                    city = component.long_name;
-                  }
-                });
-              }
-
-              const placeResult: PlaceResult = {
-                name: details.name || place.name,
-                address: details.formatted_address || place.formatted_address || '',
-                city: city || 'Unknown',
-                province: province || 'Unknown',
-                postal_code: postal_code || '',
-                phone: details.formatted_phone_number,
-                website: details.website,
-                rating: details.rating,
-                opening_hours: details.opening_hours?.weekday_text,
-                place_id: place.place_id
-              };
-
-              placeResults.push(placeResult);
-            }
-          }
-        } catch (error) {
-          console.error('Error fetching place details:', error);
-          // Add basic info even if details fail
-          placeResults.push({
-            name: place.name,
-            address: place.formatted_address || '',
-            city: 'Unknown',
-            province: 'Unknown',
-            postal_code: '',
-            rating: place.rating,
-            place_id: place.place_id
-          });
-        }
-      }
-
+      console.log('Search results:', data);
+      
+      const placeResults = data?.results || [];
       setResults(placeResults);
       setShowResults(true);
+      
     } catch (error) {
       console.error('Error searching places:', error);
       // Fallback to mock data if API fails
       const mockResults: PlaceResult[] = [
         {
           name: "Search results unavailable",
-          address: "Please try manual entry",
+          address: "Google Places API error - please try manual entry",
           city: "Cape Town",
           province: "Western Cape",
           postal_code: "8001"
