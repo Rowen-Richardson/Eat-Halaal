@@ -12,6 +12,7 @@ interface FeaturedReviewer {
   review_count: number;
   average_rating: number;
   latest_review: string;
+  restaurant_name: string;
 }
 
 const FeaturedReviewers = () => {
@@ -24,41 +25,63 @@ const FeaturedReviewers = () => {
 
   const fetchFeaturedReviewers = async () => {
     try {
-      // This is a simplified query - you might want to create a more complex one
-      // that actually calculates reviewer stats
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, full_name, avatar_url')
-        .limit(3);
+      // Fetch actual reviewers with their reviews
+      const { data: reviewsData, error } = await supabase
+        .from('reviews')
+        .select(`
+          user_id,
+          rating,
+          content,
+          profiles!inner(full_name, avatar_url),
+          restaurants!inner(name)
+        `)
+        .not('content', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(20);
 
       if (error) throw error;
-      
-      // Mock data for demonstration
-      const mockReviewers = [
-        {
-          id: '1',
-          full_name: 'Fatima Ahmed',
-          review_count: 47,
-          average_rating: 4.8,
-          latest_review: 'Amazing biryani and excellent service! The halaal certification is clearly displayed.'
-        },
-        {
-          id: '2', 
-          full_name: 'Ahmed Khan',
-          review_count: 32,
-          average_rating: 4.6,
-          latest_review: 'Great selection of halaal options. Staff are knowledgeable about ingredients.'
-        },
-        {
-          id: '3',
-          full_name: 'Mariam Hassan',
-          review_count: 28,
-          average_rating: 4.9,
-          latest_review: 'Finally found authentic Cape Malay cuisine! Highly recommended.'
-        }
-      ];
-      
-      setReviewers(mockReviewers);
+
+      if (reviewsData && reviewsData.length > 0) {
+        // Group reviews by user and calculate stats
+        const userStats = reviewsData.reduce((acc, review) => {
+          const userId = review.user_id;
+          if (!acc[userId]) {
+            acc[userId] = {
+              id: userId,
+              full_name: review.profiles.full_name,
+              avatar_url: review.profiles.avatar_url,
+              reviews: [],
+              total_rating: 0,
+              review_count: 0
+            };
+          }
+          acc[userId].reviews.push({
+            rating: review.rating,
+            content: review.content,
+            restaurant_name: review.restaurants.name
+          });
+          acc[userId].total_rating += review.rating;
+          acc[userId].review_count += 1;
+          return acc;
+        }, {} as any);
+
+        // Convert to array and calculate averages
+        const featuredReviewers = Object.values(userStats)
+          .map((user: any) => ({
+            id: user.id,
+            full_name: user.full_name,
+            avatar_url: user.avatar_url,
+            review_count: user.review_count,
+            average_rating: user.total_rating / user.review_count,
+            latest_review: user.reviews[0].content,
+            restaurant_name: user.reviews[0].restaurant_name
+          }))
+          .filter((reviewer: any) => reviewer.review_count >= 2) // Only show users with multiple reviews
+          .sort((a: any, b: any) => b.review_count - a.review_count)
+          .slice(0, 3);
+
+        setReviewers(featuredReviewers);
+      }
     } catch (error) {
       console.error('Error fetching featured reviewers:', error);
     } finally {
@@ -66,19 +89,13 @@ const FeaturedReviewers = () => {
     }
   };
 
+  // Don't render the section if there are no reviewers
   if (loading) {
-    return (
-      <section className="py-16 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-center mb-12">Featured Reviewers</h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="bg-gray-200 rounded-lg h-48 animate-pulse"></div>
-            ))}
-          </div>
-        </div>
-      </section>
-    );
+    return null; // Don't show loading state, just hide the section
+  }
+
+  if (reviewers.length === 0) {
+    return null; // Hide the entire section when no reviews exist
   }
 
   return (
@@ -95,16 +112,24 @@ const FeaturedReviewers = () => {
               <CardContent className="p-6">
                 <div className="flex items-center gap-4 mb-4">
                   <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                    <span className="font-semibold text-green-700">
-                      {reviewer.full_name.charAt(0)}
-                    </span>
+                    {reviewer.avatar_url ? (
+                      <img 
+                        src={reviewer.avatar_url} 
+                        alt={reviewer.full_name}
+                        className="w-12 h-12 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="font-semibold text-green-700">
+                        {reviewer.full_name.charAt(0)}
+                      </span>
+                    )}
                   </div>
                   <div>
                     <h3 className="font-semibold text-gray-900">{reviewer.full_name}</h3>
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-1">
                         <Star className="h-4 w-4 text-yellow-500 fill-current" />
-                        <span className="text-sm font-medium">{reviewer.average_rating}</span>
+                        <span className="text-sm font-medium">{reviewer.average_rating.toFixed(1)}</span>
                       </div>
                       <Badge variant="outline" className="text-xs">
                         {reviewer.review_count} reviews
@@ -115,8 +140,11 @@ const FeaturedReviewers = () => {
                 
                 <div className="relative">
                   <Quote className="h-6 w-6 text-gray-400 mb-2" />
-                  <p className="text-gray-700 italic line-clamp-3">
+                  <p className="text-gray-700 italic line-clamp-3 mb-2">
                     {reviewer.latest_review}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    About {reviewer.restaurant_name}
                   </p>
                 </div>
               </CardContent>
