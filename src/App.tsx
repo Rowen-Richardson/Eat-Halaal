@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -12,6 +11,7 @@ import AddRestaurant from "./pages/AddRestaurant";
 import Dashboard from "./pages/Dashboard";
 import RestaurantDashboard from "./pages/RestaurantDashboard";
 import NotFound from "./pages/NotFound";
+import PromotionsManager from "./pages/PromotionsManager";
 
 const queryClient = new QueryClient();
 
@@ -29,6 +29,7 @@ const App = () => (
             <Route path="/add-restaurant" element={<AddRestaurant />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
+            <Route path="/promotions" element={<PromotionsManager />} />
             <Route path="/404" element={<NotFound />} />
             <Route path="*" element={<Navigate to="/404" replace />} />
           </Routes>
