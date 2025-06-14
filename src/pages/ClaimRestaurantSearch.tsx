@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -26,6 +25,7 @@ interface Restaurant {
   is_halaal_certified: boolean;
   is_verified: boolean;
   claim_status: string;
+  owner_id?: string;
 }
 
 interface SearchFilters {
@@ -74,8 +74,8 @@ const ClaimRestaurantSearch = () => {
         .eq('is_active', true);
       
       // Make sure we get restaurants that are truly unclaimed
-      // This includes restaurants with claim_status = 'unclaimed' OR restaurants without an owner
-      query = query.or('claim_status.eq.unclaimed,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)');
+      // This includes restaurants with claim_status = 'unclaimed', 'rejected' OR restaurants without an owner
+      query = query.or('claim_status.eq.unclaimed,claim_status.eq.rejected,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)');
 
       const activeFilters = searchFilters || filters;
 
@@ -119,6 +119,7 @@ const ClaimRestaurantSearch = () => {
       // Additional client-side filtering to ensure we only show truly unclaimed restaurants
       const unclaimedRestaurants = (data || []).filter(restaurant => 
         restaurant.claim_status === 'unclaimed' || 
+        restaurant.claim_status === 'rejected' ||
         (!restaurant.owner_id && restaurant.claim_status !== 'verified' && restaurant.claim_status !== 'approved')
       );
       

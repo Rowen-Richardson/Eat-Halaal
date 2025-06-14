@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -26,6 +25,7 @@ interface Restaurant {
   is_halaal_certified: boolean;
   is_verified: boolean;
   claim_status: string;
+  owner_id?: string;
 }
 
 interface SearchFilters {
@@ -103,7 +103,7 @@ const Restaurants = () => {
       }
 
       if (activeFilters.showClaimableOnly) {
-        query = query.eq('claim_status', 'unclaimed');
+        query = query.or('claim_status.eq.unclaimed,and(owner_id.is.null,claim_status.neq.verified,claim_status.neq.approved)');
       }
 
       const { data, error } = await query.order('average_rating', { ascending: false });
@@ -125,7 +125,7 @@ const Restaurants = () => {
   // Count unclaimed restaurants more accurately
   const unclaimedCount = restaurants.filter(r => 
     r.claim_status === 'unclaimed' || 
-    (r.claim_status !== 'verified' && r.claim_status !== 'approved' && !r.owner_id)
+    (r.claim_status === 'rejected' || (!r.owner_id && r.claim_status !== 'verified' && r.claim_status !== 'approved'))
   ).length;
 
   return (
