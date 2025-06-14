@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -252,7 +251,7 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // Update restaurant to be unclaimed again
+      // IMPORTANT: Reset restaurant to unclaimed status so it can be claimed again
       if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
           .from('restaurants')
@@ -267,9 +266,20 @@ const AdminClaimsManager = () => {
         if (restaurantError) {
           console.error('Error updating restaurant status:', restaurantError);
         }
+
+        // Remove any existing user roles for this restaurant
+        const { error: roleError } = await supabase
+          .from('user_roles')
+          .delete()
+          .eq('restaurant_id', claim.restaurant_id)
+          .eq('role', 'restaurant_owner');
+
+        if (roleError) {
+          console.error('Error removing user roles:', roleError);
+        }
       }
 
-      toast.success('Claim rejected');
+      toast.success('Claim rejected - Restaurant is now available for claiming again');
       setRejectionReason('');
       setSelectedClaimId(null);
       fetchClaims();
