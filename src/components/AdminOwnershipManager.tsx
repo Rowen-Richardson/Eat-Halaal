@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -207,7 +208,8 @@ const AdminOwnershipManager = ({ restaurant, onUpdate }: AdminOwnershipManagerPr
         .update({
           claim_status: 'unclaimed',
           owner_id: null,
-          is_verified: false
+          is_verified: false,
+          is_halaal_certified: false
         })
         .eq('id', restaurant.id);
 

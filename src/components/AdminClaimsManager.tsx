@@ -3,10 +3,12 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { Calendar, User, Phone, Mail, FileText, Shield, CheckCircle, X, ExternalLink } from 'lucide-react';
+import { Calendar, User, Phone, Mail, FileText, Shield, CheckCircle, X, ExternalLink, Search, Users, UserX } from 'lucide-react';
+import AdminOwnershipManager from './AdminOwnershipManager';
 
 interface RestaurantClaim {
   id: string;
@@ -33,16 +35,54 @@ interface RestaurantClaim {
   };
 }
 
+interface Restaurant {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  province: string;
+  owner_id?: string;
+  claim_status: string;
+  is_verified: boolean;
+}
+
 const AdminClaimsManager = () => {
   const [claims, setClaims] = useState<RestaurantClaim[]>([]);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filteredClaims, setFilteredClaims] = useState<RestaurantClaim[]>([]);
+  const [filteredRestaurants, setFilteredRestaurants] = useState<Restaurant[]>([]);
+  const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
+  const [activeTab, setActiveTab] = useState<'claims' | 'ownership'>('claims');
 
   useEffect(() => {
     fetchClaims();
+    fetchUnclaimedRestaurants();
   }, []);
+
+  useEffect(() => {
+    if (searchTerm.trim() === '') {
+      setFilteredClaims(claims);
+      setFilteredRestaurants(restaurants);
+    } else {
+      const filtered = claims.filter(claim =>
+        claim.restaurant?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        claim.profile?.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        claim.business_email.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setFilteredClaims(filtered);
+
+      const filteredRests = restaurants.filter(restaurant =>
+        restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        restaurant.city.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setFilteredRestaurants(filteredRests);
+    }
+  }, [searchTerm, claims, restaurants]);
 
   const fetchClaims = async () => {
     try {
@@ -91,11 +131,32 @@ const AdminClaimsManager = () => {
       );
 
       setClaims(claimsWithDetails);
+      setFilteredClaims(claimsWithDetails);
     } catch (error) {
       console.error('Error in fetchClaims:', error);
       toast.error('Failed to load claims');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchUnclaimedRestaurants = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('restaurants')
+        .select('id, name, address, city, province, owner_id, claim_status, is_verified')
+        .in('claim_status', ['unclaimed', 'pending_verification'])
+        .order('name');
+
+      if (error) {
+        console.error('Error fetching unclaimed restaurants:', error);
+        return;
+      }
+
+      setRestaurants(data || []);
+      setFilteredRestaurants(data || []);
+    } catch (error) {
+      console.error('Error in fetchUnclaimedRestaurants:', error);
     }
   };
 
@@ -164,6 +225,7 @@ const AdminClaimsManager = () => {
 
       toast.success('Claim approved successfully');
       fetchClaims(); // Refresh the list
+      fetchUnclaimedRestaurants(); // Refresh unclaimed restaurants
     } catch (error) {
       console.error('Error approving claim:', error);
       toast.error('Failed to approve claim');
@@ -180,6 +242,8 @@ const AdminClaimsManager = () => {
 
     setProcessingId(claimId);
     try {
+      const claim = claims.find(c => c.id === claimId);
+      
       const { error } = await supabase
         .from('restaurant_claims')
         .update({ 
@@ -196,16 +260,45 @@ const AdminClaimsManager = () => {
         return;
       }
 
+      // Reset restaurant to unclaimed status if it was rejected
+      if (claim?.restaurant_id) {
+        const { error: restaurantError } = await supabase
+          .from('restaurants')
+          .update({
+            claim_status: 'unclaimed',
+            owner_id: null,
+            is_verified: false
+          })
+          .eq('id', claim.restaurant_id);
+
+        if (restaurantError) {
+          console.error('Error updating restaurant status:', restaurantError);
+        }
+      }
+
       toast.success('Claim rejected');
       setRejectionReason('');
       setSelectedClaimId(null);
       fetchClaims();
+      fetchUnclaimedRestaurants(); // Refresh unclaimed restaurants
     } catch (error) {
       console.error('Error rejecting claim:', error);
       toast.error('Failed to reject claim');
     } finally {
       setProcessingId(null);
     }
+  };
+
+  const handleManageOwnership = (restaurant: Restaurant) => {
+    setSelectedRestaurant(restaurant);
+    setActiveTab('ownership');
+  };
+
+  const handleBackToClaims = () => {
+    setActiveTab('claims');
+    setSelectedRestaurant(null);
+    fetchClaims(); // Refresh the list
+    fetchUnclaimedRestaurants(); // Refresh unclaimed restaurants
   };
 
   const getStatusBadge = (status: string) => {
@@ -221,6 +314,22 @@ const AdminClaimsManager = () => {
     }
   };
 
+  if (activeTab === 'ownership' && selectedRestaurant) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center gap-4">
+          <Button variant="outline" onClick={handleBackToClaims}>
+            ← Back to Claims Management
+          </Button>
+          <h2 className="text-xl font-semibold">
+            Managing Ownership for {selectedRestaurant.name}
+          </h2>
+        </div>
+        <AdminOwnershipManager restaurant={selectedRestaurant} onUpdate={fetchUnclaimedRestaurants} />
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="animate-pulse space-y-4">
@@ -233,156 +342,183 @@ const AdminClaimsManager = () => {
 
   return (
     <div className="space-y-6">
-      {claims.length === 0 ? (
-        <div className="text-center py-8">
-          <Shield className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-500">No claims to review</p>
+      <div className="flex items-center gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+          <Input
+            placeholder="Search by restaurant name, owner name, or email..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
         </div>
-      ) : (
-        claims.map((claim) => (
-          <div key={claim.id} className="border rounded-lg p-6 space-y-4">
-            <div className="flex items-start justify-between">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-semibold text-lg">
-                    {claim.restaurant?.name || 'Unknown Restaurant'}
-                  </h3>
-                  {getStatusBadge(claim.status)}
-                </div>
-                <p className="text-gray-600">
-                  {claim.restaurant?.address}, {claim.restaurant?.city}, {claim.restaurant?.province}
-                </p>
-              </div>
-              <div className="text-sm text-gray-500">
-                <Calendar className="h-4 w-4 inline mr-1" />
-                {new Date(claim.created_at).toLocaleDateString()}
-              </div>
-            </div>
+        <div className="text-sm text-gray-500">
+          {filteredClaims.length} claims found
+        </div>
+      </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <User className="h-4 w-4 text-gray-500" />
-                  <span className="font-medium">Claimant:</span>
-                  <span>{claim.profile?.full_name || 'Unknown User'}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-gray-500" />
-                  <span className="font-medium">Business Email:</span>
-                  <span>{claim.business_email}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-gray-500" />
-                  <span className="font-medium">Business Phone:</span>
-                  <span>{claim.business_phone}</span>
-                </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Claims Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Pending Claims</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {filteredClaims.length === 0 ? (
+              <div className="text-center py-8">
+                <Shield className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                <p className="text-gray-500">No claims to review</p>
               </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-gray-500" />
-                  <span className="font-medium">Halaal Certificate:</span>
-                  <Button size="sm" variant="outline" asChild>
-                    <a href={claim.halaal_certificate_url} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="h-3 w-3 mr-1" />
-                      View
-                    </a>
-                  </Button>
-                </div>
-                {claim.proof_of_ownership_url && (
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-gray-500" />
-                    <span className="font-medium">Proof of Ownership:</span>
-                    <Button size="sm" variant="outline" asChild>
-                      <a href={claim.proof_of_ownership_url} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="h-3 w-3 mr-1" />
-                        View
-                      </a>
-                    </Button>
-                  </div>
-                )}
-                {claim.halaal_certificate_expiry_date && (
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-gray-500" />
-                    <span className="font-medium">Certificate Expiry:</span>
-                    <span>{new Date(claim.halaal_certificate_expiry_date).toLocaleDateString()}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {claim.additional_notes && (
-              <div>
-                <span className="font-medium">Additional Notes:</span>
-                <p className="text-gray-700 mt-1">{claim.additional_notes}</p>
-              </div>
-            )}
-
-            {claim.status === 'rejected' && claim.rejection_reason && (
-              <div className="bg-red-50 border border-red-200 rounded p-3">
-                <span className="font-medium text-red-800">Rejection Reason:</span>
-                <p className="text-red-700 mt-1">{claim.rejection_reason}</p>
-              </div>
-            )}
-
-            {claim.status === 'pending' && (
-              <div className="flex gap-3 pt-4 border-t">
-                <Button
-                  onClick={() => approveClaim(claim.id)}
-                  disabled={processingId === claim.id}
-                  className="bg-green-600 hover:bg-green-700"
-                >
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  {processingId === claim.id ? 'Approving...' : 'Approve'}
-                </Button>
-                
-                <div className="flex gap-2 flex-1">
-                  {selectedClaimId === claim.id ? (
-                    <>
-                      <Textarea
-                        placeholder="Enter rejection reason..."
-                        value={rejectionReason}
-                        onChange={(e) => setRejectionReason(e.target.value)}
-                        className="flex-1"
-                        rows={2}
-                      />
-                      <div className="flex flex-col gap-2">
-                        <Button
-                          onClick={() => rejectClaim(claim.id)}
-                          disabled={processingId === claim.id || !rejectionReason.trim()}
-                          variant="destructive"
-                          size="sm"
-                        >
-                          {processingId === claim.id ? 'Rejecting...' : 'Reject'}
-                        </Button>
-                        <Button
-                          onClick={() => {
-                            setSelectedClaimId(null);
-                            setRejectionReason('');
-                          }}
-                          variant="outline"
-                          size="sm"
-                        >
-                          Cancel
-                        </Button>
+            ) : (
+              <div className="space-y-4">
+                {filteredClaims.map((claim) => (
+                  <div key={claim.id} className="border rounded-lg p-4 space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-medium">
+                            {claim.restaurant?.name || 'Unknown Restaurant'}
+                          </h4>
+                          {getStatusBadge(claim.status)}
+                        </div>
+                        <p className="text-sm text-gray-600">
+                          {claim.restaurant?.address}, {claim.restaurant?.city}
+                        </p>
                       </div>
-                    </>
-                  ) : (
-                    <Button
-                      onClick={() => setSelectedClaimId(claim.id)}
-                      variant="outline"
-                      className="border-red-300 text-red-700 hover:bg-red-50"
-                    >
-                      <X className="h-4 w-4 mr-2" />
-                      Reject
-                    </Button>
-                  )}
-                </div>
+                      <div className="text-xs text-gray-500">
+                        {new Date(claim.created_at).toLocaleDateString()}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2 text-sm">
+                      <div className="flex items-center gap-2">
+                        <User className="h-3 w-3 text-gray-500" />
+                        <span>{claim.profile?.full_name || 'Unknown User'}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Mail className="h-3 w-3 text-gray-500" />
+                        <span>{claim.business_email}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Phone className="h-3 w-3 text-gray-500" />
+                        <span>{claim.business_phone}</span>
+                      </div>
+                    </div>
+
+                    {claim.status === 'rejected' && claim.rejection_reason && (
+                      <div className="bg-red-50 border border-red-200 rounded p-2">
+                        <span className="font-medium text-red-800 text-xs">Rejected:</span>
+                        <p className="text-red-700 text-xs mt-1">{claim.rejection_reason}</p>
+                      </div>
+                    )}
+
+                    {claim.status === 'pending' && (
+                      <div className="flex gap-2 pt-2 border-t">
+                        <Button
+                          onClick={() => approveClaim(claim.id)}
+                          disabled={processingId === claim.id}
+                          size="sm"
+                          className="bg-green-600 hover:bg-green-700"
+                        >
+                          <CheckCircle className="h-3 w-3 mr-1" />
+                          {processingId === claim.id ? 'Approving...' : 'Approve'}
+                        </Button>
+                        
+                        <div className="flex gap-2 flex-1">
+                          {selectedClaimId === claim.id ? (
+                            <>
+                              <Textarea
+                                placeholder="Enter rejection reason..."
+                                value={rejectionReason}
+                                onChange={(e) => setRejectionReason(e.target.value)}
+                                className="flex-1"
+                                rows={2}
+                              />
+                              <div className="flex flex-col gap-1">
+                                <Button
+                                  onClick={() => rejectClaim(claim.id)}
+                                  disabled={processingId === claim.id || !rejectionReason.trim()}
+                                  variant="destructive"
+                                  size="sm"
+                                >
+                                  {processingId === claim.id ? 'Rejecting...' : 'Reject'}
+                                </Button>
+                                <Button
+                                  onClick={() => {
+                                    setSelectedClaimId(null);
+                                    setRejectionReason('');
+                                  }}
+                                  variant="outline"
+                                  size="sm"
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            </>
+                          ) : (
+                            <Button
+                              onClick={() => setSelectedClaimId(claim.id)}
+                              variant="outline"
+                              size="sm"
+                              className="border-red-300 text-red-700 hover:bg-red-50"
+                            >
+                              <X className="h-3 w-3 mr-1" />
+                              Reject
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
-          </div>
-        ))
-      )}
+          </CardContent>
+        </Card>
+
+        {/* Unclaimed Restaurants Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Restaurants Available for Claiming</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {filteredRestaurants.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-gray-500">No unclaimed restaurants found</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredRestaurants.map((restaurant) => (
+                  <div key={restaurant.id} className="border rounded-lg p-4 space-y-2">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h4 className="font-medium">{restaurant.name}</h4>
+                        <p className="text-sm text-gray-600">
+                          {restaurant.address}, {restaurant.city}, {restaurant.province}
+                        </p>
+                        <div className="mt-1">
+                          <Badge variant={restaurant.claim_status === 'unclaimed' ? 'secondary' : 'outline'}>
+                            {restaurant.claim_status}
+                          </Badge>
+                        </div>
+                      </div>
+                      <Button
+                        onClick={() => handleManageOwnership(restaurant)}
+                        size="sm"
+                        variant="outline"
+                        className="flex items-center gap-1"
+                      >
+                        <Users className="h-3 w-3" />
+                        Manage
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };

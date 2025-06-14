@@ -6,10 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Search, Edit, Eye, MapPin, Phone, Mail, ExternalLink, Menu, Users } from 'lucide-react';
+import { Search, Edit, Eye, MapPin, Phone, Mail, ExternalLink, Menu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import AdminMenuManager from './AdminMenuManager';
-import AdminOwnershipManager from './AdminOwnershipManager';
 
 interface Restaurant {
   id: string;
@@ -37,7 +36,7 @@ const AdminRestaurantManager = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredRestaurants, setFilteredRestaurants] = useState<Restaurant[]>([]);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
-  const [activeTab, setActiveTab] = useState<'list' | 'menu' | 'ownership'>('list');
+  const [activeTab, setActiveTab] = useState<'list' | 'menu'>('list');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -94,11 +93,6 @@ const AdminRestaurantManager = () => {
     setActiveTab('menu');
   };
 
-  const handleManageOwnership = (restaurant: Restaurant) => {
-    setSelectedRestaurant(restaurant);
-    setActiveTab('ownership');
-  };
-
   const handleBackToList = () => {
     setActiveTab('list');
     setSelectedRestaurant(null);
@@ -147,22 +141,6 @@ const AdminRestaurantManager = () => {
           </h2>
         </div>
         <AdminMenuManager restaurant={selectedRestaurant} />
-      </div>
-    );
-  }
-
-  if (activeTab === 'ownership' && selectedRestaurant) {
-    return (
-      <div className="space-y-4">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" onClick={handleBackToList}>
-            ← Back to Restaurants
-          </Button>
-          <h2 className="text-xl font-semibold">
-            Managing Ownership for {selectedRestaurant.name}
-          </h2>
-        </div>
-        <AdminOwnershipManager restaurant={selectedRestaurant} onUpdate={fetchRestaurants} />
       </div>
     );
   }
@@ -279,15 +257,6 @@ const AdminRestaurantManager = () => {
                     >
                       <Menu className="h-3 w-3" />
                       Menu
-                    </Button>
-                    <Button
-                      onClick={() => handleManageOwnership(restaurant)}
-                      size="sm"
-                      variant="outline"
-                      className="flex items-center gap-1"
-                    >
-                      <Users className="h-3 w-3" />
-                      Ownership
                     </Button>
                     {restaurant.website && (
                       <Button
