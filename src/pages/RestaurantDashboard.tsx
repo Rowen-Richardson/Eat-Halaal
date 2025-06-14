@@ -4,16 +4,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import Header from '@/components/Header';
-import { useAnalytics } from '@/hooks/useAnalytics';
-import { useSubscription } from '@/hooks/useSubscription';
-import DashboardHeader from '@/components/dashboard/DashboardHeader';
-import StatsSection from '@/components/dashboard/StatsSection';
-import KeyFeaturesSection from '@/components/dashboard/KeyFeaturesSection';
-import TabsSection from '@/components/dashboard/TabsSection';
+import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
+import RestaurantOverview from '@/components/dashboard/RestaurantOverview';
 import MenuVisibilitySettings from '@/components/MenuVisibilitySettings';
 import StaffManagement from '@/components/StaffManagement';
 import { Card, CardContent } from '@/components/ui/card';
-import { Shield, Clock, AlertCircle } from 'lucide-react';
+import { Shield, Clock, AlertCircle, Menu } from 'lucide-react';
 
 interface Restaurant {
   id: string;
@@ -42,17 +38,10 @@ const RestaurantDashboard = () => {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [userClaim, setUserClaim] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [analyticsRange, setAnalyticsRange] = useState('30');
-  const [receipts, setReceipts] = useState([]);
   const [hasAccess, setHasAccess] = useState(false);
   const [userRoles, setUserRoles] = useState<string[]>([]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   
-  const { subscription, hasFeature } = useSubscription();
-  const { data: analyticsData, loading: analyticsLoading } = useAnalytics(
-    restaurant?.id || '', 
-    parseInt(analyticsRange)
-  );
-
   useEffect(() => {
     if (user?.id) {
       fetchRestaurantData();
@@ -289,41 +278,48 @@ const RestaurantDashboard = () => {
     <div className="min-h-screen bg-gray-50">
       <Header />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="space-y-8">
-          {/* Restaurant Header - using user and isAdmin props instead of restaurant */}
-          <DashboardHeader user={user} isAdmin={isAdmin} />
+      <div className="flex">
+        {/* Sidebar */}
+        <DashboardSidebar 
+          userType="restaurant" 
+          collapsed={sidebarCollapsed}
+        />
+        
+        {/* Main Content */}
+        <div className="flex-1 overflow-hidden">
+          {/* Mobile Header */}
+          <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+            <h1 className="text-lg font-semibold">Restaurant Dashboard</h1>
+            <div></div>
+          </div>
 
-          {/* Stats Section */}
-          <StatsSection
-            analyticsLoading={analyticsLoading}
-            getTotalViews={getTotalViews}
-            getTotalEngagement={getTotalEngagement}
-            restaurant={restaurant}
-          />
+          <div className="p-6 space-y-8">
+            {/* Welcome Header */}
+            <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-xl p-6 border border-green-200">
+              <h1 className="text-2xl font-bold text-gray-900 mb-2">
+                {restaurant.name} Dashboard 🏪
+              </h1>
+              <p className="text-gray-600">
+                Manage your restaurant, track performance, and engage with customers.
+              </p>
+            </div>
 
-          {/* Dashboard Tabs */}
-          <TabsSection
-            hasFeature={hasFeatureBoolean}
-            analyticsRange={analyticsRange}
-            setAnalyticsRange={setAnalyticsRange}
-            analyticsData={analyticsData || []}
-            receipts={receipts}
-          />
+            {/* Overview Section */}
+            <RestaurantOverview />
 
-          {/* Staff Management Section */}
-          <StaffManagement restaurantId={restaurant.id} />
-
-          {/* Menu Visibility Settings */}
-          <MenuVisibilitySettings restaurantId={restaurant.id} />
-
-          {/* Key Features Section */}
-          <KeyFeaturesSection
-            restaurantId={restaurant.id}
-            verificationStatus={restaurant.verification_status}
-            certificateUrl={restaurant.halaal_certificate_image_url}
-            onStatusUpdate={fetchRestaurantData}
-          />
+            {/* Additional Dashboard Sections */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <StaffManagement restaurantId={restaurant.id} />
+              <MenuVisibilitySettings restaurantId={restaurant.id} />
+            </div>
+          </div>
         </div>
       </div>
     </div>

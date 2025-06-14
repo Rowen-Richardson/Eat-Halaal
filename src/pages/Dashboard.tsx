@@ -3,21 +3,22 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import Header from '@/components/Header';
-import DashboardHeader from '@/components/dashboard/DashboardHeader';
-import ReviewSummaryPanel from '@/components/dashboard/ReviewSummaryPanel';
+import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
+import ReviewerOverview from '@/components/dashboard/ReviewerOverview';
 import ActivityFeed from '@/components/dashboard/ActivityFeed';
 import MyReviews from '@/components/dashboard/MyReviews';
 import DiscoveryTools from '@/components/dashboard/DiscoveryTools';
 import SavedRestaurants from '@/components/dashboard/SavedRestaurants';
-import AchievementsPanel from '@/components/dashboard/AchievementsPanel';
 import QuickAddReview from '@/components/dashboard/QuickAddReview';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Menu } from 'lucide-react';
 
 const Dashboard = () => {
   const { user } = useAuth();
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -74,37 +75,57 @@ const Dashboard = () => {
     <div className="min-h-screen bg-gray-50">
       <Header />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Dashboard Header with Welcome Message */}
-        <DashboardHeader user={user} isAdmin={isAdmin} />
-
-        {/* Main Dashboard Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
-          {/* Left Column - Main Content */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Review Summary Panel */}
-            <ReviewSummaryPanel />
-            
-            {/* Activity Feed */}
-            <ActivityFeed />
-            
-            {/* My Reviews */}
-            <MyReviews />
+      <div className="flex">
+        {/* Sidebar */}
+        <DashboardSidebar 
+          userType="reviewer" 
+          collapsed={sidebarCollapsed}
+        />
+        
+        {/* Main Content */}
+        <div className="flex-1 overflow-hidden">
+          {/* Mobile Header */}
+          <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+            <h1 className="text-lg font-semibold">Dashboard</h1>
+            <div></div>
           </div>
 
-          {/* Right Column - Sidebar */}
-          <div className="space-y-8">
-            {/* Quick Add Review */}
-            <QuickAddReview />
-            
-            {/* Discovery Tools */}
-            <DiscoveryTools />
-            
-            {/* Saved Restaurants */}
-            <SavedRestaurants />
-            
-            {/* Achievements & Gamification */}
-            <AchievementsPanel />
+          <div className="p-6 space-y-8">
+            {/* Welcome Header */}
+            <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-xl p-6 border border-green-200">
+              <h1 className="text-2xl font-bold text-gray-900 mb-2">
+                Welcome back! 👋
+              </h1>
+              <p className="text-gray-600">
+                Ready to discover amazing halaal restaurants and share your experiences?
+              </p>
+            </div>
+
+            {/* Overview Section */}
+            <ReviewerOverview />
+
+            {/* Main Dashboard Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Left Column - Main Content */}
+              <div className="lg:col-span-2 space-y-8">
+                <ActivityFeed />
+                <MyReviews />
+              </div>
+
+              {/* Right Column - Sidebar */}
+              <div className="space-y-8">
+                <QuickAddReview />
+                <DiscoveryTools />
+                <SavedRestaurants />
+              </div>
+            </div>
           </div>
         </div>
       </div>
