@@ -142,7 +142,7 @@ const AddRestaurant = () => {
   };
 
   const checkForDuplicates = async () => {
-    // Only check for duplicates if we have basic info, but don't block submission
+    // Only check for duplicates if we have basic info
     if (!formData.name || !formData.address || !formData.city) {
       return false;
     }
@@ -172,9 +172,9 @@ const AddRestaurant = () => {
     setLoading(true);
 
     try {
-      // Prepare only the fields that exist in the database
+      // Prepare restaurant data for database insertion
       const restaurantData = {
-        name: formData.name || 'Restaurant', // Provide default if empty
+        name: formData.name || 'Restaurant',
         address: formData.address || 'Address not provided',
         city: formData.city || 'City not provided',
         province: formData.province,
@@ -193,7 +193,10 @@ const AddRestaurant = () => {
         owner_id: user?.id || null,
         is_verified: false,
         is_active: true,
-        verification_status: 'approved'
+        // Use 'pending' instead of 'approved' - this should match the database constraint
+        verification_status: 'pending',
+        // Set claim status based on whether user claims ownership
+        claim_status: formData.is_owner ? 'pending' : 'unclaimed'
       };
 
       console.log('Submitting restaurant data:', restaurantData);
@@ -210,6 +213,30 @@ const AddRestaurant = () => {
       }
 
       console.log('Restaurant added successfully:', data);
+      
+      // If user claims ownership, create a restaurant claim
+      if (formData.is_owner && data?.id) {
+        const claimData = {
+          restaurant_id: data.id,
+          user_id: user?.id,
+          business_email: formData.email || '',
+          business_phone: formData.phone || '',
+          halaal_certificate_expiry_date: formData.halaal_certificate_expiry_date || null,
+          status: 'pending'
+        };
+
+        const { error: claimError } = await supabase
+          .from('restaurant_claims')
+          .insert([claimData]);
+
+        if (claimError) {
+          console.error('Error creating restaurant claim:', claimError);
+          // Don't fail the whole submission for claim errors
+        } else {
+          console.log('Restaurant claim created successfully');
+        }
+      }
+
       toast.success('Restaurant added successfully! It\'s now live on Eat Halaal.');
       navigate('/restaurants');
     } catch (error) {
@@ -223,9 +250,15 @@ const AddRestaurant = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Minimal validation - only check terms acceptance
+    // Basic validation
     if (!termsAccepted) {
       toast.error('Please accept the terms and conditions');
+      return;
+    }
+
+    // Additional validation for owner claims
+    if (formData.is_owner && !formData.owner_name.trim()) {
+      toast.error('Please enter the owner name');
       return;
     }
 
@@ -539,13 +572,16 @@ const AddRestaurant = () => {
                 {formData.is_owner && (
                   <div className="space-y-6 p-4 bg-green-50 rounded-lg border border-green-200">
                     <div>
-                      <Label htmlFor="owner_name" className="text-sm font-medium text-gray-700">Owner Name</Label>
+                      <Label htmlFor="owner_name" className="text-sm font-medium text-gray-700">
+                        Owner Name <span className="text-red-500">*</span>
+                      </Label>
                       <Input
                         id="owner_name"
                         value={formData.owner_name}
                         onChange={(e) => handleInputChange('owner_name', e.target.value)}
                         className="mt-1"
                         placeholder="Full name as on ID"
+                        required={formData.is_owner}
                       />
                     </div>
 
