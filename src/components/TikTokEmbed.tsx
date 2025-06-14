@@ -50,9 +50,6 @@ const TikTokEmbed = ({ url, className = "" }: TikTokEmbedProps) => {
             className="rounded-lg"
             title="TikTok Review"
           />
-          <div className="mt-2 text-xs text-gray-500 text-center">
-            TikTok Review • Content may be reposted with credit
-          </div>
         </div>
       ) : (
         <div className="bg-gray-100 border border-gray-200 rounded-lg p-4 text-center">
@@ -67,9 +64,6 @@ const TikTokEmbed = ({ url, className = "" }: TikTokEmbedProps) => {
           >
             Watch on TikTok
           </a>
-          <div className="mt-2 text-xs text-gray-500">
-            Content may be reposted with credit
-          </div>
         </div>
       )}
     </div>
