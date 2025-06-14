@@ -1,10 +1,9 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { TrendingUp, Eye, Fire, Clock } from 'lucide-react';
+import { TrendingUp, Eye, Flame, Clock } from 'lucide-react';
 
 interface MenuAnalyticsProps {
   restaurantId: string;
@@ -120,7 +119,7 @@ const MenuAnalytics = ({ restaurantId }: MenuAnalyticsProps) => {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
-              <Fire className="h-4 w-4 text-orange-600" />
+              <Flame className="h-4 w-4 text-orange-600" />
               <div>
                 <p className="text-sm text-gray-600">Available</p>
                 <p className="text-xl font-bold">
