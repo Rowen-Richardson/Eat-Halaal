@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,10 +25,9 @@ interface RestaurantClaim {
     address: string;
     city: string;
     province: string;
-  };
+  } | null;
   profiles: {
     full_name: string | null;
-    user_type: string | null;
   } | null;
 }
 
@@ -57,8 +55,7 @@ const AdminClaimsManager = () => {
             province
           ),
           profiles (
-            full_name,
-            user_type
+            full_name
           )
         `)
         .order('created_at', { ascending: false });
@@ -206,14 +203,19 @@ const AdminClaimsManager = () => {
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
-                      <h3 className="font-semibold text-lg">{claim.restaurants.name}</h3>
+                      <h3 className="font-semibold text-lg">{claim.restaurants?.name || 'Unknown Restaurant'}</h3>
                       {getStatusBadge(claim.status)}
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                       <div>
                         <p className="text-sm text-gray-500">Restaurant Location</p>
-                        <p className="font-medium">{claim.restaurants.address}, {claim.restaurants.city}</p>
+                        <p className="font-medium">
+                          {claim.restaurants ? 
+                            `${claim.restaurants.address}, ${claim.restaurants.city}` : 
+                            'Location not available'
+                          }
+                        </p>
                       </div>
                       <div>
                         <p className="text-sm text-gray-500">Claimant</p>
@@ -307,7 +309,7 @@ const AdminClaimsManager = () => {
                             <DialogTitle>Reject Claim</DialogTitle>
                           </DialogHeader>
                           <div className="space-y-4">
-                            <p>Are you sure you want to reject the claim for {claim.restaurants.name}?</p>
+                            <p>Are you sure you want to reject the claim for {claim.restaurants?.name || 'this restaurant'}?</p>
                             <div>
                               <Label htmlFor="rejection_reason">Rejection Reason *</Label>
                               <Textarea
