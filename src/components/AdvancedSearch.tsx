@@ -133,12 +133,12 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
               {/* Location */}
               <div>
                 <Label htmlFor="city">City</Label>
-                <Select value={filters.city} onValueChange={(value) => handleFilterChange('city', value)}>
+                <Select value={filters.city} onValueChange={(value) => handleFilterChange('city', value === 'all_cities' ? '' : value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select city" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Cities</SelectItem>
+                    <SelectItem value="all_cities">All Cities</SelectItem>
                     {cities.map(city => (
                       <SelectItem key={city} value={city}>{city}</SelectItem>
                     ))}
@@ -149,12 +149,12 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
               {/* Cuisine Type */}
               <div>
                 <Label htmlFor="cuisine">Cuisine Type</Label>
-                <Select value={filters.cuisineType} onValueChange={(value) => handleFilterChange('cuisineType', value)}>
+                <Select value={filters.cuisineType} onValueChange={(value) => handleFilterChange('cuisineType', value === 'all_cuisines' ? '' : value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select cuisine" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Cuisines</SelectItem>
+                    <SelectItem value="all_cuisines">All Cuisines</SelectItem>
                     {cuisineTypes.map(cuisine => (
                       <SelectItem key={cuisine} value={cuisine}>{cuisine}</SelectItem>
                     ))}
@@ -165,12 +165,12 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
               {/* Restaurant Type */}
               <div>
                 <Label htmlFor="type">Restaurant Type</Label>
-                <Select value={filters.restaurantType} onValueChange={(value) => handleFilterChange('restaurantType', value)}>
+                <Select value={filters.restaurantType} onValueChange={(value) => handleFilterChange('restaurantType', value === 'all_types' ? '' : value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Types</SelectItem>
+                    <SelectItem value="all_types">All Types</SelectItem>
                     {restaurantTypes.map(type => (
                       <SelectItem key={type} value={type}>
                         {formatRestaurantType(type)}
@@ -183,12 +183,12 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
               {/* Price Range */}
               <div>
                 <Label htmlFor="price">Price Range</Label>
-                <Select value={filters.priceRange} onValueChange={(value) => handleFilterChange('priceRange', value)}>
+                <Select value={filters.priceRange} onValueChange={(value) => handleFilterChange('priceRange', value === 'any_price' ? '' : value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select price range" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Any Price</SelectItem>
+                    <SelectItem value="any_price">Any Price</SelectItem>
                     {priceRanges.map(price => (
                       <SelectItem key={price} value={price}>
                         {price} - {price === 'R' ? 'Budget' : price === 'RR' ? 'Moderate' : price === 'RRR' ? 'Expensive' : 'Very Expensive'}
@@ -201,12 +201,12 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
               {/* Rating */}
               <div>
                 <Label htmlFor="rating">Minimum Rating</Label>
-                <Select value={filters.minRating.toString()} onValueChange={(value) => handleFilterChange('minRating', parseInt(value))}>
+                <Select value={filters.minRating.toString()} onValueChange={(value) => handleFilterChange('minRating', value === 'any_rating' ? 0 : parseInt(value))}>
                   <SelectTrigger>
                     <SelectValue placeholder="Any rating" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="0">Any Rating</SelectItem>
+                    <SelectItem value="any_rating">Any Rating</SelectItem>
                     <SelectItem value="3">3+ Stars</SelectItem>
                     <SelectItem value="4">4+ Stars</SelectItem>
                     <SelectItem value="5">5 Stars</SelectItem>
