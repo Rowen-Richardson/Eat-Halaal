@@ -12,7 +12,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
-import MultiSelectDropdown from '@/components/MultiSelectDropdown';
 import { Upload, Phone, Globe, Camera, FileText, Shield } from 'lucide-react';
 
 interface FormData {
@@ -28,8 +27,8 @@ interface FormData {
   instagram: string;
   tiktok: string;
   facebook: string;
-  restaurant_type: string[];
-  cuisine_type: string[];
+  restaurant_type: string;
+  cuisine_type: string;
   certification_body: string;
   cert_expiry_date: string;
   is_owner: boolean;
@@ -54,8 +53,8 @@ const AddRestaurant = () => {
     instagram: '',
     tiktok: '',
     facebook: '',
-    restaurant_type: [],
-    cuisine_type: [],
+    restaurant_type: '',
+    cuisine_type: '',
     certification_body: '',
     cert_expiry_date: '',
     is_owner: false,
@@ -80,27 +79,27 @@ const AddRestaurant = () => {
   ];
 
   const restaurantTypes = [
-    { value: 'fast_food', label: 'Fast Food' },
-    { value: 'casual_dining', label: 'Sit-In' },
-    { value: 'takeaway', label: 'Takeaway' },
-    { value: 'fine_dining', label: 'Fine Dining' },
-    { value: 'food_truck', label: 'Food Truck' },
-    { value: 'bakery', label: 'Bakery' }
+    'Fast Food',
+    'Sit-In',
+    'Takeaway',
+    'Fine Dining',
+    'Food Truck',
+    'Bakery'
   ];
 
   const cuisineTypes = [
-    { value: 'middle eastern', label: 'Middle Eastern' },
-    { value: 'indian', label: 'Indian' },
-    { value: 'american', label: 'American' },
-    { value: 'chinese', label: 'Chinese' },
-    { value: 'turkish', label: 'Turkish' },
-    { value: 'italian', label: 'Italian' },
-    { value: 'mexican', label: 'Mexican' },
-    { value: 'thai', label: 'Thai' },
-    { value: 'mediterranean', label: 'Mediterranean' },
-    { value: 'pakistani', label: 'Pakistani' },
-    { value: 'lebanese', label: 'Lebanese' },
-    { value: 'other', label: 'Other' }
+    'Middle Eastern',
+    'Indian',
+    'American',
+    'Chinese',
+    'Turkish',
+    'Italian',
+    'Mexican',
+    'Thai',
+    'Mediterranean',
+    'Pakistani',
+    'Lebanese',
+    'Other'
   ];
 
   const certificationBodies = [
@@ -194,8 +193,8 @@ const AddRestaurant = () => {
         instagram: formData.instagram,
         facebook: formData.facebook,
         tiktok: formData.tiktok,
-        restaurant_type: formData.restaurant_type[0] as any || 'casual_dining',
-        cuisine_type: formData.cuisine_type.join(',').toLowerCase(),
+        restaurant_type: formData.restaurant_type as any || 'casual_dining',
+        cuisine_type: formData.cuisine_type.toLowerCase(),
         price_range: '',
         is_halaal_certified: !!certificateFile,
         halaal_certificate_url: certificateUrl,
@@ -234,283 +233,227 @@ const AddRestaurant = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-50">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-green-100">
       <Header />
       
       <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Page Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-green-800 mb-2">Add a Restaurant</h1>
-          <p className="text-green-600 text-lg">Can't find your favourite Halaal spot? Help others by listing it here!</p>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent mb-2">
+            Add a Restaurant
+          </h1>
+          <p className="text-green-700 text-lg">Can't find your favourite Halaal spot? Help others by listing it here!</p>
         </div>
 
-        <Card className="shadow-xl border-green-200">
-          <CardHeader className="bg-green-600 text-white">
+        <Card className="shadow-2xl border-green-200 bg-gradient-to-br from-white to-green-50/30">
+          <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white">
             <CardTitle className="text-2xl">Restaurant Details</CardTitle>
           </CardHeader>
-          <CardContent className="p-8 space-y-8">
+          <CardContent className="p-8 space-y-6">
             
-            {/* Basic Information */}
-            <div className="space-y-6">
-              <h3 className="text-xl font-semibold text-green-800 border-b border-green-200 pb-2">Basic Information</h3>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <Label htmlFor="name" className="text-green-700 font-medium">Restaurant Name *</Label>
-                  <Input
-                    id="name"
-                    value={formData.name}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
-                    placeholder="Enter restaurant name"
-                    className="border-green-300 focus:border-green-500"
-                    required
-                  />
-                </div>
-                
-                <div>
-                  <Label htmlFor="phone" className="text-green-700 font-medium">Phone Number</Label>
-                  <Input
-                    id="phone"
-                    value={formData.phone}
-                    onChange={(e) => handleInputChange('phone', e.target.value)}
-                    placeholder="Enter phone number"
-                    className="border-green-300 focus:border-green-500"
-                  />
-                </div>
-              </div>
-
+            {/* Restaurant Name & Description */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <Label htmlFor="description" className="text-green-700 font-medium">Description (Optional)</Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => handleInputChange('description', e.target.value)}
-                  placeholder="Brief description of the restaurant"
-                  className="border-green-300 focus:border-green-500"
-                />
-              </div>
-            </div>
-
-            {/* Location Details */}
-            <div className="space-y-6">
-              <h3 className="text-xl font-semibold text-green-800 border-b border-green-200 pb-2">Location Details</h3>
-              
-              <div>
-                <Label htmlFor="address" className="text-green-700 font-medium">Street Address *</Label>
+                <Label htmlFor="name" className="text-green-700 font-medium">Restaurant Name *</Label>
                 <Input
-                  id="address"
-                  value={formData.address}
-                  onChange={(e) => handleInputChange('address', e.target.value)}
-                  placeholder="Enter street address"
-                  className="border-green-300 focus:border-green-500"
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => handleInputChange('name', e.target.value)}
+                  placeholder="Enter restaurant name"
+                  className="border-green-300 focus:border-green-500 bg-white/80"
                   required
                 />
               </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div>
-                  <Label htmlFor="city" className="text-green-700 font-medium">City *</Label>
-                  <Input
-                    id="city"
-                    value={formData.city}
-                    onChange={(e) => handleInputChange('city', e.target.value)}
-                    placeholder="Enter city"
-                    className="border-green-300 focus:border-green-500"
-                    required
-                  />
-                </div>
-                
-                <div>
-                  <Label htmlFor="province" className="text-green-700 font-medium">Province *</Label>
-                  <Select value={formData.province} onValueChange={(value) => handleInputChange('province', value)}>
-                    <SelectTrigger className="border-green-300 focus:border-green-500">
-                      <SelectValue placeholder="Select province" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white">
-                      {provinces.map(province => (
-                        <SelectItem key={province} value={province}>{province}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div>
+                <Label htmlFor="phone" className="text-green-700 font-medium">Phone Number</Label>
+                <Input
+                  id="phone"
+                  value={formData.phone}
+                  onChange={(e) => handleInputChange('phone', e.target.value)}
+                  placeholder="Enter phone number"
+                  className="border-green-300 focus:border-green-500 bg-white/80"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="description" className="text-green-700 font-medium">Description (Optional)</Label>
+              <Textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) => handleInputChange('description', e.target.value)}
+                placeholder="Brief description of the restaurant"
+                className="border-green-300 focus:border-green-500 bg-white/80"
+              />
+            </div>
+
+            {/* Address & Location */}
+            <div>
+              <Label htmlFor="address" className="text-green-700 font-medium">Street Address *</Label>
+              <Input
+                id="address"
+                value={formData.address}
+                onChange={(e) => handleInputChange('address', e.target.value)}
+                placeholder="Enter street address"
+                className="border-green-300 focus:border-green-500 bg-white/80"
+                required
+              />
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <Label htmlFor="city" className="text-green-700 font-medium">City *</Label>
+                <Input
+                  id="city"
+                  value={formData.city}
+                  onChange={(e) => handleInputChange('city', e.target.value)}
+                  placeholder="Enter city"
+                  className="border-green-300 focus:border-green-500 bg-white/80"
+                  required
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="province" className="text-green-700 font-medium">Province *</Label>
+                <Select value={formData.province} onValueChange={(value) => handleInputChange('province', value)}>
+                  <SelectTrigger className="border-green-300 focus:border-green-500 bg-white/80">
+                    <SelectValue placeholder="Select province" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white border-green-200">
+                    {provinces.map(province => (
+                      <SelectItem key={province} value={province}>{province}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
             {/* Contact Information */}
-            <div className="space-y-6">
-              <h3 className="text-xl font-semibold text-green-800 border-b border-green-200 pb-2 flex items-center gap-2">
-                <Phone className="h-5 w-5" />
-                Contact Information
-              </h3>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <Label htmlFor="whatsapp" className="text-green-700 font-medium">WhatsApp (Optional)</Label>
-                  <Input
-                    id="whatsapp"
-                    value={formData.whatsapp}
-                    onChange={(e) => handleInputChange('whatsapp', e.target.value)}
-                    placeholder="Enter WhatsApp number"
-                    className="border-green-300 focus:border-green-500"
-                  />
-                </div>
-                
-                <div>
-                  <Label htmlFor="email" className="text-green-700 font-medium">Email (Optional)</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => handleInputChange('email', e.target.value)}
-                    placeholder="Enter email address"
-                    className="border-green-300 focus:border-green-500"
-                  />
-                </div>
-              </div>
-              
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <Label htmlFor="website" className="text-green-700 font-medium">Website (Optional)</Label>
+                <Label htmlFor="whatsapp" className="text-green-700 font-medium">WhatsApp (Optional)</Label>
                 <Input
-                  id="website"
-                  value={formData.website}
-                  onChange={(e) => handleInputChange('website', e.target.value)}
-                  placeholder="Enter website URL"
-                  className="border-green-300 focus:border-green-500"
+                  id="whatsapp"
+                  value={formData.whatsapp}
+                  onChange={(e) => handleInputChange('whatsapp', e.target.value)}
+                  placeholder="Enter WhatsApp number"
+                  className="border-green-300 focus:border-green-500 bg-white/80"
                 />
               </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div>
-                  <Label htmlFor="instagram" className="text-green-700 font-medium">Instagram</Label>
-                  <Input
-                    id="instagram"
-                    value={formData.instagram}
-                    onChange={(e) => handleInputChange('instagram', e.target.value)}
-                    placeholder="@username"
-                    className="border-green-300 focus:border-green-500"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="tiktok" className="text-green-700 font-medium">TikTok</Label>
-                  <Input
-                    id="tiktok"
-                    value={formData.tiktok}
-                    onChange={(e) => handleInputChange('tiktok', e.target.value)}
-                    placeholder="@username"
-                    className="border-green-300 focus:border-green-500"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="facebook" className="text-green-700 font-medium">Facebook</Label>
-                  <Input
-                    id="facebook"
-                    value={formData.facebook}
-                    onChange={(e) => handleInputChange('facebook', e.target.value)}
-                    placeholder="Page name"
-                    className="border-green-300 focus:border-green-500"
-                  />
-                </div>
+              <div>
+                <Label htmlFor="email" className="text-green-700 font-medium">Email (Optional)</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => handleInputChange('email', e.target.value)}
+                  placeholder="Enter email address"
+                  className="border-green-300 focus:border-green-500 bg-white/80"
+                />
+              </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="website" className="text-green-700 font-medium">Website (Optional)</Label>
+              <Input
+                id="website"
+                value={formData.website}
+                onChange={(e) => handleInputChange('website', e.target.value)}
+                placeholder="Enter website URL"
+                className="border-green-300 focus:border-green-500 bg-white/80"
+              />
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <Label htmlFor="instagram" className="text-green-700 font-medium">Instagram</Label>
+                <Input
+                  id="instagram"
+                  value={formData.instagram}
+                  onChange={(e) => handleInputChange('instagram', e.target.value)}
+                  placeholder="@username"
+                  className="border-green-300 focus:border-green-500 bg-white/80"
+                />
+              </div>
+              <div>
+                <Label htmlFor="tiktok" className="text-green-700 font-medium">TikTok</Label>
+                <Input
+                  id="tiktok"
+                  value={formData.tiktok}
+                  onChange={(e) => handleInputChange('tiktok', e.target.value)}
+                  placeholder="@username"
+                  className="border-green-300 focus:border-green-500 bg-white/80"
+                />
+              </div>
+              <div>
+                <Label htmlFor="facebook" className="text-green-700 font-medium">Facebook</Label>
+                <Input
+                  id="facebook"
+                  value={formData.facebook}
+                  onChange={(e) => handleInputChange('facebook', e.target.value)}
+                  placeholder="Page name"
+                  className="border-green-300 focus:border-green-500 bg-white/80"
+                />
               </div>
             </div>
 
             {/* Restaurant Type & Cuisine */}
-            <div className="space-y-6">
-              <h3 className="text-xl font-semibold text-green-800 border-b border-green-200 pb-2">Restaurant Type & Cuisine</h3>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <Label className="text-green-700 font-medium">Restaurant Type</Label>
-                  <MultiSelectDropdown
-                    options={restaurantTypes}
-                    selectedValues={formData.restaurant_type}
-                    onSelectionChange={(values) => handleInputChange('restaurant_type', values)}
-                    placeholder="Select restaurant type(s)"
-                    searchPlaceholder="Search restaurant types..."
-                  />
-                </div>
-                
-                <div>
-                  <Label className="text-green-700 font-medium">Cuisine Type</Label>
-                  <MultiSelectDropdown
-                    options={cuisineTypes}
-                    selectedValues={formData.cuisine_type}
-                    onSelectionChange={(values) => handleInputChange('cuisine_type', values)}
-                    placeholder="Select cuisine type(s)"
-                    searchPlaceholder="Search cuisine types..."
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Halaal Certification */}
-            <div className="space-y-6">
-              <h3 className="text-xl font-semibold text-green-800 border-b border-green-200 pb-2 flex items-center gap-2">
-                <Shield className="h-5 w-5" />
-                Halaal Certification
-              </h3>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <Label htmlFor="certificate" className="text-green-700 font-medium">Upload Certificate (Image or PDF)</Label>
-                  <input
-                    id="certificate"
-                    type="file"
-                    accept="image/*,.pdf"
-                    onChange={(e) => handleFileUpload(e.target.files, 'certificate')}
-                    className="block w-full text-sm text-green-700 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 border border-green-300 rounded-md"
-                  />
-                  {certificateFile && (
-                    <p className="text-sm text-green-600 mt-1">✓ {certificateFile.name}</p>
-                  )}
-                </div>
-                
-                <div>
-                  <Label htmlFor="certification_body" className="text-green-700 font-medium">Certification Body</Label>
-                  <Select value={formData.certification_body} onValueChange={(value) => handleInputChange('certification_body', value)}>
-                    <SelectTrigger className="border-green-300 focus:border-green-500">
-                      <SelectValue placeholder="Select certification body" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white">
-                      {certificationBodies.map(body => (
-                        <SelectItem key={body} value={body}>{body}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <Label className="text-green-700 font-medium">Restaurant Type</Label>
+                <Select value={formData.restaurant_type} onValueChange={(value) => handleInputChange('restaurant_type', value)}>
+                  <SelectTrigger className="border-green-300 focus:border-green-500 bg-white/80">
+                    <SelectValue placeholder="Select restaurant type" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white border-green-200">
+                    {restaurantTypes.map(type => (
+                      <SelectItem key={type} value={type.toLowerCase().replace(' ', '_')}>{type}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               
               <div>
-                <Label htmlFor="cert_expiry" className="text-green-700 font-medium">Certificate Expiry Date</Label>
-                <Input
-                  id="cert_expiry"
-                  type="date"
-                  value={formData.cert_expiry_date}
-                  onChange={(e) => handleInputChange('cert_expiry_date', e.target.value)}
-                  className="border-green-300 focus:border-green-500"
-                />
+                <Label className="text-green-700 font-medium">Cuisine Type</Label>
+                <Select value={formData.cuisine_type} onValueChange={(value) => handleInputChange('cuisine_type', value)}>
+                  <SelectTrigger className="border-green-300 focus:border-green-500 bg-white/80">
+                    <SelectValue placeholder="Select cuisine type" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white border-green-200">
+                    {cuisineTypes.map(cuisine => (
+                      <SelectItem key={cuisine} value={cuisine.toLowerCase()}>{cuisine}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
-            {/* Photos */}
-            <div className="space-y-6">
-              <h3 className="text-xl font-semibold text-green-800 border-b border-green-200 pb-2 flex items-center gap-2">
-                <Camera className="h-5 w-5" />
-                Photos (Optional but Encouraged)
-              </h3>
-              
-              <div>
-                <Label htmlFor="photos" className="text-green-700 font-medium">Upload Restaurant Photos</Label>
-                <input
-                  id="photos"
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={(e) => handleFileUpload(e.target.files, 'images')}
-                  className="block w-full text-sm text-green-700 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 border border-green-300 rounded-md"
-                />
-                <p className="text-xs text-green-600 mt-1">Max 5 images, up to 5MB each</p>
+            {/* Photos Upload Box */}
+            <div>
+              <Label htmlFor="photos" className="text-green-700 font-medium">Restaurant Photos (Optional but Encouraged)</Label>
+              <div className="mt-2 border-2 border-dashed border-green-300 rounded-lg p-6 bg-gradient-to-br from-white to-green-50/50 hover:border-green-400 transition-colors">
+                <div className="text-center">
+                  <Camera className="mx-auto h-12 w-12 text-green-400 mb-3" />
+                  <div className="flex text-sm text-green-600">
+                    <label htmlFor="photos" className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-green-500">
+                      <span>Upload photos</span>
+                      <input
+                        id="photos"
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={(e) => handleFileUpload(e.target.files, 'images')}
+                        className="sr-only"
+                      />
+                    </label>
+                    <p className="pl-1">or drag and drop</p>
+                  </div>
+                  <p className="text-xs text-green-500">PNG, JPG, GIF up to 5MB each (max 5 images)</p>
+                </div>
                 {selectedImages.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 mt-2">
+                  <div className="mt-4 grid grid-cols-3 gap-2">
                     {selectedImages.map((file, index) => (
                       <div key={index} className="relative">
                         <img
@@ -525,22 +468,20 @@ const AddRestaurant = () => {
               </div>
             </div>
 
-            {/* Ownership Status */}
-            <div className="space-y-6">
-              <h3 className="text-xl font-semibold text-green-800 border-b border-green-200 pb-2">Ownership Status</h3>
-              
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="is_owner"
-                  checked={formData.is_owner}
-                  onCheckedChange={(checked) => handleInputChange('is_owner', checked)}
-                  className="border-green-300"
-                />
-                <Label htmlFor="is_owner" className="text-green-700 font-medium">Are you the owner of this restaurant?</Label>
-              </div>
-              
-              {formData.is_owner && (
-                <div className="space-y-4 p-6 bg-green-50 rounded-lg border border-green-200">
+            {/* Ownership & Halaal Certification */}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="is_owner"
+                checked={formData.is_owner}
+                onCheckedChange={(checked) => handleInputChange('is_owner', checked)}
+                className="border-green-300"
+              />
+              <Label htmlFor="is_owner" className="text-green-700 font-medium">Are you the owner of this restaurant?</Label>
+            </div>
+            
+            {formData.is_owner && (
+              <div className="space-y-6 p-6 bg-gradient-to-br from-green-50 to-emerald-50/50 rounded-lg border border-green-200">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="owner_name" className="text-green-700 font-medium">Your Full Name</Label>
                     <Input
@@ -548,7 +489,7 @@ const AddRestaurant = () => {
                       value={formData.owner_name}
                       onChange={(e) => handleInputChange('owner_name', e.target.value)}
                       placeholder="Enter your full name"
-                      className="border-green-300 focus:border-green-500"
+                      className="border-green-300 focus:border-green-500 bg-white/80"
                     />
                   </div>
                   <div>
@@ -558,15 +499,77 @@ const AddRestaurant = () => {
                       value={formData.owner_id}
                       onChange={(e) => handleInputChange('owner_id', e.target.value)}
                       placeholder="Enter your ID number"
-                      className="border-green-300 focus:border-green-500"
+                      className="border-green-300 focus:border-green-500 bg-white/80"
                     />
                   </div>
                 </div>
-              )}
-            </div>
+
+                {/* Halaal Certification Section */}
+                <div className="space-y-4 pt-4 border-t border-green-200">
+                  <h4 className="text-lg font-semibold text-green-800 flex items-center gap-2">
+                    <Shield className="h-5 w-5" />
+                    Halaal Certification
+                  </h4>
+                  
+                  {/* Certificate Upload Box */}
+                  <div>
+                    <Label htmlFor="certificate" className="text-green-700 font-medium">Upload Certificate (Image or PDF)</Label>
+                    <div className="mt-2 border-2 border-dashed border-green-300 rounded-lg p-6 bg-gradient-to-br from-white to-green-50/50 hover:border-green-400 transition-colors">
+                      <div className="text-center">
+                        <FileText className="mx-auto h-12 w-12 text-green-400 mb-3" />
+                        <div className="flex text-sm text-green-600">
+                          <label htmlFor="certificate" className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-green-500">
+                            <span>Upload certificate</span>
+                            <input
+                              id="certificate"
+                              type="file"
+                              accept="image/*,.pdf"
+                              onChange={(e) => handleFileUpload(e.target.files, 'certificate')}
+                              className="sr-only"
+                            />
+                          </label>
+                          <p className="pl-1">or drag and drop</p>
+                        </div>
+                        <p className="text-xs text-green-500">PNG, JPG, PDF up to 10MB</p>
+                        {certificateFile && (
+                          <p className="text-sm text-green-600 mt-2 font-medium">✓ {certificateFile.name}</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="certification_body" className="text-green-700 font-medium">Certification Body</Label>
+                      <Select value={formData.certification_body} onValueChange={(value) => handleInputChange('certification_body', value)}>
+                        <SelectTrigger className="border-green-300 focus:border-green-500 bg-white/80">
+                          <SelectValue placeholder="Select certification body" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white border-green-200">
+                          {certificationBodies.map(body => (
+                            <SelectItem key={body} value={body}>{body}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="cert_expiry" className="text-green-700 font-medium">Certificate Expiry Date</Label>
+                      <Input
+                        id="cert_expiry"
+                        type="date"
+                        value={formData.cert_expiry_date}
+                        onChange={(e) => handleInputChange('cert_expiry_date', e.target.value)}
+                        className="border-green-300 focus:border-green-500 bg-white/80"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Terms & Submit */}
-            <div className="space-y-6">
+            <div className="space-y-6 pt-6 border-t border-green-200">
               <div className="flex items-start space-x-2">
                 <Checkbox
                   id="terms"
@@ -587,7 +590,7 @@ const AddRestaurant = () => {
               <Button 
                 onClick={submitRestaurant} 
                 disabled={!formData.terms_accepted || loading}
-                className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 text-lg"
+                className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold py-3 text-lg shadow-lg"
               >
                 {loading ? 'Submitting...' : 'Submit Restaurant for Review'}
               </Button>
