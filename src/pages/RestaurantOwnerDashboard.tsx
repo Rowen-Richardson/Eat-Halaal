@@ -6,7 +6,8 @@ import Header from '@/components/Header';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import RestaurantOverview from '@/components/dashboard/RestaurantOverview';
 import MenuManagementDashboard from '@/pages/MenuManagementDashboard';
-import { Outlet, useLocation, Navigate } from 'react-router-dom';
+import RestaurantClaimForm from '@/components/RestaurantClaimForm';
+import { useLocation } from 'react-router-dom';
 
 interface Restaurant {
   id: string;
@@ -100,9 +101,16 @@ const RestaurantOwnerDashboard = () => {
     );
   }
 
-  // Redirect if no access
+  // Show claim form if no access
   if (!hasAccess) {
-    return <Navigate to="/dashboard" replace />;
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="container mx-auto px-4 py-8">
+          <RestaurantClaimForm />
+        </div>
+      </div>
+    );
   }
 
   const getCurrentPage = () => {

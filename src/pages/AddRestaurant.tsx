@@ -1,65 +1,63 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/AuthContext';
+import Header from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Upload, MapPin, Phone, Mail, Globe, X, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import Header from '@/components/Header';
+import { MapPin, Clock, Phone, Mail, Globe, Camera, AlertTriangle } from 'lucide-react';
+import DuplicateRestaurantDialog from '@/components/DuplicateRestaurantDialog';
 
 interface Restaurant {
   id: string;
   name: string;
+  description: string;
   address: string;
   city: string;
   province: string;
-  postal_code: string;
-  phone: string | null;
-  email: string | null;
-  website: string | null;
+  postal_code?: string;
+  phone?: string;
+  email?: string;
+  website?: string;
   restaurant_type: string;
-  cuisine_type: string;
-  price_range: string;
+  cuisine_type?: string;
+  price_range?: string;
+  is_verified: boolean;
   is_halaal_certified: boolean;
-  halaal_certificate_image_url: string | null;
-  instagram: string | null;
-  facebook: string | null;
-  tiktok: string | null;
-  opening_hours: any;
-  delivery_services: string[];
+  average_rating: number;
+  total_reviews: number;
+  opening_hours?: any;
+  delivery_services?: string[];
   claim_status?: string;
-  verification_status?: string;
-}
-
-interface DuplicateRestaurantDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  restaurant: Restaurant | null;
-  onAction: (action: 'submit' | 'cancel' | 'claim') => void;
+  owner_id?: string;
 }
 
 interface OpeningHours {
-  monday: { open: string; close: string };
-  tuesday: { open: string; close: string };
-  wednesday: { open: string; close: string };
-  thursday: { open: string; close: string };
-  friday: { open: string; close: string };
-  saturday: { open: string; close: string };
-  sunday: { open: string; close: string };
+  [key: string]: { open: string; close: string; closed: boolean };
+}
+
+interface DuplicateCandidate {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  similarity_score: number;
 }
 
 const AddRestaurant = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [duplicates, setDuplicates] = useState<DuplicateCandidate[]>([]);
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
-  const [duplicateRestaurant, setDuplicateRestaurant] = useState<Restaurant | null>(null);
+  const [bypassDuplicateCheck, setBypassDuplicateCheck] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -67,30 +65,58 @@ const AddRestaurant = () => {
     address: '',
     city: '',
     province: '',
-    postalCode: '',
+    postal_code: '',
     phone: '',
     email: '',
     website: '',
-    restaurantType: '',
-    cuisineType: '',
-    priceRange: '',
-    isHalaalCertified: false,
-    halaaCertificateUrl: '',
-    halaaCertificateExpiryDate: '',
-    proofOfOwnershipUrl: '',
-    additionalNotes: '',
-    instagram: '',
-    facebook: '',
-    tiktok: '',
-    openingHours: {} as OpeningHours,
-    deliveryServices: [] as string[]
+    restaurant_type: '',
+    cuisine_type: '',
+    price_range: '',
+    is_halaal_certified: false,
+    delivery_services: [] as string[],
+    opening_hours: {
+      monday: { open: '09:00', close: '17:00', closed: false },
+      tuesday: { open: '09:00', close: '17:00', closed: false },
+      wednesday: { open: '09:00', close: '17:00', closed: false },
+      thursday: { open: '09:00', close: '17:00', closed: false },
+      friday: { open: '09:00', close: '17:00', closed: false },
+      saturday: { open: '09:00', close: '17:00', closed: false },
+      sunday: { open: '09:00', close: '17:00', closed: true }
+    } as OpeningHours,
+    claimAsOwner: false
   });
 
-  const restaurantTypes = ['Casual Dining', 'Fine Dining', 'Fast Food', 'Cafe', 'Bistro'];
-  const cuisineTypes = ['Italian', 'Mexican', 'Indian', 'Chinese', 'American', 'Other'];
-  const priceRanges = ['$', '$$', '$$$', '$$$$'];
-  const provinces = ['Gauteng', 'Western Cape', 'KwaZulu-Natal', 'Eastern Cape', 'Free State', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape'];
-  const deliveryServicesOptions = ['Uber Eats', 'Mr D Food', 'Bolt Food', 'In-house Delivery'];
+  useEffect(() => {
+    if (!user) {
+      navigate('/auth');
+    }
+  }, [user, navigate]);
+
+  const checkForDuplicates = async (name: string, address: string) => {
+    if (!name.trim() || !address.trim()) return [];
+
+    try {
+      const { data, error } = await supabase
+        .from('restaurants')
+        .select('id, name, address, city')
+        .ilike('name', `%${name}%`);
+
+      if (error) throw error;
+
+      const candidates: DuplicateCandidate[] = (data || []).map(restaurant => ({
+        id: restaurant.id,
+        name: restaurant.name,
+        address: restaurant.address,
+        city: restaurant.city,
+        similarity_score: 0.8
+      }));
+
+      return candidates;
+    } catch (error) {
+      console.error('Error checking duplicates:', error);
+      return [];
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,62 +127,37 @@ const AddRestaurant = () => {
     }
 
     setLoading(true);
-    
+
     try {
-      // Check for duplicates
-      const { data: existingRestaurants, error: searchError } = await supabase
-        .from('restaurants')
-        .select('*')
-        .ilike('name', `%${formData.name}%`)
-        .ilike('address', `%${formData.address}%`);
-
-      if (searchError) throw searchError;
-
-      if (existingRestaurants && existingRestaurants.length > 0) {
-        const potentialDuplicate = existingRestaurants.find(restaurant => 
-          restaurant.name.toLowerCase().includes(formData.name.toLowerCase()) &&
-          restaurant.address.toLowerCase().includes(formData.address.toLowerCase())
-        );
-
-        if (potentialDuplicate) {
-          setDuplicateRestaurant(potentialDuplicate);
+      if (!bypassDuplicateCheck) {
+        const duplicateResults = await checkForDuplicates(formData.name, formData.address);
+        if (duplicateResults.length > 0) {
+          setDuplicates(duplicateResults);
           setShowDuplicateDialog(true);
           setLoading(false);
           return;
         }
       }
 
-      await submitRestaurant();
-    } catch (error) {
-      console.error('Error checking for duplicates:', error);
-      toast.error('Failed to check for duplicates');
-      setLoading(false);
-    }
-  };
-
-  const submitRestaurant = async () => {
-    try {
       const restaurantData = {
         name: formData.name,
         description: formData.description,
         address: formData.address,
         city: formData.city,
         province: formData.province,
-        postal_code: formData.postalCode,
-        phone: formData.phone,
-        email: formData.email,
-        website: formData.website,
-        restaurant_type: formData.restaurantType as any,
-        cuisine_type: formData.cuisineType,
-        price_range: formData.priceRange,
-        is_halaal_certified: formData.isHalaalCertified,
-        halaal_certificate_image_url: formData.halaaCertificateUrl,
-        instagram: formData.instagram,
-        facebook: formData.facebook,
-        tiktok: formData.tiktok,
-        opening_hours: formData.openingHours,
-        delivery_services: formData.deliveryServices,
-        claim_status: 'unclaimed',
+        postal_code: formData.postal_code || null,
+        phone: formData.phone || null,
+        email: formData.email || null,
+        website: formData.website || null,
+        restaurant_type: formData.restaurant_type,
+        cuisine_type: formData.cuisine_type || null,
+        price_range: formData.price_range || null,
+        is_halaal_certified: formData.is_halaal_certified,
+        delivery_services: formData.delivery_services,
+        opening_hours: formData.opening_hours,
+        claim_status: formData.claimAsOwner ? 'pending' : 'unclaimed',
+        owner_id: formData.claimAsOwner ? user.id : null,
+        is_verified: false,
         verification_status: 'pending'
       };
 
@@ -168,188 +169,133 @@ const AddRestaurant = () => {
 
       if (error) throw error;
 
-      toast.success('Restaurant added successfully!');
-      
-      // Reset form
-      setFormData({
-        name: '',
-        description: '',
-        address: '',
-        city: '',
-        province: '',
-        postalCode: '',
-        phone: '',
-        email: '',
-        website: '',
-        restaurantType: '',
-        cuisineType: '',
-        priceRange: '',
-        isHalaalCertified: false,
-        halaaCertificateUrl: '',
-        halaaCertificateExpiryDate: '',
-        proofOfOwnershipUrl: '',
-        additionalNotes: '',
-        instagram: '',
-        facebook: '',
-        tiktok: '',
-        openingHours: {} as OpeningHours,
-        deliveryServices: [] as string[]
-      });
-      
-    } catch (error) {
+      if (formData.claimAsOwner) {
+        const claimData = {
+          restaurant_id: restaurant.id,
+          user_id: user.id,
+          business_email: formData.email || user.email || '',
+          business_phone: formData.phone || '',
+          proof_of_ownership_url: '',
+          halaal_certificate_url: '',
+          halaal_certificate_expiry_date: null,
+          additional_notes: 'Restaurant added by owner during creation',
+          status: 'pending'
+        };
+
+        const { error: claimError } = await supabase
+          .from('restaurant_claims')
+          .insert([claimData]);
+
+        if (claimError) {
+          console.error('Error creating claim:', claimError);
+        }
+
+        toast.success('Restaurant added successfully! Your ownership claim is under review.');
+        navigate('/restaurant-dashboard');
+      } else {
+        toast.success('Restaurant added successfully!');
+        navigate('/restaurants');
+      }
+    } catch (error: any) {
       console.error('Error adding restaurant:', error);
-      toast.error('Failed to add restaurant');
+      toast.error(`Failed to add restaurant: ${error.message}`);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleClaimRestaurant = async () => {
-    if (!duplicateRestaurant) return;
-    
-    try {
-      // Update restaurant status to claimed
-      const { error: updateError } = await supabase
-        .from('restaurants')
-        .update({ 
-          claim_status: 'pending',
-          owner_id: user?.id 
-        })
-        .eq('id', duplicateRestaurant.id);
-
-      if (updateError) throw updateError;
-
-      // Create claim request
-      const claimData = {
-        restaurant_id: duplicateRestaurant.id,
-        user_id: user?.id,
-        business_email: formData.email || duplicateRestaurant.email,
-        business_phone: formData.phone || duplicateRestaurant.phone,
-        halaal_certificate_url: formData.halaaCertificateUrl,
-        halaal_certificate_expiry_date: formData.halaaCertificateExpiryDate,
-        proof_of_ownership_url: formData.proofOfOwnershipUrl,
-        additional_notes: formData.additionalNotes,
-        status: 'pending'
-      };
-
-      const { error: claimError } = await supabase
-        .from('restaurant_claims')
-        .insert([claimData]);
-
-      if (claimError) throw claimError;
-
-      toast.success('Restaurant claim submitted successfully! You will be notified once approved.');
+  const handleDuplicateChoice = (choice: 'proceed' | 'cancel') => {
+    if (choice === 'proceed') {
+      setBypassDuplicateCheck(true);
       setShowDuplicateDialog(false);
-      setDuplicateRestaurant(null);
-      
-    } catch (error) {
-      console.error('Error claiming restaurant:', error);
-      toast.error('Failed to submit claim request');
+      handleSubmit(new Event('submit') as any);
+    } else {
+      setShowDuplicateDialog(false);
+      setDuplicates([]);
     }
   };
 
-  const handleDuplicateAction = (action: 'submit' | 'cancel' | 'claim') => {
-    if (action === 'submit') {
-      submitRestaurant();
-    } else if (action === 'claim') {
-      handleClaimRestaurant();
-    }
-    setShowDuplicateDialog(false);
+  const handleDeliveryServiceChange = (service: string, checked: boolean) => {
+    setFormData(prev => ({
+      ...prev,
+      delivery_services: checked 
+        ? [...prev.delivery_services, service]
+        : prev.delivery_services.filter(s => s !== service)
+    }));
   };
 
-  const renderOpeningHours = () => {
-    const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {days.map(day => (
-          <div key={day} className="space-y-2">
-            <Label>{day.charAt(0).toUpperCase() + day.slice(1)}</Label>
-            <div className="flex gap-2">
-              <Input
-                type="time"
-                value={formData.openingHours[day]?.open || ''}
-                onChange={(e) => setFormData({
-                  ...formData,
-                  openingHours: {
-                    ...formData.openingHours,
-                    [day]: { ...formData.openingHours[day], open: e.target.value }
-                  }
-                })}
-              />
-              <Input
-                type="time"
-                value={formData.openingHours[day]?.close || ''}
-                onChange={(e) => setFormData({
-                  ...formData,
-                  openingHours: {
-                    ...formData.openingHours,
-                    [day]: { ...formData.openingHours[day], close: e.target.value }
-                  }
-                })}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-    );
+  const handleOpeningHoursChange = (day: string, field: string, value: string | boolean) => {
+    setFormData(prev => ({
+      ...prev,
+      opening_hours: {
+        ...prev.opening_hours,
+        [day]: {
+          ...prev.opening_hours[day],
+          [field]: value
+        }
+      }
+    }));
   };
 
-  const renderDeliveryServices = () => {
-    return (
-      <div className="space-y-2">
-        <Label>Delivery Services</Label>
-        <div className="flex flex-wrap gap-3">
-          {deliveryServicesOptions.map(service => (
-            <div key={service} className="flex items-center space-x-2">
-              <Checkbox
-                id={service}
-                checked={formData.deliveryServices.includes(service)}
-                onCheckedChange={(checked) => {
-                  if (checked) {
-                    setFormData({
-                      ...formData,
-                      deliveryServices: [...formData.deliveryServices, service]
-                    });
-                  } else {
-                    setFormData({
-                      ...formData,
-                      deliveryServices: formData.deliveryServices.filter(s => s !== service)
-                    });
-                  }
-                }}
-              />
-              <Label htmlFor={service} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                {service}
-              </Label>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  };
+  const deliveryServices = [
+    'Uber Eats',
+    'Mr D Food',
+    'Bolt Food',
+    'In-house Delivery'
+  ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50">
       <Header />
       
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>Add Your Restaurant</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <Label htmlFor="name">Restaurant Name</Label>
-                <Input
-                  type="text"
-                  id="name"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g., The Spice Route"
-                  required
-                />
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Add New Restaurant</h1>
+          <p className="text-gray-600">Help the community discover amazing halaal restaurants</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-8">
+          {/* Basic Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-green-600" />
+                Basic Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <Label htmlFor="name">Restaurant Name *</Label>
+                  <Input
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                    placeholder="Enter restaurant name"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="restaurant_type">Restaurant Type *</Label>
+                  <Select
+                    value={formData.restaurant_type}
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, restaurant_type: value }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="casual_dining">Casual Dining</SelectItem>
+                      <SelectItem value="fast_food">Fast Food</SelectItem>
+                      <SelectItem value="fine_dining">Fine Dining</SelectItem>
+                      <SelectItem value="takeaway">Takeaway</SelectItem>
+                      <SelectItem value="cafe">Café</SelectItem>
+                      <SelectItem value="bakery">Bakery</SelectItem>
+                      <SelectItem value="food_truck">Food Truck</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               <div>
@@ -357,83 +303,129 @@ const AddRestaurant = () => {
                 <Textarea
                   id="description"
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Tell us about your restaurant"
+                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Describe the restaurant, its atmosphere, and specialties..."
+                  rows={3}
                 />
               </div>
 
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <Label htmlFor="cuisine_type">Cuisine Type</Label>
+                  <Input
+                    id="cuisine_type"
+                    value={formData.cuisine_type}
+                    onChange={(e) => setFormData(prev => ({ ...prev, cuisine_type: e.target.value }))}
+                    placeholder="e.g., Indian, Italian, Turkish"
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="price_range">Price Range</Label>
+                  <Select
+                    value={formData.price_range}
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, price_range: value }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select price range" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="budget">Budget (R0 - R50)</SelectItem>
+                      <SelectItem value="mid_range">Mid-range (R50 - R150)</SelectItem>
+                      <SelectItem value="upscale">Upscale (R150 - R300)</SelectItem>
+                      <SelectItem value="fine_dining">Fine Dining (R300+)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Location & Contact */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Phone className="h-5 w-5 text-green-600" />
+                Location & Contact
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
               <div>
-                <Label htmlFor="address">Address</Label>
+                <Label htmlFor="address">Address *</Label>
                 <Input
-                  type="text"
                   id="address"
                   value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  placeholder="e.g., 123 Main Street"
+                  onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                  placeholder="Street address"
                   required
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                  <Label htmlFor="city">City</Label>
+                  <Label htmlFor="city">City *</Label>
                   <Input
-                    type="text"
                     id="city"
                     value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    placeholder="e.g., Cape Town"
+                    onChange={(e) => setFormData(prev => ({ ...prev, city: e.target.value }))}
+                    placeholder="City"
                     required
                   />
                 </div>
-
+                
                 <div>
-                  <Label htmlFor="province">Province</Label>
-                  <Select value={formData.province} onValueChange={(value) => setFormData({ ...formData, province: value })}>
+                  <Label htmlFor="province">Province *</Label>
+                  <Select
+                    value={formData.province}
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, province: value }))}
+                  >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select a province" />
+                      <SelectValue placeholder="Select province" />
                     </SelectTrigger>
                     <SelectContent>
-                      {provinces.map(province => (
-                        <SelectItem key={province} value={province}>{province}</SelectItem>
-                      ))}
+                      <SelectItem value="Western Cape">Western Cape</SelectItem>
+                      <SelectItem value="Gauteng">Gauteng</SelectItem>
+                      <SelectItem value="KwaZulu-Natal">KwaZulu-Natal</SelectItem>
+                      <SelectItem value="Eastern Cape">Eastern Cape</SelectItem>
+                      <SelectItem value="Free State">Free State</SelectItem>
+                      <SelectItem value="Limpopo">Limpopo</SelectItem>
+                      <SelectItem value="Mpumalanga">Mpumalanga</SelectItem>
+                      <SelectItem value="North West">North West</SelectItem>
+                      <SelectItem value="Northern Cape">Northern Cape</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-
+                
                 <div>
-                  <Label htmlFor="postalCode">Postal Code</Label>
+                  <Label htmlFor="postal_code">Postal Code</Label>
                   <Input
-                    type="text"
-                    id="postalCode"
-                    value={formData.postalCode}
-                    onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
-                    placeholder="e.g., 8000"
-                    required
+                    id="postal_code"
+                    value={formData.postal_code}
+                    onChange={(e) => setFormData(prev => ({ ...prev, postal_code: e.target.value }))}
+                    placeholder="Postal code"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <Label htmlFor="phone">Phone</Label>
+                  <Label htmlFor="phone">Phone Number</Label>
                   <Input
-                    type="tel"
                     id="phone"
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="e.g., +27 21 123 4567"
+                    onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                    placeholder="+27 11 123 4567"
                   />
                 </div>
-
+                
                 <div>
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">Email Address</Label>
                   <Input
-                    type="email"
                     id="email"
+                    type="email"
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="e.g., info@example.com"
+                    onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                    placeholder="contact@restaurant.com"
                   />
                 </div>
               </div>
@@ -441,217 +433,133 @@ const AddRestaurant = () => {
               <div>
                 <Label htmlFor="website">Website</Label>
                 <Input
-                  type="url"
                   id="website"
                   value={formData.website}
-                  onChange={(e) => setFormData({ ...formData, website: e.target.value })}
-                  placeholder="e.g., https://www.example.com"
+                  onChange={(e) => setFormData(prev => ({ ...prev, website: e.target.value }))}
+                  placeholder="https://www.restaurant.com"
                 />
               </div>
+            </CardContent>
+          </Card>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="restaurantType">Restaurant Type</Label>
-                  <Select value={formData.restaurantType} onValueChange={(value) => setFormData({ ...formData, restaurantType: value })}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {restaurantTypes.map(type => (
-                        <SelectItem key={type} value={type}>{type}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+          {/* Delivery Services */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Delivery Services</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {deliveryServices.map(service => (
+                <div key={service} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={`delivery-${service}`}
+                    checked={formData.delivery_services.includes(service)}
+                    onCheckedChange={(checked) => handleDeliveryServiceChange(service, !!checked)}
+                  />
+                  <Label htmlFor={`delivery-${service}`}>{service}</Label>
                 </div>
+              ))}
+            </CardContent>
+          </Card>
 
-                <div>
-                  <Label htmlFor="cuisineType">Cuisine Type</Label>
-                  <Select value={formData.cuisineType} onValueChange={(value) => setFormData({ ...formData, cuisineType: value })}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a cuisine" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {cuisineTypes.map(cuisine => (
-                        <SelectItem key={cuisine} value={cuisine}>{cuisine}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+          {/* Opening Hours */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="h-5 w-5 text-green-600" />
+                Opening Hours
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {Object.entries(formData.opening_hours).map(([day, hours]) => (
+                <div key={day} className="grid grid-cols-4 gap-4 items-center">
+                  <Label htmlFor={`open-${day}`} className="capitalize col-span-1">{day}</Label>
+                  
+                  <Input
+                    type="time"
+                    id={`open-${day}`}
+                    value={hours.open}
+                    onChange={(e) => handleOpeningHoursChange(day, 'open', e.target.value)}
+                    className="col-span-1"
+                    disabled={hours.closed}
+                  />
+                  
+                  <Input
+                    type="time"
+                    id={`close-${day}`}
+                    value={hours.close}
+                    onChange={(e) => handleOpeningHoursChange(day, 'close', e.target.value)}
+                    className="col-span-1"
+                    disabled={hours.closed}
+                  />
+                  
+                  <div className="col-span-1 flex items-center">
+                    <Switch
+                      id={`closed-${day}`}
+                      checked={hours.closed}
+                      onCheckedChange={(checked) => handleOpeningHoursChange(day, 'closed', checked)}
+                    />
+                    <Label htmlFor={`closed-${day}`} className="ml-2">Closed</Label>
+                  </div>
                 </div>
-              </div>
+              ))}
+            </CardContent>
+          </Card>
 
-              <div>
-                <Label htmlFor="priceRange">Price Range</Label>
-                <Select value={formData.priceRange} onValueChange={(value) => setFormData({ ...formData, priceRange: value })}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select price range" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {priceRanges.map(range => (
-                      <SelectItem key={range} value={range}>{range}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
+          {/* Certification */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Halaal Certification</CardTitle>
+            </CardHeader>
+            <CardContent>
               <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="isHalaalCertified"
-                  checked={formData.isHalaalCertified}
-                  onCheckedChange={(checked) => setFormData({ ...formData, isHalaalCertified: checked })}
+                <Switch
+                  id="is_halaal_certified"
+                  checked={formData.is_halaal_certified}
+                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_halaal_certified: checked }))}
                 />
-                <Label htmlFor="isHalaalCertified">Halaal Certified</Label>
+                <Label htmlFor="is_halaal_certified">This restaurant is Halaal certified</Label>
               </div>
+            </CardContent>
+          </Card>
 
-              {formData.isHalaalCertified && (
-                <>
-                  <div>
-                    <Label htmlFor="halaaCertificateUrl">Halaal Certificate URL</Label>
-                    <Input
-                      type="url"
-                      id="halaaCertificateUrl"
-                      value={formData.halaaCertificateUrl}
-                      onChange={(e) => setFormData({ ...formData, halaaCertificateUrl: e.target.value })}
-                      placeholder="Enter URL of Halaal certificate"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="halaaCertificateExpiryDate">Halaal Certificate Expiry Date</Label>
-                    <Input
-                      type="date"
-                      id="halaaCertificateExpiryDate"
-                      value={formData.halaaCertificateExpiryDate}
-                      onChange={(e) => setFormData({ ...formData, halaaCertificateExpiryDate: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="proofOfOwnershipUrl">Proof of Ownership URL</Label>
-                    <Input
-                      type="url"
-                      id="proofOfOwnershipUrl"
-                      value={formData.proofOfOwnershipUrl}
-                      onChange={(e) => setFormData({ ...formData, proofOfOwnershipUrl: e.target.value })}
-                      placeholder="Enter URL of proof of ownership document"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="additionalNotes">Additional Notes</Label>
-                    <Textarea
-                      id="additionalNotes"
-                      value={formData.additionalNotes}
-                      onChange={(e) => setFormData({ ...formData, additionalNotes: e.target.value })}
-                      placeholder="Any additional information"
-                    />
-                  </div>
-                </>
+          {/* Ownership Claim */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Ownership</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="claimAsOwner"
+                  checked={formData.claimAsOwner}
+                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, claimAsOwner: checked }))}
+                />
+                <Label htmlFor="claimAsOwner">I am the owner of this restaurant</Label>
+              </div>
+              {formData.claimAsOwner && (
+                <p className="text-sm text-amber-600 mt-2">
+                  Your ownership claim will be reviewed by our team. You'll receive access to the restaurant dashboard once approved.
+                </p>
               )}
+            </CardContent>
+          </Card>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <Label htmlFor="instagram">Instagram</Label>
-                  <Input
-                    type="url"
-                    id="instagram"
-                    value={formData.instagram}
-                    onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
-                    placeholder="Instagram URL"
-                  />
-                </div>
+          <div className="flex gap-4">
+            <Button type="button" variant="outline" onClick={() => navigate('/restaurants')}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={loading} className="bg-green-600 hover:bg-green-700">
+              {loading ? 'Adding...' : 'Add Restaurant'}
+            </Button>
+          </div>
+        </form>
 
-                <div>
-                  <Label htmlFor="facebook">Facebook</Label>
-                  <Input
-                    type="url"
-                    id="facebook"
-                    value={formData.facebook}
-                    onChange={(e) => setFormData({ ...formData, facebook: e.target.value })}
-                    placeholder="Facebook URL"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="tiktok">TikTok</Label>
-                  <Input
-                    type="url"
-                    id="tiktok"
-                    value={formData.tiktok}
-                    onChange={(e) => setFormData({ ...formData, tiktok: e.target.value })}
-                    placeholder="TikTok URL"
-                  />
-                </div>
-              </div>
-
-              {renderOpeningHours()}
-              {renderDeliveryServices()}
-
-              <Button disabled={loading} type="submit">
-                {loading ? (
-                  <>
-                    Adding Restaurant...
-                  </>
-                ) : (
-                  'Add Restaurant'
-                )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+        <DuplicateRestaurantDialog
+          isOpen={showDuplicateDialog}
+          duplicates={duplicates}
+          onChoice={handleDuplicateChoice}
+        />
       </div>
-
-      {/* Duplicate Restaurant Dialog */}
-      <Dialog open={showDuplicateDialog} onOpenChange={setShowDuplicateDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-orange-600" />
-              Restaurant May Already Exist
-            </DialogTitle>
-            <DialogDescription>
-              We found a restaurant that might be similar to the one you're trying to add.
-            </DialogDescription>
-          </DialogHeader>
-          
-          {duplicateRestaurant && (
-            <div className="space-y-4">
-              <Card>
-                <CardContent className="p-4">
-                  <h3 className="font-semibold text-lg">{duplicateRestaurant.name}</h3>
-                  <p className="text-gray-600">{duplicateRestaurant.address}</p>
-                  <p className="text-sm text-gray-500">{duplicateRestaurant.city}, {duplicateRestaurant.province}</p>
-                </CardContent>
-              </Card>
-              
-              <div className="space-y-3">
-                <p className="text-sm text-gray-700">What would you like to do?</p>
-                
-                <div className="flex flex-col gap-3">
-                  <Button 
-                    onClick={() => handleDuplicateAction('claim')}
-                    className="w-full justify-start"
-                  >
-                    I'm the owner - Claim this restaurant
-                  </Button>
-                  
-                  <Button 
-                    variant="outline" 
-                    onClick={() => handleDuplicateAction('submit')}
-                    className="w-full justify-start"
-                  >
-                    This is different - Add my restaurant anyway
-                  </Button>
-                  
-                  <Button 
-                    variant="ghost" 
-                    onClick={() => handleDuplicateAction('cancel')}
-                    className="w-full justify-start"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };
