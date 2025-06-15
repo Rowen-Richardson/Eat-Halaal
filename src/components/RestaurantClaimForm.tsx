@@ -1,237 +1,296 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import FileUpload from '@/components/ui/file-upload';
-import { CalendarIcon, Plus, Search, Shield } from 'lucide-react';
-import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
+import { FileUpload } from '@/components/ui/file-upload';
+import { toast } from 'sonner';
+import { Shield, Upload, Calendar, Phone, Mail, FileText } from 'lucide-react';
 
 const RestaurantClaimForm = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    halaal_certificate_url: '',
-    proof_of_ownership_url: '',
-    certification_body: 'SANHA',
-    certificate_expiry_date: null as Date | null
+    businessEmail: '',
+    businessPhone: '',
+    halalCertificateUrl: '',
+    proofOfOwnershipUrl: '',
+    halalCertificateExpiryDate: '',
+    additionalNotes: '',
+    certificationBody: 'SANHA'
   });
 
-  const [files, setFiles] = useState({
-    halaalCertificate: null as File | null,
-    proofOfOwnership: null as File | null
-  });
-
-  const [previews, setPreviews] = useState({
-    halaalCertificate: '',
-    proofOfOwnership: ''
-  });
-
-  const certificationBodies = [
-    'SANHA',
-    'MJC',
-    'NIHT',
-    'ICSA',
-    'NHIF',
-    'Other'
-  ];
-
-  const handleAddRestaurant = () => {
-    navigate('/add-restaurant');
+  const handleInputChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleSearchAndClaim = () => {
-    navigate('/claim-restaurant-search');
+  const handleFileUpload = (field: string, url: string) => {
+    setFormData(prev => ({ ...prev, [field]: url }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!user) {
+      toast.error('Please log in to submit a claim');
+      return;
+    }
+
+    if (!formData.businessEmail || !formData.businessPhone || !formData.halalCertificateUrl) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    setLoading(true);
+    
+    try {
+      // Get restaurant ID from URL params
+      const urlParams = new URLSearchParams(window.location.search);
+      const restaurantId = urlParams.get('restaurantId');
+      
+      if (!restaurantId) {
+        toast.error('Restaurant ID is required');
+        return;
+      }
+
+      console.log('Submitting claim for restaurant:', restaurantId);
+
+      // First, update the restaurant status to "pending"
+      const { error: restaurantUpdateError } = await supabase
+        .from('restaurants')
+        .update({ claim_status: 'pending' })
+        .eq('id', restaurantId);
+
+      if (restaurantUpdateError) {
+        console.error('Error updating restaurant status:', restaurantUpdateError);
+        toast.error('Failed to update restaurant status');
+        return;
+      }
+
+      console.log('Restaurant status updated to pending');
+
+      // Then submit the claim
+      const claimData = {
+        restaurant_id: restaurantId,
+        user_id: user.id,
+        business_email: formData.businessEmail,
+        business_phone: formData.businessPhone,
+        halaal_certificate_url: formData.halalCertificateUrl,
+        proof_of_ownership_url: formData.proofOfOwnershipUrl || null,
+        halaal_certificate_expiry_date: formData.halalCertificateExpiryDate || null,
+        additional_notes: formData.additionalNotes || null,
+        certification_body: formData.certificationBody,
+        status: 'pending'
+      };
+
+      console.log('Submitting claim data:', claimData);
+
+      const { error: claimError } = await supabase
+        .from('restaurant_claims')
+        .insert([claimData]);
+
+      if (claimError) {
+        console.error('Claim submission error:', claimError);
+        
+        // If claim submission fails, revert restaurant status back to unclaimed
+        await supabase
+          .from('restaurants')
+          .update({ claim_status: 'unclaimed' })
+          .eq('id', restaurantId);
+        
+        toast.error(`Failed to submit claim: ${claimError.message}`);
+        return;
+      }
+
+      console.log('Claim submitted successfully');
+      toast.success('Restaurant claim submitted successfully! You will be notified once reviewed.');
+      navigate('/restaurant-dashboard');
+    } catch (error) {
+      console.error('Unexpected error:', error);
+      toast.error('An unexpected error occurred. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
-      {/* Welcome Section */}
-      <div className="text-center space-y-4">
+      <div className="text-center">
         <div className="flex items-center justify-center mb-4">
-          <Shield className="h-12 w-12 text-green-600 mr-3" />
-          <h1 className="text-3xl font-bold text-gray-900">Restaurant Owner Dashboard</h1>
+          <Shield className="h-8 w-8 text-green-600 mr-3" />
+          <h1 className="text-3xl font-bold text-gradient">Claim Your Restaurant</h1>
         </div>
-        <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-          Welcome! To access your restaurant dashboard, you'll need to either add a new restaurant or claim ownership of an existing one.
+        <p className="text-lg text-gray-600 mb-8">
+          Verify your ownership and get access to restaurant management features
         </p>
       </div>
 
-      {/* Action Buttons */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="border-green-200 hover:border-green-300 transition-colors cursor-pointer" onClick={handleAddRestaurant}>
-          <CardHeader className="text-center">
-            <div className="flex items-center justify-center mb-2">
-              <Plus className="h-8 w-8 text-green-600" />
-            </div>
-            <CardTitle className="text-green-700">Add New Restaurant</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-gray-600 text-center">
-              Add a new restaurant to our platform and claim ownership during the process.
-            </p>
-            <Button 
-              className="w-full mt-4 bg-green-600 hover:bg-green-700"
-              onClick={handleAddRestaurant}
-            >
-              Add Restaurant
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="border-blue-200 hover:border-blue-300 transition-colors cursor-pointer" onClick={handleSearchAndClaim}>
-          <CardHeader className="text-center">
-            <div className="flex items-center justify-center mb-2">
-              <Search className="h-8 w-8 text-blue-600" />
-            </div>
-            <CardTitle className="text-blue-700">Search & Claim</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-gray-600 text-center">
-              Find your existing restaurant on our platform and claim ownership.
-            </p>
-            <Button 
-              className="w-full mt-4 bg-blue-600 hover:bg-blue-700"
-              onClick={handleSearchAndClaim}
-            >
-              Search & Claim
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Claim Requirements Info */}
-      <Card className="bg-gradient-to-br from-blue-50 to-green-50 border-blue-200">
+      <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-blue-900">
-            <Shield className="h-5 w-5" />
-            Restaurant Claiming Requirements
-          </CardTitle>
+          <CardTitle>Restaurant Ownership Claim</CardTitle>
+          <p className="text-gray-600">
+            Please provide the required information to verify your restaurant ownership.
+            All fields marked with * are required.
+          </p>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <h3 className="font-semibold text-blue-900 mb-3">To claim a restaurant, you'll need:</h3>
-            
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Business Contact Information */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <h4 className="font-medium text-blue-800 mb-2">Required Documents:</h4>
-                <div className="space-y-2 text-sm text-blue-700">
-                  <div className="flex items-start gap-2">
-                    <div className="w-2 h-2 bg-blue-600 rounded-full mt-2 flex-shrink-0"></div>
-                    <p><strong>Halaal Certificate:</strong> Valid certification from a recognized body (SANHA, MJC, etc.)</p>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <div className="w-2 h-2 bg-blue-600 rounded-full mt-2 flex-shrink-0"></div>
-                    <p><strong>Proof of Ownership:</strong> Business registration, lease agreement, or other ownership documentation</p>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <div className="w-2 h-2 bg-blue-600 rounded-full mt-2 flex-shrink-0"></div>
-                    <p><strong>Business Contact:</strong> Valid business email address</p>
-                  </div>
-                </div>
+              <div className="space-y-2">
+                <Label htmlFor="businessEmail" className="flex items-center gap-2">
+                  <Mail className="h-4 w-4" />
+                  Business Email *
+                </Label>
+                <Input
+                  id="businessEmail"
+                  type="email"
+                  placeholder="restaurant@example.com"
+                  value={formData.businessEmail}
+                  onChange={(e) => handleInputChange('businessEmail', e.target.value)}
+                  required
+                />
               </div>
-
-              <div>
-                <h4 className="font-medium text-blue-800 mb-2">Process Timeline:</h4>
-                <div className="space-y-2 text-sm text-blue-700">
-                  <div className="flex items-start gap-2">
-                    <div className="w-2 h-2 bg-green-600 rounded-full mt-2 flex-shrink-0"></div>
-                    <p><strong>Step 1:</strong> Submit claim with required documents</p>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <div className="w-2 h-2 bg-green-600 rounded-full mt-2 flex-shrink-0"></div>
-                    <p><strong>Step 2:</strong> Admin review (2-3 business days)</p>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <div className="w-2 h-2 bg-green-600 rounded-full mt-2 flex-shrink-0"></div>
-                    <p><strong>Step 3:</strong> Access granted to restaurant dashboard</p>
-                  </div>
-                </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="businessPhone" className="flex items-center gap-2">
+                  <Phone className="h-4 w-4" />
+                  Business Phone *
+                </Label>
+                <Input
+                  id="businessPhone"
+                  type="tel"
+                  placeholder="+27 11 123 4567"
+                  value={formData.businessPhone}
+                  onChange={(e) => handleInputChange('businessPhone', e.target.value)}
+                  required
+                />
               </div>
             </div>
 
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mt-4">
-              <p className="text-sm text-yellow-800">
-                <strong>Note:</strong> All restaurants on our platform must be Halaal certified. 
-                Your certificate will be verified during the claim process and displayed to customers.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Sample Claim Form Preview */}
-      <Card className="border-gray-200">
-        <CardHeader>
-          <CardTitle className="text-gray-700">Preview: Claim Form Requirements</CardTitle>
-          <p className="text-sm text-gray-600">Here's what you'll need to fill out when claiming a restaurant:</p>
-        </CardHeader>
-        <CardContent className="space-y-6 opacity-60 pointer-events-none">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <Label>Business Contact Email *</Label>
-              <Input placeholder="business@restaurant.com" disabled />
-            </div>
-            
-            <div>
-              <Label>Business Phone Number</Label>
-              <Input placeholder="+27 11 123 4567" disabled />
-            </div>
-          </div>
-
-          <div>
-            <Label>Halaal Certification *</Label>
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-              <div className="text-gray-400 text-sm">Upload Certificate (Image or PDF)</div>
-              <div className="text-xs text-gray-400 mt-1">PNG, JPG, PDF up to 10MB</div>
-            </div>
-          </div>
-
-          <div>
-            <Label>Proof of Ownership (Optional)</Label>
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-              <div className="text-gray-400 text-sm">Upload proof of ownership</div>
-              <div className="text-xs text-gray-400 mt-1">Business registration, lease agreement, etc.</div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <Label>Certification Body *</Label>
-              <Select disabled>
+            {/* Certification Body */}
+            <div className="space-y-2">
+              <Label htmlFor="certificationBody">Halaal Certification Body *</Label>
+              <Select 
+                value={formData.certificationBody} 
+                onValueChange={(value) => handleInputChange('certificationBody', value)}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select certification body" />
                 </SelectTrigger>
                 <SelectContent>
-                  {certificationBodies.map(body => (
-                    <SelectItem key={body} value={body.toLowerCase()}>
-                      {body}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="SANHA">SANHA (South African National Halaal Authority)</SelectItem>
+                  <SelectItem value="MJC">MJC (Muslim Judicial Council)</SelectItem>
+                  <SelectItem value="NIHT">NIHT (National Independent Halaal Trust)</SelectItem>
+                  <SelectItem value="ICSA">ICSA (Islamic Council of South Africa)</SelectItem>
+                  <SelectItem value="NHIF">NHIF (National Halaal Industry Forum)</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
-            <div>
-              <Label>Certificate Expiry Date *</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left font-normal text-gray-400"
-                    disabled
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    Pick expiration date
-                  </Button>
-                </PopoverTrigger>
-              </Popover>
+            {/* Halaal Certificate Upload */}
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <Upload className="h-4 w-4" />
+                Halaal Certificate *
+              </Label>
+              <FileUpload
+                onUpload={(url) => handleFileUpload('halalCertificateUrl', url)}
+                accept="image/*,.pdf"
+                maxSize={5}
+              />
+              {formData.halalCertificateUrl && (
+                <p className="text-sm text-green-600">✓ Certificate uploaded successfully</p>
+              )}
+              <p className="text-sm text-gray-500">
+                Upload your current halaal certificate (Image or PDF, max 5MB)
+              </p>
             </div>
+
+            {/* Certificate Expiry Date */}
+            <div className="space-y-2">
+              <Label htmlFor="expiryDate" className="flex items-center gap-2">
+                <Calendar className="h-4 w-4" />
+                Certificate Expiry Date
+              </Label>
+              <Input
+                id="expiryDate"
+                type="date"
+                value={formData.halalCertificateExpiryDate}
+                onChange={(e) => handleInputChange('halalCertificateExpiryDate', e.target.value)}
+              />
+            </div>
+
+            {/* Proof of Ownership */}
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <FileText className="h-4 w-4" />
+                Proof of Ownership (Optional)
+              </Label>
+              <FileUpload
+                onUpload={(url) => handleFileUpload('proofOfOwnershipUrl', url)}
+                accept="image/*,.pdf"
+                maxSize={5}
+              />
+              {formData.proofOfOwnershipUrl && (
+                <p className="text-sm text-green-600">✓ Document uploaded successfully</p>
+              )}
+              <p className="text-sm text-gray-500">
+                Business license, lease agreement, or other ownership documents
+              </p>
+            </div>
+
+            {/* Additional Notes */}
+            <div className="space-y-2">
+              <Label htmlFor="notes">Additional Notes</Label>
+              <Textarea
+                id="notes"
+                placeholder="Any additional information that might help verify your ownership..."
+                value={formData.additionalNotes}
+                onChange={(e) => handleInputChange('additionalNotes', e.target.value)}
+                rows={4}
+              />
+            </div>
+
+            {/* Submit Button */}
+            <div className="flex gap-4 pt-6">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/restaurants')}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={loading || !formData.businessEmail || !formData.businessPhone || !formData.halalCertificateUrl}
+                className="flex-1 bg-green-600 hover:bg-green-700"
+              >
+                {loading ? 'Submitting...' : 'Submit Claim'}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* Information Card */}
+      <Card className="bg-blue-50 border-blue-200">
+        <CardContent className="p-6">
+          <h3 className="font-semibold text-blue-900 mb-4">What happens next?</h3>
+          <div className="space-y-2 text-blue-700">
+            <p>• Our team will review your submission within 2-3 business days</p>
+            <p>• We'll verify your halaal certification and ownership documents</p>
+            <p>• You'll receive an email notification once your claim is processed</p>
+            <p>• Upon approval, you'll gain access to restaurant management features</p>
           </div>
         </CardContent>
       </Card>

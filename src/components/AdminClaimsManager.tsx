@@ -271,7 +271,7 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // IMPORTANT: Reset restaurant to original unclaimed status so it can be claimed again
+      // IMPORTANT: Reset restaurant to unclaimed status so it can be claimed again
       if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
           .from('restaurants')
@@ -337,7 +337,7 @@ const AdminClaimsManager = () => {
         return;
       }
 
-      // Reset restaurant to original unclaimed status so it can be claimed again
+      // Reset restaurant to unclaimed status so it can be claimed again
       if (claim?.restaurant_id) {
         const { error: restaurantError } = await supabase
           .from('restaurants')
@@ -394,7 +394,7 @@ const AdminClaimsManager = () => {
 
       console.log('Resetting restaurant to unclaimed:', claim.restaurant_id);
 
-      // Reset restaurant to original unclaimed status
+      // Reset restaurant to unclaimed status
       const { data: updateData, error: restaurantError } = await supabase
         .from('restaurants')
         .update({
