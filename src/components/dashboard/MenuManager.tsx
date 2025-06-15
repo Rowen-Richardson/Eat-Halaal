@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Edit, Trash2, Upload, Flame, AlertCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, Upload, Flame, AlertCircle, UtensilsCrossed } from 'lucide-react';
 
 interface MenuItem {
   id: string;
@@ -18,7 +18,7 @@ interface MenuItem {
   description: string;
   price: number;
   category: string;
-  spice_level: string;
+  spice_level: 'mild' | 'medium' | 'hot' | 'extra_hot' | null;
   is_available: boolean;
   image_url: string;
   allergens: string[];
@@ -58,7 +58,7 @@ const MenuManager = ({ restaurant, subscriptionTier }: MenuManagerProps) => {
     description: '',
     price: '',
     category: 'Mains',
-    spice_level: 'none',
+    spice_level: 'none' as 'mild' | 'medium' | 'hot' | 'extra_hot' | 'none',
     allergens: '',
     image_url: ''
   });
@@ -109,7 +109,7 @@ const MenuManager = ({ restaurant, subscriptionTier }: MenuManagerProps) => {
         description: formData.description,
         price: parseFloat(formData.price),
         category: formData.category,
-        spice_level: formData.spice_level,
+        spice_level: formData.spice_level === 'none' ? null : formData.spice_level as 'mild' | 'medium' | 'hot' | 'extra_hot',
         allergens: formData.allergens.split(',').map(a => a.trim()).filter(Boolean),
         image_url: formData.image_url,
         is_available: true,
@@ -271,7 +271,7 @@ const MenuManager = ({ restaurant, subscriptionTier }: MenuManagerProps) => {
                     <Label>Spice Level</Label>
                     <Select 
                       value={formData.spice_level} 
-                      onValueChange={(value) => setFormData(prev => ({ ...prev, spice_level: value }))}
+                      onValueChange={(value) => setFormData(prev => ({ ...prev, spice_level: value as any }))}
                     >
                       <SelectTrigger>
                         <SelectValue />

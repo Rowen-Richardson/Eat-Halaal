@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -43,6 +42,11 @@ const RestaurantManagementDashboard = () => {
   
   const { subscription, hasFeature } = useSubscription();
   const { data: analyticsData } = useAnalytics(id || '', 30);
+
+  // Create a wrapper function that ensures boolean return
+  const checkFeature = (feature: string): boolean => {
+    return Boolean(hasFeature(feature as any));
+  };
 
   useEffect(() => {
     if (id && user) {
@@ -158,7 +162,7 @@ const RestaurantManagementDashboard = () => {
         <RestaurantDashboardTabs
           restaurant={restaurant}
           subscription={subscription}
-          hasFeature={hasFeature}
+          hasFeature={checkFeature}
           analyticsData={analyticsData}
         />
       </div>
