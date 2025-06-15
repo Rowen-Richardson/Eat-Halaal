@@ -403,6 +403,7 @@ export type Database = {
           additional_notes: string | null
           business_email: string
           business_phone: string
+          certification_body: string
           created_at: string | null
           halaal_certificate_expiry_date: string | null
           halaal_certificate_url: string
@@ -420,6 +421,7 @@ export type Database = {
           additional_notes?: string | null
           business_email: string
           business_phone: string
+          certification_body?: string
           created_at?: string | null
           halaal_certificate_expiry_date?: string | null
           halaal_certificate_url: string
@@ -437,6 +439,7 @@ export type Database = {
           additional_notes?: string | null
           business_email?: string
           business_phone?: string
+          certification_body?: string
           created_at?: string | null
           halaal_certificate_expiry_date?: string | null
           halaal_certificate_url?: string
