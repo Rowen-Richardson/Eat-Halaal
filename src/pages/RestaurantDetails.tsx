@@ -77,6 +77,7 @@ const RestaurantDetails = () => {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [staffMembers, setStaffMembers] = useState([]);
+  const [mediaGallery, setMediaGallery] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFavorited, setIsFavorited] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -97,6 +98,7 @@ const RestaurantDetails = () => {
       fetchReviews();
       fetchMenuItems();
       fetchStaffMembers();
+      fetchMediaGallery();
       checkFavoriteStatus();
       trackActivity('views');
     }
@@ -222,6 +224,25 @@ const RestaurantDetails = () => {
       console.error('Error fetching staff:', error);
     } else {
       setStaffMembers(data || []);
+    }
+  };
+
+  const fetchMediaGallery = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('restaurant_media')
+        .select('*')
+        .eq('restaurant_id', id)
+        .order('display_order', { ascending: true })
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching media gallery:', error);
+      } else {
+        setMediaGallery(data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching media gallery:', error);
     }
   };
 
@@ -817,7 +838,7 @@ const RestaurantDetails = () => {
                   <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="photos">
                       <Camera className="h-4 w-4 mr-2" />
-                      Photos
+                      Photos ({mediaGallery.length})
                     </TabsTrigger>
                     <TabsTrigger value="videos">
                       <Video className="h-4 w-4 mr-2" />
@@ -829,16 +850,35 @@ const RestaurantDetails = () => {
                   </TabsList>
                   
                   <TabsContent value="photos" className="mt-6">
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {[...Array(8)].map((_, i) => (
-                        <img
-                          key={i}
-                          src={getPlaceholderImage(restaurant.id + i)}
-                          alt={`${restaurant.name} photo ${i + 1}`}
-                          className="aspect-square object-cover rounded-lg hover:opacity-80 cursor-pointer transition-opacity"
-                        />
-                      ))}
-                    </div>
+                    {mediaGallery.length > 0 ? (
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {mediaGallery.map((media, index) => (
+                          <div key={media.id} className="relative group">
+                            <img
+                              src={media.image_url}
+                              alt={media.title || `${restaurant?.name} photo ${index + 1}`}
+                              className="aspect-square object-cover rounded-lg hover:opacity-80 cursor-pointer transition-opacity"
+                            />
+                            {media.title && (
+                              <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-60 text-white p-2 rounded-b-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                <p className="text-sm truncate">{media.title}</p>
+                              </div>
+                            )}
+                            {media.is_featured && (
+                              <div className="absolute top-2 right-2 bg-yellow-500 text-white px-2 py-1 rounded text-xs font-medium">
+                                Featured
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <Camera className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                        <p className="text-gray-500">No photos available yet</p>
+                        <p className="text-sm text-gray-400 mt-2">Photos uploaded during restaurant creation and approved review photos will appear here</p>
+                      </div>
+                    )}
                   </TabsContent>
                   
                   <TabsContent value="videos" className="mt-6">
