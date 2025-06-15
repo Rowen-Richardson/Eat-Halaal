@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -26,6 +27,9 @@ interface Restaurant {
   phone?: string;
   email?: string;
   website?: string;
+  instagram?: string;
+  facebook?: string;
+  tiktok?: string;
   restaurant_type: string;
   cuisine_type?: string;
   price_range?: string;
@@ -70,6 +74,9 @@ const AddRestaurant = () => {
     phone: '',
     email: '',
     website: '',
+    instagram: '',
+    facebook: '',
+    tiktok: '',
     restaurant_type: '' as 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck' | '',
     cuisine_type: '',
     price_range: '',
@@ -159,6 +166,9 @@ const AddRestaurant = () => {
         phone: formData.phone || null,
         email: formData.email || null,
         website: formData.website || null,
+        instagram: formData.instagram || null,
+        facebook: formData.facebook || null,
+        tiktok: formData.tiktok || null,
         restaurant_type: formData.restaurant_type,
         cuisine_type: formData.cuisine_type || null,
         price_range: formData.price_range || null,
@@ -168,7 +178,8 @@ const AddRestaurant = () => {
         claim_status: formData.claimAsOwner ? 'pending' : 'unclaimed',
         owner_id: formData.claimAsOwner ? user.id : null,
         is_verified: false,
-        verification_status: 'pending'
+        verification_status: 'pending',
+        subscription_tier: 'basic'
       };
 
       const { data: restaurant, error } = await supabase
@@ -448,6 +459,46 @@ const AddRestaurant = () => {
                   onChange={(e) => setFormData(prev => ({ ...prev, website: e.target.value }))}
                   placeholder="https://www.restaurant.com"
                 />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Social Media */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Social Media</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                  <Label htmlFor="instagram">Instagram</Label>
+                  <Input
+                    id="instagram"
+                    value={formData.instagram}
+                    onChange={(e) => setFormData(prev => ({ ...prev, instagram: e.target.value }))}
+                    placeholder="@restaurant_handle"
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="facebook">Facebook</Label>
+                  <Input
+                    id="facebook"
+                    value={formData.facebook}
+                    onChange={(e) => setFormData(prev => ({ ...prev, facebook: e.target.value }))}
+                    placeholder="facebook.com/restaurant"
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="tiktok">TikTok</Label>
+                  <Input
+                    id="tiktok"
+                    value={formData.tiktok}
+                    onChange={(e) => setFormData(prev => ({ ...prev, tiktok: e.target.value }))}
+                    placeholder="@restaurant_tiktok"
+                  />
+                </div>
               </div>
             </CardContent>
           </Card>
