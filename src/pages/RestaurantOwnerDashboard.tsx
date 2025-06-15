@@ -7,7 +7,10 @@ import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import RestaurantOverview from '@/components/dashboard/RestaurantOverview';
 import MenuManagementDashboard from '@/pages/MenuManagementDashboard';
 import RestaurantClaimForm from '@/components/RestaurantClaimForm';
-import { useLocation } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Clock, CheckCircle, AlertCircle } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 interface Restaurant {
   id: string;
@@ -31,10 +34,21 @@ interface Restaurant {
   owner_id?: string;
 }
 
+interface RestaurantClaim {
+  id: string;
+  restaurant_id: string;
+  user_id: string;
+  status: string;
+  created_at: string;
+  restaurants?: Restaurant;
+}
+
 const RestaurantOwnerDashboard = () => {
   const { user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [pendingClaims, setPendingClaims] = useState<RestaurantClaim[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasAccess, setHasAccess] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -48,14 +62,22 @@ const RestaurantOwnerDashboard = () => {
   const checkAccessAndFetchRestaurants = async () => {
     setLoading(true);
     try {
-      // Check for approved restaurant claims
-      const { data: approvedClaims, error: claimsError } = await supabase
+      // Check for all restaurant claims (pending, approved, rejected)
+      const { data: allClaims, error: claimsError } = await supabase
         .from('restaurant_claims')
-        .select('restaurants(*)')
-        .eq('user_id', user?.id)
-        .eq('status', 'approved');
+        .select(`
+          *,
+          restaurants (*)
+        `)
+        .eq('user_id', user?.id);
 
       if (claimsError) throw claimsError;
+
+      // Separate pending and approved claims
+      const pending = allClaims?.filter(claim => claim.status === 'pending') || [];
+      const approved = allClaims?.filter(claim => claim.status === 'approved') || [];
+      
+      setPendingClaims(pending);
 
       // Check for owned restaurants
       const { data: ownedRestaurants, error: ownedError } = await supabase
@@ -67,7 +89,7 @@ const RestaurantOwnerDashboard = () => {
 
       const allRestaurants = [
         ...(ownedRestaurants || []),
-        ...(approvedClaims?.map(claim => claim.restaurants).filter(Boolean) || [])
+        ...(approved?.map(claim => claim.restaurants).filter(Boolean) || [])
       ];
 
       // Remove duplicates based on ID
@@ -75,7 +97,7 @@ const RestaurantOwnerDashboard = () => {
         index === self.findIndex(r => r.id === restaurant.id)
       );
 
-      if (uniqueRestaurants.length > 0) {
+      if (uniqueRestaurants.length > 0 || pending.length > 0) {
         setHasAccess(true);
         setRestaurants(uniqueRestaurants as Restaurant[]);
       } else {
@@ -101,7 +123,78 @@ const RestaurantOwnerDashboard = () => {
     );
   }
 
-  // Show claim form if no access
+  // Show pending claims status if user has pending claims but no approved restaurants
+  if (pendingClaims.length > 0 && restaurants.length === 0) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="container mx-auto px-4 py-8">
+          <div className="max-w-2xl mx-auto space-y-6">
+            <h1 className="text-3xl font-bold text-gray-900 text-center mb-8">Restaurant Dashboard</h1>
+            
+            {pendingClaims.map((claim) => (
+              <Card key={claim.id} className="border-yellow-200 bg-yellow-50">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-3">
+                    <Clock className="h-6 w-6 text-yellow-600" />
+                    Claim Under Review
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {claim.restaurants && (
+                      <div>
+                        <h3 className="font-semibold text-lg">{claim.restaurants.name}</h3>
+                        <p className="text-gray-600">{claim.restaurants.address}, {claim.restaurants.city}</p>
+                      </div>
+                    )}
+                    <p className="text-yellow-800">
+                      Your restaurant claim is currently being reviewed by our team. 
+                      We'll notify you once a decision has been made.
+                    </p>
+                    <div className="bg-blue-50 p-4 rounded-lg">
+                      <h4 className="font-medium text-blue-900 mb-2">What happens next?</h4>
+                      <ul className="text-sm text-blue-700 space-y-1">
+                        <li>• Our team will review your submission within 2-3 business days</li>
+                        <li>• You'll receive an email confirmation once verified</li>
+                        <li>• Access to restaurant dashboard and management tools</li>
+                      </ul>
+                    </div>
+                    <p className="text-sm text-gray-500">
+                      Submitted on {new Date(claim.created_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+
+            <Card>
+              <CardContent className="p-6 text-center">
+                <h3 className="text-lg font-semibold mb-4">Need to claim another restaurant?</h3>
+                <div className="space-y-3">
+                  <Button 
+                    onClick={() => navigate('/add-restaurant')}
+                    className="w-full bg-green-600 hover:bg-green-700"
+                  >
+                    Add New Restaurant
+                  </Button>
+                  <Button 
+                    onClick={() => navigate('/claim-restaurant-search')}
+                    variant="outline"
+                    className="w-full"
+                  >
+                    Search & Claim Existing Restaurant
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show claim form if no access and no pending claims
   if (!hasAccess) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -144,7 +237,7 @@ const RestaurantOwnerDashboard = () => {
     
     switch (currentPage) {
       case 'overview':
-        return <RestaurantOverview />;
+        return <RestaurantOverview pendingClaims={pendingClaims} />;
       case 'menu':
         return <MenuManagementDashboard />;
       case 'restaurant':
@@ -164,7 +257,7 @@ const RestaurantOwnerDashboard = () => {
       case 'settings':
         return <SettingsPage restaurants={restaurants} />;
       default:
-        return <RestaurantOverview />;
+        return <RestaurantOverview pendingClaims={pendingClaims} />;
     }
   };
 
