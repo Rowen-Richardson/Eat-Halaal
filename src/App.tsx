@@ -1,7 +1,9 @@
+
 import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
-import Home from './pages/Home';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import Home from './pages/Index';
 import Restaurants from './pages/Restaurants';
 import AddRestaurant from './pages/AddRestaurant';
 import ClaimRestaurant from './pages/ClaimRestaurant';
@@ -11,14 +13,16 @@ import ProfileSettings from './pages/ProfileSettings';
 import AdminDashboard from './pages/AdminDashboard';
 import Auth from './pages/Auth';
 import { Toaster } from 'sonner';
-import { QueryClient } from '@tanstack/react-query';
 import RestaurantDashboard from './pages/RestaurantDashboard';
 import RestaurantManagementDashboard from './pages/RestaurantManagementDashboard';
+import RestaurantOwnerDashboard from './pages/RestaurantOwnerDashboard';
+
+const queryClient = new QueryClient();
 
 function App() {
   return (
     <AuthProvider>
-      <QueryClient>
+      <QueryClientProvider client={queryClient}>
         <Toaster />
         <BrowserRouter>
           <Routes>
@@ -31,11 +35,11 @@ function App() {
             <Route path="/profile-settings" element={<ProfileSettings />} />
             <Route path="/admin-dashboard" element={<AdminDashboard />} />
             <Route path="/auth" element={<Auth />} />
-            <Route path="/restaurant-dashboard" element={<RestaurantManagementDashboard />} />
-            <Route path="/restaurant/:id/dashboard" element={<RestaurantDashboard />} />
+            <Route path="/restaurant-dashboard" element={<RestaurantOwnerDashboard />} />
+            <Route path="/restaurant/:id/dashboard" element={<RestaurantManagementDashboard />} />
           </Routes>
         </BrowserRouter>
-      </QueryClient>
+      </QueryClientProvider>
     </AuthProvider>
   );
 }

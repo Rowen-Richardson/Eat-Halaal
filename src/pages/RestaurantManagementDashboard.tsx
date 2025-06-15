@@ -3,11 +3,10 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Header from '@/components/Header';
-import TabsSection from '@/components/dashboard/TabsSection';
+import RestaurantTabsSection from '@/components/dashboard/RestaurantTabsSection';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useAnalytics } from '@/hooks/useAnalytics';
 
@@ -92,6 +91,10 @@ const RestaurantManagementDashboard = () => {
     }
   };
 
+  const hasFeatureCheck = (feature: string): boolean => {
+    return hasFeature(feature as keyof typeof subscription.features);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -157,9 +160,9 @@ const RestaurantManagementDashboard = () => {
           </div>
         </div>
 
-        <TabsSection
+        <RestaurantTabsSection
           restaurant={restaurant}
-          hasFeature={hasFeature}
+          hasFeature={hasFeatureCheck}
           analyticsRange={analyticsRange}
           setAnalyticsRange={setAnalyticsRange}
           analyticsData={analyticsData}

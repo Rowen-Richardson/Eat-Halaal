@@ -6,7 +6,6 @@ import Header from '@/components/Header';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import RestaurantOverview from '@/components/dashboard/RestaurantOverview';
 import { useSubscription } from '@/hooks/useSubscription';
-import { useAnalytics } from '@/hooks/useAnalytics';
 import { Button } from '@/components/ui/button';
 import { Menu } from 'lucide-react';
 
@@ -38,7 +37,12 @@ interface RestaurantClaim {
   restaurant_id: string;
   status: string;
   created_at: string;
-  restaurants?: Restaurant;
+  restaurants?: {
+    id: string;
+    name: string;
+    address: string;
+    city: string;
+  };
 }
 
 const RestaurantOwnerDashboard = () => {
