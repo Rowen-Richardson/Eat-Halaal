@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -19,7 +18,7 @@ interface MenuItem {
   description: string;
   price: number;
   category: string;
-  spice_level: string;
+  spice_level: 'mild' | 'medium' | 'hot' | 'extra_hot';
   image_url: string;
   is_available: boolean;
   allergens: string[];
@@ -39,7 +38,7 @@ const MenuManagementDashboard = () => {
     description: '',
     price: 0,
     category: '',
-    spice_level: 'mild',
+    spice_level: 'mild' as 'mild' | 'medium' | 'hot' | 'extra_hot',
     image_url: '',
     is_available: true,
     allergens: [] as string[]
@@ -47,10 +46,10 @@ const MenuManagementDashboard = () => {
 
   const categories = ['Starters', 'Mains', 'Desserts', 'Beverages', 'Sides', 'Specials'];
   const spiceLevels = [
-    { value: 'mild', label: '🌿 Mild', icon: '🌿' },
-    { value: 'medium', label: '🌶️ Medium', icon: '🌶️' },
-    { value: 'hot', label: '🔥 Hot', icon: '🔥' },
-    { value: 'very_hot', label: '🌋 Very Hot', icon: '🌋' }
+    { value: 'mild' as const, label: '🌿 Mild', icon: '🌿' },
+    { value: 'medium' as const, label: '🌶️ Medium', icon: '🌶️' },
+    { value: 'hot' as const, label: '🔥 Hot', icon: '🔥' },
+    { value: 'extra_hot' as const, label: '🌋 Extra Hot', icon: '🌋' }
   ];
 
   useEffect(() => {
@@ -108,10 +107,10 @@ const MenuManagementDashboard = () => {
     try {
       const { data, error } = await supabase
         .from('menu_items')
-        .insert([{
+        .insert({
           ...newItem,
           restaurant_id: selectedRestaurant
-        }])
+        })
         .select()
         .single();
 

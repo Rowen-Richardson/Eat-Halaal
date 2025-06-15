@@ -1,3 +1,4 @@
+
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -52,7 +53,16 @@ function App() {
               <Route path="/claim-restaurant/:id" element={<ClaimRestaurant />} />
               <Route path="/claim-restaurant-search" element={<ClaimRestaurantSearch />} />
               <Route path="/restaurant-dashboard" element={<RestaurantOwnerDashboard />} />
-              <Route path="/restaurant-dashboard/*" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard/overview" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard/restaurant" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard/menu" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard/orders" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard/promotions" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard/reviews" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard/staff" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard/analytics" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard/payments" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard/settings" element={<RestaurantOwnerDashboard />} />
               <Route path="/restaurant-dashboard/:id" element={<RestaurantDashboard />} />
               <Route path="/menu-management/:id" element={<MenuManagement />} />
               <Route path="/review-management/:id" element={<ReviewManagement />} />

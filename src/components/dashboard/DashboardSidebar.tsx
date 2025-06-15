@@ -31,10 +31,10 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
   const restaurantNavItems = [
     { icon: Home, label: 'Overview', href: '/restaurant-dashboard', exact: true },
     { icon: Store, label: 'My Restaurant', href: '/restaurant-dashboard/restaurant' },
-    { icon: Menu, label: 'Menu Management', href: '/menu/edit' },
+    { icon: Menu, label: 'Menu Management', href: '/restaurant-dashboard/menu' },
     { icon: ShoppingBag, label: 'Orders', href: '/restaurant-dashboard/orders' },
-    { icon: Megaphone, label: 'Promotions', href: '/promotions' },
-    { icon: MessageSquare, label: 'Reviews', href: '/reviews/manage' },
+    { icon: Megaphone, label: 'Promotions', href: '/restaurant-dashboard/promotions' },
+    { icon: MessageSquare, label: 'Reviews', href: '/restaurant-dashboard/reviews' },
     { icon: Users, label: 'Staff & Tipping', href: '/restaurant-dashboard/staff' },
     { icon: BarChart3, label: 'Analytics', href: '/restaurant-dashboard/analytics' },
     { icon: CreditCard, label: 'Payments', href: '/restaurant-dashboard/payments' },
