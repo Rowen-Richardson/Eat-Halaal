@@ -104,7 +104,7 @@ const ClaimRestaurant = () => {
           proof_of_ownership_url: claimData.proof_of_ownership_url || '',
           halaal_certificate_url: claimData.halaal_certificate_url || '',
           halaal_certificate_expiry_date: claimData.halaal_certificate_expiry_date ? new Date(claimData.halaal_certificate_expiry_date) : null,
-          certification_body: claimData.certification_body || 'SANHA',
+          certification_body: (claimData as any).certification_body || 'SANHA',
           additional_notes: claimData.additional_notes || ''
         });
 
