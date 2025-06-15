@@ -48,6 +48,7 @@ interface DuplicateCandidate {
   name: string;
   address: string;
   city: string;
+  province: string;
   similarity_score: number;
 }
 
@@ -55,7 +56,7 @@ const AddRestaurant = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [duplicates, setDuplicates] = useState<DuplicateCandidate[]>([]);
+  const [duplicateRestaurant, setDuplicateRestaurant] = useState<DuplicateCandidate | null>(null);
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [bypassDuplicateCheck, setBypassDuplicateCheck] = useState(false);
 
@@ -69,7 +70,7 @@ const AddRestaurant = () => {
     phone: '',
     email: '',
     website: '',
-    restaurant_type: '',
+    restaurant_type: '' as 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck' | '',
     cuisine_type: '',
     price_range: '',
     is_halaal_certified: false,
@@ -93,28 +94,32 @@ const AddRestaurant = () => {
   }, [user, navigate]);
 
   const checkForDuplicates = async (name: string, address: string) => {
-    if (!name.trim() || !address.trim()) return [];
+    if (!name.trim() || !address.trim()) return null;
 
     try {
       const { data, error } = await supabase
         .from('restaurants')
-        .select('id, name, address, city')
-        .ilike('name', `%${name}%`);
+        .select('id, name, address, city, province')
+        .ilike('name', `%${name}%`)
+        .limit(1);
 
       if (error) throw error;
 
-      const candidates: DuplicateCandidate[] = (data || []).map(restaurant => ({
-        id: restaurant.id,
-        name: restaurant.name,
-        address: restaurant.address,
-        city: restaurant.city,
-        similarity_score: 0.8
-      }));
+      if (data && data.length > 0) {
+        return {
+          id: data[0].id,
+          name: data[0].name,
+          address: data[0].address,
+          city: data[0].city,
+          province: data[0].province,
+          similarity_score: 0.8
+        };
+      }
 
-      return candidates;
+      return null;
     } catch (error) {
       console.error('Error checking duplicates:', error);
-      return [];
+      return null;
     }
   };
 
@@ -126,13 +131,18 @@ const AddRestaurant = () => {
       return;
     }
 
+    if (!formData.restaurant_type) {
+      toast.error('Please select a restaurant type');
+      return;
+    }
+
     setLoading(true);
 
     try {
       if (!bypassDuplicateCheck) {
-        const duplicateResults = await checkForDuplicates(formData.name, formData.address);
-        if (duplicateResults.length > 0) {
-          setDuplicates(duplicateResults);
+        const duplicateResult = await checkForDuplicates(formData.name, formData.address);
+        if (duplicateResult) {
+          setDuplicateRestaurant(duplicateResult);
           setShowDuplicateDialog(true);
           setLoading(false);
           return;
@@ -163,7 +173,7 @@ const AddRestaurant = () => {
 
       const { data: restaurant, error } = await supabase
         .from('restaurants')
-        .insert([restaurantData])
+        .insert(restaurantData)
         .select()
         .single();
 
@@ -204,15 +214,15 @@ const AddRestaurant = () => {
     }
   };
 
-  const handleDuplicateChoice = (choice: 'proceed' | 'cancel') => {
-    if (choice === 'proceed') {
-      setBypassDuplicateCheck(true);
-      setShowDuplicateDialog(false);
-      handleSubmit(new Event('submit') as any);
-    } else {
-      setShowDuplicateDialog(false);
-      setDuplicates([]);
-    }
+  const handleDuplicateContinue = () => {
+    setBypassDuplicateCheck(true);
+    setShowDuplicateDialog(false);
+    handleSubmit(new Event('submit') as any);
+  };
+
+  const handleDuplicateClose = () => {
+    setShowDuplicateDialog(false);
+    setDuplicateRestaurant(null);
   };
 
   const handleDeliveryServiceChange = (service: string, checked: boolean) => {
@@ -280,7 +290,7 @@ const AddRestaurant = () => {
                   <Label htmlFor="restaurant_type">Restaurant Type *</Label>
                   <Select
                     value={formData.restaurant_type}
-                    onValueChange={(value) => setFormData(prev => ({ ...prev, restaurant_type: value }))}
+                    onValueChange={(value: typeof formData.restaurant_type) => setFormData(prev => ({ ...prev, restaurant_type: value }))}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select type" />
@@ -556,8 +566,10 @@ const AddRestaurant = () => {
 
         <DuplicateRestaurantDialog
           isOpen={showDuplicateDialog}
-          duplicates={duplicates}
-          onChoice={handleDuplicateChoice}
+          onClose={handleDuplicateClose}
+          onContinue={handleDuplicateContinue}
+          existingRestaurant={duplicateRestaurant}
+          newRestaurantName={formData.name}
         />
       </div>
     </div>
