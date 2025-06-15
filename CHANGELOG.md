@@ -9,30 +9,24 @@ All notable changes to this project will be documented in this file.
 
 #### ✅ **Completed Features**
 
-**Restaurant Claiming System**
-- ✅ Restaurant claim submission form with file uploads
-- ✅ Halaal certificate upload and validation
-- ✅ Proof of ownership document upload
-- ✅ Multi-step claim review process (pending → approved/rejected)
-- ✅ Restaurant status management (unclaimed → pending → verified)
-- ✅ Admin claims management dashboard
-- ✅ Automatic restaurant status updates on claim approval/rejection
-- ✅ Prevention of duplicate restaurant listings during claim process
+**Restaurant Ownership Workflow**
+- ✅ Complete restaurant claim workflow (unclaimed → pending → verified/rejected)
+- ✅ Admin approval/rejection system with proper state management
+- ✅ Restaurant status badges (Verified, Halaal Certified)
+- ✅ Ownership revocation system
+- ✅ Restaurant claim resubmission after rejection
+- ✅ Full restaurant dashboard access for verified owners
 
-**User Authentication & Roles**
-- ✅ Supabase authentication integration
-- ✅ User roles system (admin, restaurant_owner, reviewer, user)
-- ✅ Row-level security policies
-- ✅ Profile management system
-- ✅ Restaurant ownership verification
+**Restaurant Owner Dashboard**
+- ✅ Multi-restaurant management overview
+- ✅ Pending claims status tracking
+- ✅ Restaurant stats and analytics overview
+- ✅ Individual restaurant management pages
+- ✅ Subscription tier display and management
+- ✅ 9-tab navigation system (Home, My Restaurant, Menu, Promotions, Reviews, Analytics, Staff, Payments, Settings)
 
-**Restaurant Dashboard**
-- ✅ Restaurant owner dashboard with sidebar navigation
-- ✅ Multi-tab interface (Overview, Menu, Reviews, Analytics, etc.)
-- ✅ Restaurant profile management
-- ✅ Access control based on claim status
-
-**Menu Management System**
+**Menu Management System (Basic Plan)**
+- ✅ 10 menu items per category limit for basic users
 - ✅ Full CRUD operations for menu items
 - ✅ Menu categories (Appetizers, Mains, Desserts, Beverages, etc.)
 - ✅ Spice level indicators (🌶️ mild to 🌶️🌶️🌶️🌶️ extra hot)
@@ -41,122 +35,141 @@ All notable changes to this project will be documented in this file.
 - ✅ Price management
 - ✅ Image URL support for menu items
 - ✅ Menu item view tracking and analytics
-- ✅ Menu section visibility controls
-- ✅ Restaurant-specific menu management
+
+**User Authentication & Roles**
+- ✅ Supabase authentication integration
+- ✅ User roles system (admin, restaurant_owner, reviewer, user)
+- ✅ Row-level security policies
+- ✅ Profile management system
+- ✅ Restaurant ownership verification
+- ✅ Access control based on claim status
 
 **Analytics & Reporting**
-- ✅ Menu item performance tracking
-- ✅ View count analytics
-- ✅ Restaurant analytics dashboard
-- ✅ Top performing items identification
-- ✅ Progress indicators for menu item performance
-
-**Staff Management**
-- ✅ Staff member CRUD operations
-- ✅ Staff roles and bio management
-- ✅ Photo upload capability
-- ✅ Tip enabling/disabling per staff member
-- ✅ Staff review system
+- ✅ Real-time restaurant analytics tracking
+- ✅ Daily views, profile visits, menu views tracking
+- ✅ Contact click tracking (phone, website, directions)
+- ✅ Restaurant performance dashboard
+- ✅ Monthly/weekly analytics overview
 
 **Administrative Features**
 - ✅ Admin panel for restaurant management
-- ✅ Bulk restaurant operations
-- ✅ Claim approval/rejection workflow
-- ✅ User role management
+- ✅ Claim approval/rejection workflow with database functions
 - ✅ Restaurant verification system
+- ✅ Ownership revocation system
+- ✅ User role management
 
 #### 📊 **Database Schema**
 
 **Core Tables**
-- `restaurants` - Restaurant profiles and details
-- `restaurant_claims` - Claim submission and approval workflow
-- `menu_items` - Restaurant menu management
+- `restaurants` - Restaurant profiles with ownership and status tracking
+- `restaurant_claims` - Complete claim workflow management
+- `menu_items` - Restaurant menu with subscription-based limits
 - `restaurant_staff` - Staff member management
 - `user_roles` - Role-based access control
 - `profiles` - User profile information
-- `restaurant_analytics` - Performance tracking
+- `restaurant_analytics` - Real-time performance tracking
 - `notifications` - System notifications
 
-**Supporting Tables**
-- `reviews` - Customer review system
-- `posts` - Social media integration
-- `promotions` - Marketing campaigns
-- `subscriptions` - Subscription management
-- `tips` - Staff tipping system
+**Database Functions**
+- `approve_restaurant_claim()` - Handles claim approval workflow
+- `reject_restaurant_claim()` - Handles claim rejection workflow
+- `revoke_restaurant_ownership()` - Ownership revocation system
+- `can_add_menu_item()` - Subscription-based menu limits
+- `track_restaurant_view()` - Analytics tracking
+- `can_access_restaurant_dashboard()` - Access control
 
 #### 🔐 **Security Implementation**
 - ✅ Row-level security (RLS) policies
 - ✅ Restaurant ownership verification
-- ✅ Secure file upload handling
+- ✅ Dashboard access control
+- ✅ Subscription-based feature limits
 - ✅ API authentication and authorization
-- ✅ Admin access controls
 
 #### 🎨 **UI/UX Features**
-- ✅ Responsive design with Tailwind CSS
-- ✅ Shadcn/ui component library integration
+- ✅ Responsive dashboard design with Tailwind CSS
+- ✅ 9-tab restaurant management interface
+- ✅ Real-time analytics charts
+- ✅ Status badges and indicators
+- ✅ Subscription tier displays
 - ✅ Toast notifications for user feedback
 - ✅ Loading states and error handling
-- ✅ Intuitive navigation with sidebar
-- ✅ Modal dialogs for form interactions
-- ✅ Badge systems for status indicators
 
 ### 🚧 **Current Status**
 
 **Restaurant Claims**
 - User "solo bond" has successfully claimed "The Kitchen of Oz"
 - Full restaurant management access enabled
-- Menu management system fully operational
+- All dashboard tabs functional
+- Menu management operational with basic plan limits
+
+**Dashboard Navigation**
+- ✅ Home - Summary overview with key metrics
+- ✅ My Restaurant - Profile management
+- ✅ Menu Manager - Full menu CRUD with limits
+- 🚧 Promotions - Interface created, functionality pending
+- ✅ Reviews - Customer review management
+- ✅ Analytics - Real-time performance tracking
+- ✅ Staff & Tipping - Staff management system
+- 🚧 Payments - Interface created, integration pending
+- 🚧 Settings - Interface created, functionality pending
 
 **System Health**
 - All authentication flows working
 - Database migrations up to date
-- File upload system operational
-- Admin panel functional
+- Restaurant claim workflow operational
+- Dashboard access control functional
 
 ### 🎯 **Next Development Priorities**
 
-#### **Phase 1: Enhancement & Polish**
-1. **Review System Enhancement**
-   - Customer review management for restaurant owners
-   - Review response functionality
-   - Review moderation tools
+#### **Phase 1: Complete Dashboard Features**
+1. **Restaurant Profile Editor**
+   - Restaurant information editing
+   - Logo and image upload
+   - Operating hours management
+   - Contact information updates
 
-2. **Advanced Analytics**
-   - Sales tracking integration
-   - Customer insights dashboard
-   - Performance metrics expansion
+2. **Promotions System**
+   - Promotion creation and management
+   - Regional targeting
+   - Budget and duration settings
+   - Campaign analytics
 
-3. **Subscription System**
-   - Payment integration (Stripe/PayFast)
-   - Tier-based feature access
-   - Subscription management dashboard
+3. **Payment Integration**
+   - PayFast integration
+   - Subscription management
+   - Payment history and receipts
+   - Plan upgrade/downgrade
 
 #### **Phase 2: Advanced Features**
-1. **Order Management** (Pro Feature)
-   - Online ordering system
-   - Order tracking and management
-   - Integration with delivery services
+1. **Settings & Integrations**
+   - Business details management
+   - Third-party integrations (Mr D, Uber Eats)
+   - Notification preferences
+   - Account management
 
-2. **Marketing Tools**
-   - Promotion creation and management
-   - Social media integration
-   - Email marketing campaigns
+2. **Enhanced Analytics**
+   - Advanced reporting
+   - Export functionality
+   - Performance insights
+   - Competitive analysis
 
-3. **Mobile Optimization**
-   - PWA implementation
-   - Mobile-first design improvements
-   - Push notifications
+3. **Staff Management Enhancement**
+   - Staff performance tracking
+   - Tip distribution system
+   - Staff review management
+   - Role-based permissions
 
-#### **Phase 3: Integrations**
-1. **Payment Systems**
-   - Multiple payment gateway support
-   - Commission tracking
-   - Revenue analytics
+#### **Phase 3: Business Growth**
+1. **Multi-location Support**
+   - Restaurant chain management
+   - Centralized analytics
+   - Location-specific permissions
 
-2. **Third-party Integrations**
-   - Google Places API enhancement
-   - Social media auto-posting
-   - Review platform synchronization
+2. **Advanced Menu Features**
+   - Interactive menu builder
+   - Professional menu design service
+   - Menu customization tools
+   - Nutritional information
 
 ### 🐛 **Known Issues**
 - None currently identified in core functionality
@@ -170,12 +183,20 @@ All notable changes to this project will be documented in this file.
    - `MenuAnalytics.tsx` (241 lines) - Consider refactoring
    - `StaffManagement.tsx` (293 lines) - Consider refactoring
 
-2. **Performance Optimizations**
-   - Implement lazy loading for dashboard components
-   - Add pagination for menu items and analytics
-   - Optimize database queries
-
 ### 🏗️ **Architecture Notes**
+
+**Restaurant Ownership Workflow**
+```
+unclaimed → pending (claim submitted) → verified (approved) → unclaimed (revoked)
+                   ↓
+                rejected → unclaimed (can reclaim)
+```
+
+**Dashboard Access Control**
+- Only verified restaurant owners can access dashboard
+- Basic plan includes 10 menu items per category
+- Analytics tracking for all user interactions
+- Subscription-based feature gating
 
 **Frontend Stack**
 - React 18 with TypeScript
@@ -187,26 +208,13 @@ All notable changes to this project will be documented in this file.
 
 **Backend Stack**
 - Supabase for backend services
-- PostgreSQL database
-- Row-level security
-- Real-time subscriptions
-- Edge functions for serverless logic
-
-**Key Design Patterns**
-- Component composition with Shadcn/ui
-- Custom hooks for data fetching
-- Context providers for auth and state
-- Responsive-first design approach
-- Progressive enhancement
-
-### 📚 **Documentation**
-- Component documentation in respective files
-- Database schema documented in migrations
-- API documentation via Supabase auto-generation
-- User guides needed for restaurant owners
+- PostgreSQL database with custom functions
+- Row-level security for data protection
+- Real-time subscriptions for analytics
+- Edge functions for business logic
 
 ---
 
 **Last Updated:** 2025-01-15
-**Current Sprint:** Restaurant Management Core Features
-**Next Milestone:** Advanced Analytics & Subscription System
+**Current Sprint:** Restaurant Dashboard Implementation
+**Next Milestone:** Complete Dashboard Features & Payment Integration
