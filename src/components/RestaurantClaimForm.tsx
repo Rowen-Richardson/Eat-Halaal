@@ -202,7 +202,7 @@ const RestaurantClaimForm = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <Label>Certification Body</Label>
+              <Label>Certification Body *</Label>
               <Select disabled>
                 <SelectTrigger>
                   <SelectValue placeholder="Select certification body" />

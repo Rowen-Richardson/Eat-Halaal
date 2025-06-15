@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -9,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import FileUpload from '@/components/ui/file-upload';
@@ -33,6 +33,7 @@ const ClaimRestaurant = () => {
     proof_of_ownership_url: '',
     halaal_certificate_url: '',
     halaal_certificate_expiry_date: null as Date | null,
+    certification_body: 'SANHA',
     additional_notes: ''
   });
 
@@ -45,6 +46,15 @@ const ClaimRestaurant = () => {
     proofOfOwnership: '',
     halaalCertificate: ''
   });
+
+  const certificationBodies = [
+    'SANHA',
+    'MJC',
+    'NIHT',
+    'ICSA',
+    'NHIF',
+    'Other'
+  ];
 
   useEffect(() => {
     if (id && user) {
@@ -94,6 +104,7 @@ const ClaimRestaurant = () => {
           proof_of_ownership_url: claimData.proof_of_ownership_url || '',
           halaal_certificate_url: claimData.halaal_certificate_url || '',
           halaal_certificate_expiry_date: claimData.halaal_certificate_expiry_date ? new Date(claimData.halaal_certificate_expiry_date) : null,
+          certification_body: claimData.certification_body || 'SANHA',
           additional_notes: claimData.additional_notes || ''
         });
 
@@ -157,6 +168,11 @@ const ClaimRestaurant = () => {
 
     if (!claimData.halaal_certificate_expiry_date) {
       toast.error('Please provide the Halaal certificate expiration date');
+      return;
+    }
+
+    if (!claimData.certification_body) {
+      toast.error('Please select a certification body');
       return;
     }
 
@@ -435,7 +451,26 @@ const ClaimRestaurant = () => {
               />
 
               <div>
-                <Label>Halaal Certificate Expiration Date *</Label>
+                <Label htmlFor="certification_body">Certification Body *</Label>
+                <Select
+                  value={claimData.certification_body}
+                  onValueChange={(value) => setClaimData(prev => ({ ...prev, certification_body: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select certification body" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {certificationBodies.map(body => (
+                      <SelectItem key={body} value={body}>
+                        {body}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Certificate Expiry Date *</Label>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -479,7 +514,7 @@ const ClaimRestaurant = () => {
 
               <Button 
                 onClick={handleClaim}
-                disabled={claiming || uploadingFiles || !claimData.business_email || (!files.halaalCertificate && !claimData.halaal_certificate_url) || !claimData.halaal_certificate_expiry_date}
+                disabled={claiming || uploadingFiles || !claimData.business_email || (!files.halaalCertificate && !claimData.halaal_certificate_url) || !claimData.halaal_certificate_expiry_date || !claimData.certification_body}
                 className="w-full bg-green-600 hover:bg-green-700"
               >
                 {uploadingFiles ? 'Uploading Documents...' : claiming ? 'Submitting...' : existingClaim?.status === 'rejected' ? 'Resubmit Claim' : 'Submit Claim for Verification'}
