@@ -5,6 +5,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Home from './pages/Index';
 import Restaurants from './pages/Restaurants';
+import RestaurantDetails from './pages/RestaurantDetails';
 import AddRestaurant from './pages/AddRestaurant';
 import ClaimRestaurant from './pages/ClaimRestaurant';
 import ClaimRestaurantSearch from './pages/ClaimRestaurantSearch';
@@ -28,6 +29,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/restaurants" element={<Restaurants />} />
+            <Route path="/restaurant/:id" element={<RestaurantDetails />} />
             <Route path="/add-restaurant" element={<AddRestaurant />} />
             <Route path="/claim-restaurant/:id" element={<ClaimRestaurant />} />
             <Route path="/claim-restaurant-search" element={<ClaimRestaurantSearch />} />
