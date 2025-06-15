@@ -13,7 +13,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
 import MultiSelectDropdown from '@/components/MultiSelectDropdown';
+import DuplicateRestaurantDialog from '@/components/DuplicateRestaurantDialog';
 import { Upload, Phone, Globe, Camera, FileText, Shield } from 'lucide-react';
+import { checkForDuplicateRestaurant } from '@/utils/duplicateDetection';
 
 interface FormData {
   name: string;
@@ -34,6 +36,8 @@ interface FormData {
   cert_expiry_date: string;
   is_owner: boolean;
   owner_name: string;
+  business_email: string;
+  business_phone: string;
   terms_accepted: boolean;
 }
 
@@ -59,11 +63,18 @@ const AddRestaurant = () => {
     cert_expiry_date: '',
     is_owner: false,
     owner_name: '',
+    business_email: '',
+    business_phone: '',
     terms_accepted: false,
   });
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [certificateFile, setCertificateFile] = useState<File | null>(null);
+  const [proofOfOwnershipFile, setProofOfOwnershipFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
+  const [duplicateDialog, setDuplicateDialog] = useState<{
+    isOpen: boolean;
+    existingRestaurant?: any;
+  }>({ isOpen: false });
 
   const provinces = [
     'Eastern Cape',
@@ -114,7 +125,7 @@ const AddRestaurant = () => {
     }));
   };
 
-  const handleFileUpload = (files: FileList | null, type: 'images' | 'certificate') => {
+  const handleFileUpload = (files: FileList | null, type: 'images' | 'certificate' | 'proof_of_ownership') => {
     if (!files) return;
 
     if (type === 'images') {
@@ -124,6 +135,8 @@ const AddRestaurant = () => {
       setSelectedImages(prev => [...prev, ...validFiles].slice(0, 5));
     } else if (type === 'certificate') {
       setCertificateFile(files[0]);
+    } else if (type === 'proof_of_ownership') {
+      setProofOfOwnershipFile(files[0]);
     }
   };
 
@@ -131,7 +144,7 @@ const AddRestaurant = () => {
     setSelectedImages(prev => prev.filter((_, i) => i !== index));
   };
 
-  const submitRestaurant = async () => {
+  const submitRestaurant = async (bypassDuplicateCheck = false) => {
     if (!user || !formData.terms_accepted) {
       toast.error('Please accept the terms and conditions');
       return;
@@ -142,11 +155,48 @@ const AddRestaurant = () => {
       return;
     }
 
+    // Owner-specific validation
+    if (formData.is_owner) {
+      if (!formData.owner_name || !formData.business_email || !formData.business_phone) {
+        toast.error('Please fill in all required owner information');
+        return;
+      }
+      if (!certificateFile) {
+        toast.error('Please upload your Halaal certificate');
+        return;
+      }
+    }
+
+    // Check for duplicates unless bypassed
+    if (!bypassDuplicateCheck) {
+      console.log('Checking for duplicate restaurant...');
+      try {
+        const duplicateResult = await checkForDuplicateRestaurant(
+          formData.name,
+          formData.address,
+          formData.city,
+          formData.province
+        );
+
+        if (duplicateResult.isDuplicate && duplicateResult.existingRestaurant) {
+          setDuplicateDialog({
+            isOpen: true,
+            existingRestaurant: duplicateResult.existingRestaurant
+          });
+          return;
+        }
+      } catch (error) {
+        console.error('Error checking for duplicates:', error);
+        // Continue with submission if duplicate check fails
+      }
+    }
+
     setLoading(true);
     try {
       // Upload files first
       let imageUrls: string[] = [];
       let certificateUrl = '';
+      let proofOfOwnershipUrl = '';
 
       // Upload images
       for (const file of selectedImages) {
@@ -165,7 +215,7 @@ const AddRestaurant = () => {
         }
       }
 
-      // Upload certificate
+      // Upload certificate if provided
       if (certificateFile) {
         const fileExt = certificateFile.name.split('.').pop();
         const fileName = `certificates/${user.id}/${Date.now()}.${fileExt}`;
@@ -182,7 +232,24 @@ const AddRestaurant = () => {
         }
       }
 
-      // Create restaurant entry - fix the type issue by using the first selected type
+      // Upload proof of ownership if provided
+      if (proofOfOwnershipFile) {
+        const fileExt = proofOfOwnershipFile.name.split('.').pop();
+        const fileName = `proof_of_ownership/${user.id}/${Date.now()}.${fileExt}`;
+        
+        const { data, error } = await supabase.storage
+          .from('restaurant-documents')
+          .upload(fileName, proofOfOwnershipFile);
+
+        if (!error) {
+          const { data: { publicUrl } } = supabase.storage
+            .from('restaurant-documents')
+            .getPublicUrl(fileName);
+          proofOfOwnershipUrl = publicUrl;
+        }
+      }
+
+      // Create restaurant entry
       const restaurantData = {
         owner_id: formData.is_owner ? user.id : null,
         claim_status: formData.is_owner ? 'pending' : 'unclaimed',
@@ -227,13 +294,47 @@ const AddRestaurant = () => {
         await supabase.from('restaurant_media').insert(mediaEntries);
       }
 
-      toast.success('Thank you for helping grow the Eat Halaal community! We\'ll review your submission and publish it soon.');
+      // If user is claiming ownership, create a claim request
+      if (formData.is_owner && restaurant) {
+        const claimData = {
+          restaurant_id: restaurant.id,
+          user_id: user.id,
+          business_email: formData.business_email,
+          business_phone: formData.business_phone,
+          halaal_certificate_url: certificateUrl,
+          halaal_certificate_expiry_date: formData.cert_expiry_date || null,
+          proof_of_ownership_url: proofOfOwnershipUrl,
+          additional_notes: `Owner claimed during restaurant submission. Owner name: ${formData.owner_name}`,
+          status: 'pending'
+        };
+
+        const { error: claimError } = await supabase
+          .from('restaurant_claims')
+          .insert(claimData);
+
+        if (claimError) {
+          console.error('Error creating claim:', claimError);
+          // Don't fail the whole process if claim creation fails
+        }
+
+        toast.success('Restaurant submitted successfully! Your ownership claim is being reviewed.');
+      } else {
+        toast.success('Thank you for helping grow the Eat Halaal community! We\'ll review your submission and publish it soon.');
+      }
+
       navigate('/restaurants');
     } catch (error) {
       console.error('Error adding restaurant:', error);
       toast.error('Error adding restaurant. Please try again.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDuplicateDialogAction = (action: 'submit' | 'cancel') => {
+    setDuplicateDialog({ isOpen: false });
+    if (action === 'submit') {
+      submitRestaurant(true); // Bypass duplicate check
     }
   };
 
@@ -490,14 +591,41 @@ const AddRestaurant = () => {
             
             {formData.is_owner && (
               <div className="space-y-6 p-6 bg-gradient-to-br from-green-50 to-emerald-50/50 rounded-lg border border-green-200">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="owner_name" className="text-green-700 font-medium">Your Full Name *</Label>
+                    <Input
+                      id="owner_name"
+                      value={formData.owner_name}
+                      onChange={(e) => handleInputChange('owner_name', e.target.value)}
+                      placeholder="Enter your full name"
+                      className="border-green-300 focus:border-green-500 bg-white/80"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="business_email" className="text-green-700 font-medium">Business Email *</Label>
+                    <Input
+                      id="business_email"
+                      type="email"
+                      value={formData.business_email}
+                      onChange={(e) => handleInputChange('business_email', e.target.value)}
+                      placeholder="Enter business email"
+                      className="border-green-300 focus:border-green-500 bg-white/80"
+                      required
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <Label htmlFor="owner_name" className="text-green-700 font-medium">Your Full Name</Label>
+                  <Label htmlFor="business_phone" className="text-green-700 font-medium">Business Phone *</Label>
                   <Input
-                    id="owner_name"
-                    value={formData.owner_name}
-                    onChange={(e) => handleInputChange('owner_name', e.target.value)}
-                    placeholder="Enter your full name"
+                    id="business_phone"
+                    value={formData.business_phone}
+                    onChange={(e) => handleInputChange('business_phone', e.target.value)}
+                    placeholder="Enter business phone number"
                     className="border-green-300 focus:border-green-500 bg-white/80"
+                    required
                   />
                 </div>
 
@@ -505,12 +633,12 @@ const AddRestaurant = () => {
                 <div className="space-y-4 pt-4 border-t border-green-200">
                   <h4 className="text-lg font-semibold text-green-800 flex items-center gap-2">
                     <Shield className="h-5 w-5" />
-                    Halaal Certification
+                    Halaal Certification *
                   </h4>
                   
                   {/* Certificate Upload Box */}
                   <div>
-                    <Label htmlFor="certificate" className="text-green-700 font-medium">Upload Certificate (Image or PDF)</Label>
+                    <Label htmlFor="certificate" className="text-green-700 font-medium">Upload Certificate (Image or PDF) *</Label>
                     <div 
                       className="mt-2 border-2 border-dashed border-green-300 rounded-lg p-6 bg-gradient-to-br from-white to-green-50/50 hover:border-green-400 transition-colors cursor-pointer"
                       onClick={() => document.getElementById('certificate')?.click()}
@@ -533,6 +661,36 @@ const AddRestaurant = () => {
                         type="file"
                         accept="image/*,.pdf"
                         onChange={(e) => handleFileUpload(e.target.files, 'certificate')}
+                        className="sr-only"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Proof of Ownership Upload */}
+                  <div>
+                    <Label htmlFor="proof_of_ownership" className="text-green-700 font-medium">Proof of Ownership (Optional)</Label>
+                    <div 
+                      className="mt-2 border-2 border-dashed border-green-300 rounded-lg p-6 bg-gradient-to-br from-white to-green-50/50 hover:border-green-400 transition-colors cursor-pointer"
+                      onClick={() => document.getElementById('proof_of_ownership')?.click()}
+                    >
+                      <div className="text-center">
+                        <FileText className="mx-auto h-12 w-12 text-green-400 mb-3" />
+                        <div className="flex text-sm text-green-600 justify-center">
+                          <span className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500">
+                            Upload proof of ownership
+                          </span>
+                          <p className="pl-1">or drag and drop</p>
+                        </div>
+                        <p className="text-xs text-green-500">Business license, lease agreement, etc.</p>
+                        {proofOfOwnershipFile && (
+                          <p className="text-sm text-green-600 mt-2 font-medium">✓ {proofOfOwnershipFile.name}</p>
+                        )}
+                      </div>
+                      <input
+                        id="proof_of_ownership"
+                        type="file"
+                        accept="image/*,.pdf"
+                        onChange={(e) => handleFileUpload(e.target.files, 'proof_of_ownership')}
                         className="sr-only"
                       />
                     </div>
@@ -588,7 +746,7 @@ const AddRestaurant = () => {
               </div>
               
               <Button 
-                onClick={submitRestaurant} 
+                onClick={() => submitRestaurant(false)} 
                 disabled={!formData.terms_accepted || loading}
                 className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold py-3 text-lg shadow-lg"
               >
@@ -598,6 +756,12 @@ const AddRestaurant = () => {
           </CardContent>
         </Card>
       </div>
+
+      <DuplicateRestaurantDialog
+        isOpen={duplicateDialog.isOpen}
+        existingRestaurant={duplicateDialog.existingRestaurant}
+        onAction={handleDuplicateDialogAction}
+      />
     </div>
   );
 };
