@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -6,20 +5,32 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { Upload, X } from 'lucide-react';
 import Header from '@/components/Header';
+import { Upload, X } from 'lucide-react';
+
+interface FormData {
+  name: string;
+  description: string;
+  address: string;
+  city: string;
+  province: string;
+  phone: string;
+  email: string;
+  website: string;
+  restaurant_type: string;
+  cuisine_type: string;
+  price_range: string;
+  is_halaal_certified: boolean;
+}
 
 const AddRestaurant = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [selectedImages, setSelectedImages] = useState<File[]>([]);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     name: '',
     description: '',
     address: '',
@@ -28,17 +39,127 @@ const AddRestaurant = () => {
     phone: '',
     email: '',
     website: '',
-    restaurant_type: '',
+    restaurant_type: 'casual_dining',
     cuisine_type: '',
     price_range: '',
-    is_halaal_certified: false
+    is_halaal_certified: false,
   });
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value, type, checked } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }));
+  };
+
+  const uploadImages = async (files: File[]): Promise<string[]> => {
+    const uploadedUrls: string[] = [];
+    
+    for (const file of files) {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user!.id}/${Date.now()}-${Math.random()}.${fileExt}`;
+      
+      const { data, error } = await supabase.storage
+        .from('restaurant-images')
+        .upload(fileName, file);
+
+      if (error) {
+        console.error('Error uploading image:', error);
+        toast.error('Failed to upload image');
+        continue;
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('restaurant-images')
+        .getPublicUrl(fileName);
+      
+      uploadedUrls.push(publicUrl);
+    }
+    
+    return uploadedUrls;
+  };
+
+  const submitRestaurant = async () => {
+    if (!user) {
+      toast.error('Please sign in to add a restaurant');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      let imageUrls: string[] = [];
+      
+      if (selectedImages.length > 0) {
+        imageUrls = await uploadImages(selectedImages);
+      }
+
+      const restaurantData = {
+        owner_id: user.id,
+        claim_status: 'verified',
+        name: formData.name,
+        description: formData.description,
+        address: formData.address,
+        city: formData.city,
+        province: formData.province,
+        phone: formData.phone,
+        email: formData.email,
+        website: formData.website,
+        restaurant_type: formData.restaurant_type as 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck',
+        cuisine_type: formData.cuisine_type,
+        price_range: formData.price_range,
+        is_halaal_certified: formData.is_halaal_certified,
+      };
+
+      const { data: restaurant, error } = await supabase
+        .from('restaurants')
+        .insert(restaurantData)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error creating restaurant:', error);
+        toast.error('Error creating restaurant');
+        return;
+      }
+
+      // Save uploaded images to restaurant media gallery
+      if (imageUrls.length > 0 && restaurant) {
+        const mediaEntries = imageUrls.map((url, index) => ({
+          restaurant_id: restaurant.id,
+          image_url: url,
+          source_type: 'restaurant_upload',
+          display_order: index,
+          uploaded_by: user.id,
+        }));
+
+        const { error: mediaError } = await supabase
+          .from('restaurant_media')
+          .insert(mediaEntries);
+
+        if (mediaError) {
+          console.error('Error saving media to gallery:', mediaError);
+          // Don't fail the whole operation for media errors
+        }
+      }
+
+      toast.success('Restaurant added successfully!');
+      navigate('/restaurants');
+    } catch (error) {
+      console.error('Error adding restaurant:', error);
+      toast.error('Error adding restaurant');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     const validFiles = files.filter(file => {
       const isValidType = file.type.startsWith('image/');
-      const isValidSize = file.size <= 5 * 1024 * 1024; // 5MB
+      const isValidSize = file.size <= 5 * 1024 * 1024;
       
       if (!isValidType) {
         toast.error(`${file.name} is not a valid image file`);
@@ -58,277 +179,182 @@ const AddRestaurant = () => {
     setSelectedImages(prev => prev.filter((_, i) => i !== index));
   };
 
-  const uploadImagesToMediaGallery = async (restaurantId: string): Promise<void> => {
-    if (selectedImages.length === 0) return;
-
-    for (const file of selectedImages) {
-      try {
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${user!.id}/${Date.now()}-${Math.random()}.${fileExt}`;
-        
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('restaurant-media')
-          .upload(fileName, file);
-
-        if (uploadError) {
-          console.error('Error uploading image:', uploadError);
-          continue;
-        }
-
-        const { data: { publicUrl } } = supabase.storage
-          .from('restaurant-media')
-          .getPublicUrl(fileName);
-
-        // Save to restaurant_media table
-        const { error: mediaError } = await supabase
-          .from('restaurant_media')
-          .insert({
-            restaurant_id: restaurantId,
-            image_url: publicUrl,
-            source_type: 'restaurant_upload',
-            uploaded_by: user!.id
-          });
-
-        if (mediaError) {
-          console.error('Error saving media to database:', mediaError);
-        }
-      } catch (error) {
-        console.error('Error processing image:', error);
-      }
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!user) {
-      toast.error('Please sign in to add a restaurant');
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const { data: restaurant, error } = await supabase
-        .from('restaurants')
-        .insert({
-          ...formData,
-          owner_id: user.id,
-          claim_status: 'verified'
-        })
-        .select()
-        .single();
-
-      if (error) {
-        toast.error('Error adding restaurant');
-        console.error('Error:', error);
-        return;
-      }
-
-      // Upload images to media gallery
-      await uploadImagesToMediaGallery(restaurant.id);
-
-      toast.success('Restaurant added successfully!');
-      navigate('/restaurants');
-    } catch (error) {
-      console.error('Error adding restaurant:', error);
-      toast.error('Error adding restaurant');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleInputChange = (field: string, value: any) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-amber-50">
       <Header />
       
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-3xl mx-auto px-4 py-8">
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl font-bold text-center">Add New Restaurant</CardTitle>
+            <CardTitle>Add New Restaurant</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Basic Information */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium">Basic Information</h3>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="name">Restaurant Name *</Label>
-                    <Input
-                      id="name"
-                      value={formData.name}
-                      onChange={(e) => handleInputChange('name', e.target.value)}
-                      required
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="cuisine_type">Cuisine Type</Label>
-                    <Input
-                      id="cuisine_type"
-                      value={formData.cuisine_type}
-                      onChange={(e) => handleInputChange('cuisine_type', e.target.value)}
-                      placeholder="e.g., Indian, Chinese, Italian"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                    id="description"
-                    value={formData.description}
-                    onChange={(e) => handleInputChange('description', e.target.value)}
-                    placeholder="Tell us about your restaurant..."
-                    rows={3}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="restaurant_type">Restaurant Type</Label>
-                    <Select value={formData.restaurant_type} onValueChange={(value) => handleInputChange('restaurant_type', value)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="casual_dining">Casual Dining</SelectItem>
-                        <SelectItem value="fast_food">Fast Food</SelectItem>
-                        <SelectItem value="fine_dining">Fine Dining</SelectItem>
-                        <SelectItem value="takeaway">Takeaway</SelectItem>
-                        <SelectItem value="cafe">Cafe</SelectItem>
-                        <SelectItem value="bakery">Bakery</SelectItem>
-                        <SelectItem value="food_truck">Food Truck</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="price_range">Price Range</Label>
-                    <Select value={formData.price_range} onValueChange={(value) => handleInputChange('price_range', value)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select price range" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="$">$ - Budget (Under R100)</SelectItem>
-                        <SelectItem value="$$">$$ - Moderate (R100-R300)</SelectItem>
-                        <SelectItem value="$$$">$$$ - Expensive (R300-R500)</SelectItem>
-                        <SelectItem value="$$$$">$$$$ - Very Expensive (R500+)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
+            <form className="space-y-4">
+              <div>
+                <Label htmlFor="name">Restaurant Name</Label>
+                <Input
+                  type="text"
+                  id="name"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  placeholder="Enter restaurant name"
+                />
               </div>
 
-              {/* Location */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium">Location</h3>
-                
+              <div>
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  placeholder="Enter restaurant description"
+                  rows={3}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="address">Address</Label>
+                <Input
+                  type="text"
+                  id="address"
+                  name="address"
+                  value={formData.address}
+                  onChange={handleChange}
+                  placeholder="Enter restaurant address"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="address">Address *</Label>
+                  <Label htmlFor="city">City</Label>
                   <Input
-                    id="address"
-                    value={formData.address}
-                    onChange={(e) => handleInputChange('address', e.target.value)}
-                    required
+                    type="text"
+                    id="city"
+                    name="city"
+                    value={formData.city}
+                    onChange={handleChange}
+                    placeholder="Enter city"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="city">City *</Label>
-                    <Input
-                      id="city"
-                      value={formData.city}
-                      onChange={(e) => handleInputChange('city', e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="province">Province *</Label>
-                    <Select value={formData.province} onValueChange={(value) => handleInputChange('province', value)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select province" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Western Cape">Western Cape</SelectItem>
-                        <SelectItem value="Eastern Cape">Eastern Cape</SelectItem>
-                        <SelectItem value="Northern Cape">Northern Cape</SelectItem>
-                        <SelectItem value="Free State">Free State</SelectItem>
-                        <SelectItem value="KwaZulu-Natal">KwaZulu-Natal</SelectItem>
-                        <SelectItem value="North West">North West</SelectItem>
-                        <SelectItem value="Gauteng">Gauteng</SelectItem>
-                        <SelectItem value="Mpumalanga">Mpumalanga</SelectItem>
-                        <SelectItem value="Limpopo">Limpopo</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Contact Information */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium">Contact Information</h3>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="phone">Phone Number</Label>
-                    <Input
-                      id="phone"
-                      value={formData.phone}
-                      onChange={(e) => handleInputChange('phone', e.target.value)}
-                      placeholder="+27 XX XXX XXXX"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      value={formData.email}
-                      onChange={(e) => handleInputChange('email', e.target.value)}
-                    />
-                  </div>
-                </div>
-
                 <div>
-                  <Label htmlFor="website">Website</Label>
+                  <Label htmlFor="province">Province</Label>
                   <Input
-                    id="website"
-                    value={formData.website}
-                    onChange={(e) => handleInputChange('website', e.target.value)}
-                    placeholder="https://www.example.com"
+                    type="text"
+                    id="province"
+                    name="province"
+                    value={formData.province}
+                    onChange={handleChange}
+                    placeholder="Enter province"
                   />
                 </div>
               </div>
 
-              {/* Restaurant Photos */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium">Restaurant Photos (Optional)</h3>
-                <p className="text-sm text-gray-600">Upload photos that will appear in your restaurant's media gallery</p>
-                
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="restaurant-images" className="cursor-pointer">
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+                  <Label htmlFor="phone">Phone</Label>
+                  <Input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    placeholder="Enter phone number"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder="Enter email address"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="website">Website</Label>
+                <Input
+                  type="url"
+                  id="website"
+                  name="website"
+                  value={formData.website}
+                  onChange={handleChange}
+                  placeholder="Enter website URL"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="restaurant_type">Restaurant Type</Label>
+                <Select name="restaurant_type" value={formData.restaurant_type} onValueChange={(value) => setFormData(prev => ({ ...prev, restaurant_type: value }))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="casual_dining">Casual Dining</SelectItem>
+                    <SelectItem value="fast_food">Fast Food</SelectItem>
+                    <SelectItem value="fine_dining">Fine Dining</SelectItem>
+                    <SelectItem value="takeaway">Takeaway</SelectItem>
+                    <SelectItem value="cafe">Cafe</SelectItem>
+                    <SelectItem value="bakery">Bakery</SelectItem>
+                    <SelectItem value="food_truck">Food Truck</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="cuisine_type">Cuisine Type</Label>
+                <Input
+                  type="text"
+                  id="cuisine_type"
+                  name="cuisine_type"
+                  value={formData.cuisine_type}
+                  onChange={handleChange}
+                  placeholder="Enter cuisine type"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="price_range">Price Range</Label>
+                <Input
+                  type="text"
+                  id="price_range"
+                  name="price_range"
+                  value={formData.price_range}
+                  onChange={handleChange}
+                  placeholder="Enter price range (e.g., $, $$, $$$)"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="is_halaal_certified">Halaal Certified</Label>
+                <Input
+                  type="checkbox"
+                  id="is_halaal_certified"
+                  name="is_halaal_certified"
+                  checked={formData.is_halaal_certified}
+                  onChange={handleChange}
+                  className="w-5 h-5"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="images">Add Restaurant Photos (Optional)</Label>
+                <div className="mt-2">
+                  <label htmlFor="image-upload" className="cursor-pointer">
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-gray-400 transition-colors">
                       <Upload className="h-8 w-8 mx-auto text-gray-400 mb-2" />
-                      <p className="text-gray-600">Upload photos</p>
-                      <p className="text-sm text-gray-500">PNG, JPG up to 5MB each (max 5 photos)</p>
-                      <p className="text-xs text-gray-400 mt-1">or drag and drop</p>
+                      <p className="text-sm text-gray-600">Click to upload images (Max 5, up to 5MB each)</p>
                     </div>
                   </label>
                   <input
-                    id="restaurant-images"
+                    id="image-upload"
                     type="file"
                     accept="image/*"
                     multiple
@@ -336,18 +362,17 @@ const AddRestaurant = () => {
                     className="hidden"
                   />
                 </div>
-
+                
                 {selectedImages.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {selectedImages.map((file, index) => (
                       <div key={index} className="relative">
                         <img
                           src={URL.createObjectURL(file)}
                           alt={`Preview ${index + 1}`}
-                          className="w-full h-24 object-cover rounded-lg border"
+                          className="w-full h-20 object-cover rounded-lg border"
                         />
                         <button
-                          type="button"
                           onClick={() => removeImage(index)}
                           className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
                         >
@@ -359,22 +384,8 @@ const AddRestaurant = () => {
                 )}
               </div>
 
-              {/* Halaal Certification */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium">Halaal Certification</h3>
-                
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="is_halaal_certified"
-                    checked={formData.is_halaal_certified}
-                    onCheckedChange={(checked) => handleInputChange('is_halaal_certified', checked)}
-                  />
-                  <Label htmlFor="is_halaal_certified">This restaurant is Halaal certified</Label>
-                </div>
-              </div>
-
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'Adding Restaurant...' : 'Add Restaurant'}
+              <Button onClick={submitRestaurant} disabled={loading}>
+                {loading ? 'Adding...' : 'Add Restaurant'}
               </Button>
             </form>
           </CardContent>

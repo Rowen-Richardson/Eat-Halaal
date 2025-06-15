@@ -574,23 +574,6 @@ const RestaurantDetails = () => {
         </div>
       </div>
 
-      {/* Unclaimed Restaurant Banner */}
-      {restaurant.claim_status === 'unclaimed' && (
-        <div className="bg-gradient-to-r from-amber-400 to-orange-500 text-white py-4">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-            <div>
-              <h3 className="font-semibold">Are you the owner of this restaurant?</h3>
-              <p className="text-sm opacity-90">Claim your profile to manage your listing and connect with customers</p>
-            </div>
-            <Link to={`/claim-restaurant/${restaurant.id}`}>
-              <Button variant="secondary" className="bg-white text-orange-600 hover:bg-gray-100">
-                Claim This Profile
-              </Button>
-            </Link>
-          </div>
-        </div>
-      )}
-
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
