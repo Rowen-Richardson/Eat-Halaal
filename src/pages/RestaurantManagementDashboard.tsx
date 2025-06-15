@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Header from '@/components/Header';
-import RestaurantTabsSection from '@/components/dashboard/RestaurantTabsSection';
+import RestaurantDashboardTabs from '@/components/dashboard/RestaurantDashboardTabs';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useAnalytics } from '@/hooks/useAnalytics';
 
@@ -43,7 +43,6 @@ const RestaurantManagementDashboard = () => {
   
   const { subscription, hasFeature } = useSubscription();
   const { data: analyticsData } = useAnalytics(id || '', 30);
-  const [analyticsRange, setAnalyticsRange] = useState('30');
 
   useEffect(() => {
     if (id && user) {
@@ -89,11 +88,6 @@ const RestaurantManagementDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const hasFeatureCheck = (feature: string): boolean => {
-    if (!subscription) return false;
-    return Boolean(hasFeature(feature as keyof typeof subscription.features));
   };
 
   if (loading) {
@@ -161,13 +155,11 @@ const RestaurantManagementDashboard = () => {
           </div>
         </div>
 
-        <RestaurantTabsSection
+        <RestaurantDashboardTabs
           restaurant={restaurant}
-          hasFeature={hasFeatureCheck}
-          analyticsRange={analyticsRange}
-          setAnalyticsRange={setAnalyticsRange}
+          subscription={subscription}
+          hasFeature={hasFeature}
           analyticsData={analyticsData}
-          receipts={[]} // Will be populated when payment system is implemented
         />
       </div>
     </div>

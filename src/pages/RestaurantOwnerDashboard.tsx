@@ -2,12 +2,14 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import RestaurantOverview from '@/components/dashboard/RestaurantOverview';
 import { useSubscription } from '@/hooks/useSubscription';
 import { Button } from '@/components/ui/button';
-import { Menu } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Menu, Plus, Search, Building } from 'lucide-react';
 
 interface Restaurant {
   id: string;
@@ -47,6 +49,7 @@ interface RestaurantClaim {
 
 const RestaurantOwnerDashboard = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [ownedRestaurants, setOwnedRestaurants] = useState<Restaurant[]>([]);
   const [pendingClaims, setPendingClaims] = useState<RestaurantClaim[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,7 +64,7 @@ const RestaurantOwnerDashboard = () => {
 
   const fetchRestaurantsAndClaims = async () => {
     try {
-      // Fetch owned restaurants (approved claims)
+      // Fetch owned restaurants (verified claims)
       const { data: restaurants, error: restaurantsError } = await supabase
         .from('restaurants')
         .select('*')
@@ -105,7 +108,7 @@ const RestaurantOwnerDashboard = () => {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header />
-        <div className="flex items-center justify-center h-96">
+        <div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
           <div className="text-center">
             <h2 className="text-2xl font-bold text-gray-900 mb-4">Please sign in to view your restaurant dashboard</h2>
           </div>
@@ -120,6 +123,72 @@ const RestaurantOwnerDashboard = () => {
         <Header />
         <div className="flex items-center justify-center h-96">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-green-600"></div>
+        </div>
+      </div>
+    );
+  }
+
+  // If user has no restaurants and no pending claims, show getting started guide
+  if (ownedRestaurants.length === 0 && pendingClaims.length === 0) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="text-center mb-8">
+            <Building className="h-16 w-16 text-green-600 mx-auto mb-4" />
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome to Restaurant Management</h1>
+            <p className="text-gray-600 text-lg">
+              To access your restaurant dashboard, you need to either add a new restaurant or claim an existing one.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <Card className="hover:shadow-lg transition-shadow">
+              <CardHeader className="text-center">
+                <Plus className="h-12 w-12 text-blue-600 mx-auto mb-4" />
+                <CardTitle className="text-xl">Add New Restaurant</CardTitle>
+              </CardHeader>
+              <CardContent className="text-center">
+                <p className="text-gray-600 mb-6">
+                  Add your restaurant to our platform and start managing your online presence.
+                </p>
+                <Button 
+                  onClick={() => navigate('/add-restaurant')}
+                  className="w-full bg-blue-600 hover:bg-blue-700"
+                >
+                  Add Restaurant
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:shadow-lg transition-shadow">
+              <CardHeader className="text-center">
+                <Search className="h-12 w-12 text-green-600 mx-auto mb-4" />
+                <CardTitle className="text-xl">Claim Existing Restaurant</CardTitle>
+              </CardHeader>
+              <CardContent className="text-center">
+                <p className="text-gray-600 mb-6">
+                  Find and claim your restaurant if it's already listed on our platform.
+                </p>
+                <Button 
+                  onClick={() => navigate('/claim-restaurant-search')}
+                  className="w-full bg-green-600 hover:bg-green-700"
+                >
+                  Search & Claim
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="mt-12 bg-blue-50 rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-blue-900 mb-4">What happens after I claim a restaurant?</h3>
+            <div className="space-y-2 text-blue-700">
+              <p>• Submit required documentation (Halaal certificate, proof of ownership)</p>
+              <p>• Our team reviews your claim within 2-3 business days</p>
+              <p>• Once approved, you'll gain full access to the restaurant dashboard</p>
+              <p>• Start with our Basic plan including menu management and analytics</p>
+            </div>
+          </div>
         </div>
       </div>
     );

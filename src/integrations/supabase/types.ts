@@ -401,6 +401,7 @@ export type Database = {
       restaurant_claims: {
         Row: {
           additional_notes: string | null
+          approved_at: string | null
           business_email: string
           business_phone: string
           certification_body: string
@@ -409,6 +410,7 @@ export type Database = {
           halaal_certificate_url: string
           id: string
           proof_of_ownership_url: string | null
+          rejected_at: string | null
           rejection_reason: string | null
           restaurant_id: string
           reviewed_at: string | null
@@ -419,6 +421,7 @@ export type Database = {
         }
         Insert: {
           additional_notes?: string | null
+          approved_at?: string | null
           business_email: string
           business_phone: string
           certification_body?: string
@@ -427,6 +430,7 @@ export type Database = {
           halaal_certificate_url: string
           id?: string
           proof_of_ownership_url?: string | null
+          rejected_at?: string | null
           rejection_reason?: string | null
           restaurant_id: string
           reviewed_at?: string | null
@@ -437,6 +441,7 @@ export type Database = {
         }
         Update: {
           additional_notes?: string | null
+          approved_at?: string | null
           business_email?: string
           business_phone?: string
           certification_body?: string
@@ -445,6 +450,7 @@ export type Database = {
           halaal_certificate_url?: string
           id?: string
           proof_of_ownership_url?: string | null
+          rejected_at?: string | null
           rejection_reason?: string | null
           restaurant_id?: string
           reviewed_at?: string | null
@@ -1237,6 +1243,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_restaurant_claim: {
+        Args: { claim_id: string; admin_user_id: string }
+        Returns: boolean
+      }
       can_access_restaurant_dashboard: {
         Args: { _user_id: string; _restaurant_id: string }
         Returns: boolean
@@ -1262,6 +1272,18 @@ export type Database = {
           _user_id: string
           _role: Database["public"]["Enums"]["app_role"]
         }
+        Returns: boolean
+      }
+      reject_restaurant_claim: {
+        Args: {
+          claim_id: string
+          admin_user_id: string
+          rejection_reason: string
+        }
+        Returns: boolean
+      }
+      revoke_restaurant_ownership: {
+        Args: { restaurant_id: string; admin_user_id: string }
         Returns: boolean
       }
       track_restaurant_view: {
