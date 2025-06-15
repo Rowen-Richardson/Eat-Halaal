@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -31,7 +30,7 @@ const RestaurantClaimForm = () => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleFileUpload = (field: string, url: string) => {
+  const handleFileUpload = (field: string, file: File | null, url: string) => {
     setFormData(prev => ({ ...prev, [field]: url }));
   };
 
@@ -198,21 +197,15 @@ const RestaurantClaimForm = () => {
 
             {/* Halaal Certificate Upload */}
             <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <Upload className="h-4 w-4" />
-                Halaal Certificate *
-              </Label>
               <FileUpload
-                onUpload={(url) => handleFileUpload('halalCertificateUrl', url)}
+                id="halalCertificate"
+                label="Halaal Certificate *"
+                description="Upload your current halaal certificate (Image or PDF, max 5MB)"
                 accept="image/*,.pdf"
-                maxSize={5}
+                value={formData.halalCertificateUrl}
+                onChange={(file, url) => handleFileUpload('halalCertificateUrl', file, url)}
+                required
               />
-              {formData.halalCertificateUrl && (
-                <p className="text-sm text-green-600">✓ Certificate uploaded successfully</p>
-              )}
-              <p className="text-sm text-gray-500">
-                Upload your current halaal certificate (Image or PDF, max 5MB)
-              </p>
             </div>
 
             {/* Certificate Expiry Date */}
@@ -231,21 +224,14 @@ const RestaurantClaimForm = () => {
 
             {/* Proof of Ownership */}
             <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <FileText className="h-4 w-4" />
-                Proof of Ownership (Optional)
-              </Label>
               <FileUpload
-                onUpload={(url) => handleFileUpload('proofOfOwnershipUrl', url)}
+                id="proofOfOwnership"
+                label="Proof of Ownership (Optional)"
+                description="Business license, lease agreement, or other ownership documents"
                 accept="image/*,.pdf"
-                maxSize={5}
+                value={formData.proofOfOwnershipUrl}
+                onChange={(file, url) => handleFileUpload('proofOfOwnershipUrl', file, url)}
               />
-              {formData.proofOfOwnershipUrl && (
-                <p className="text-sm text-green-600">✓ Document uploaded successfully</p>
-              )}
-              <p className="text-sm text-gray-500">
-                Business license, lease agreement, or other ownership documents
-              </p>
             </div>
 
             {/* Additional Notes */}
