@@ -92,6 +92,7 @@ const RestaurantManagementDashboard = () => {
   };
 
   const hasFeatureCheck = (feature: string): boolean => {
+    if (!subscription) return false;
     return hasFeature(feature as keyof typeof subscription.features);
   };
 
