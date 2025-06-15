@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
+import MultiSelectDropdown from '@/components/MultiSelectDropdown';
 import { Upload, Phone, Globe, Camera, FileText, Shield } from 'lucide-react';
 
 interface FormData {
@@ -27,8 +28,8 @@ interface FormData {
   instagram: string;
   tiktok: string;
   facebook: string;
-  restaurant_type: string;
-  cuisine_type: string;
+  restaurant_type: string[];
+  cuisine_type: string[];
   certification_body: string;
   cert_expiry_date: string;
   is_owner: boolean;
@@ -53,8 +54,8 @@ const AddRestaurant = () => {
     instagram: '',
     tiktok: '',
     facebook: '',
-    restaurant_type: '',
-    cuisine_type: '',
+    restaurant_type: [],
+    cuisine_type: [],
     certification_body: '',
     cert_expiry_date: '',
     is_owner: false,
@@ -79,27 +80,27 @@ const AddRestaurant = () => {
   ];
 
   const restaurantTypes = [
-    'Fast Food',
-    'Sit-In',
-    'Takeaway',
-    'Fine Dining',
-    'Food Truck',
-    'Bakery'
+    { value: 'fast_food', label: 'Fast Food' },
+    { value: 'sit_in', label: 'Sit-In' },
+    { value: 'takeaway', label: 'Takeaway' },
+    { value: 'fine_dining', label: 'Fine Dining' },
+    { value: 'food_truck', label: 'Food Truck' },
+    { value: 'bakery', label: 'Bakery' }
   ];
 
   const cuisineTypes = [
-    'Middle Eastern',
-    'Indian',
-    'American',
-    'Chinese',
-    'Turkish',
-    'Italian',
-    'Mexican',
-    'Thai',
-    'Mediterranean',
-    'Pakistani',
-    'Lebanese',
-    'Other'
+    { value: 'middle_eastern', label: 'Middle Eastern' },
+    { value: 'indian', label: 'Indian' },
+    { value: 'american', label: 'American' },
+    { value: 'chinese', label: 'Chinese' },
+    { value: 'turkish', label: 'Turkish' },
+    { value: 'italian', label: 'Italian' },
+    { value: 'mexican', label: 'Mexican' },
+    { value: 'thai', label: 'Thai' },
+    { value: 'mediterranean', label: 'Mediterranean' },
+    { value: 'pakistani', label: 'Pakistani' },
+    { value: 'lebanese', label: 'Lebanese' },
+    { value: 'other', label: 'Other' }
   ];
 
   const certificationBodies = [
@@ -193,8 +194,8 @@ const AddRestaurant = () => {
         instagram: formData.instagram,
         facebook: formData.facebook,
         tiktok: formData.tiktok,
-        restaurant_type: formData.restaurant_type as any || 'casual_dining',
-        cuisine_type: formData.cuisine_type.toLowerCase(),
+        restaurant_type: formData.restaurant_type[0] || 'casual_dining',
+        cuisine_type: formData.cuisine_type[0]?.toLowerCase() || 'other',
         price_range: '',
         is_halaal_certified: !!certificateFile,
         halaal_certificate_url: certificateUrl,
@@ -399,34 +400,28 @@ const AddRestaurant = () => {
               </div>
             </div>
 
-            {/* Restaurant Type & Cuisine */}
+            {/* Restaurant Type & Cuisine with MultiSelect */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <Label className="text-green-700 font-medium">Restaurant Type</Label>
-                <Select value={formData.restaurant_type} onValueChange={(value) => handleInputChange('restaurant_type', value)}>
-                  <SelectTrigger className="border-green-300 focus:border-green-500 bg-white/80">
-                    <SelectValue placeholder="Select restaurant type" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-white border-green-200">
-                    {restaurantTypes.map(type => (
-                      <SelectItem key={type} value={type.toLowerCase().replace(' ', '_')}>{type}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <MultiSelectDropdown
+                  options={restaurantTypes}
+                  selectedValues={formData.restaurant_type}
+                  onSelectionChange={(values) => handleInputChange('restaurant_type', values)}
+                  placeholder="Select restaurant type(s)"
+                  searchPlaceholder="Search restaurant types..."
+                />
               </div>
               
               <div>
                 <Label className="text-green-700 font-medium">Cuisine Type</Label>
-                <Select value={formData.cuisine_type} onValueChange={(value) => handleInputChange('cuisine_type', value)}>
-                  <SelectTrigger className="border-green-300 focus:border-green-500 bg-white/80">
-                    <SelectValue placeholder="Select cuisine type" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-white border-green-200">
-                    {cuisineTypes.map(cuisine => (
-                      <SelectItem key={cuisine} value={cuisine.toLowerCase()}>{cuisine}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <MultiSelectDropdown
+                  options={cuisineTypes}
+                  selectedValues={formData.cuisine_type}
+                  onSelectionChange={(values) => handleInputChange('cuisine_type', values)}
+                  placeholder="Select cuisine type(s)"
+                  searchPlaceholder="Search cuisine types..."
+                />
               </div>
             </div>
 
