@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -48,13 +47,13 @@ const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) =
       case 'reviews':
         return <ReviewsManager restaurant={restaurant} />;
       case 'analytics':
-        return hasFeature('analytics') ? <AnalyticsManager restaurant={restaurant} /> : <UpgradePrompt feature="Analytics" />;
+        return hasFeature('analytics') ? <AnalyticsManager restaurant={restaurant} analyticsData={[]} hasFeature={hasFeature} /> : <UpgradePrompt feature="Analytics" />;
       case 'staff':
         return hasFeature('staff') ? <StaffManager restaurant={restaurant} /> : <UpgradePrompt feature="Staff Management" />;
       case 'promotions':
         return hasFeature('promotions') ? <PromotionsManager restaurant={restaurant} /> : <UpgradePrompt feature="Promotions" />;
       case 'payments':
-        return hasFeature('payments') ? <PaymentsManager restaurant={restaurant} /> : <UpgradePrompt feature="Payment Management" />;
+        return hasFeature('payments') ? <PaymentsManager restaurant={restaurant} subscription={null} /> : <UpgradePrompt feature="Payment Management" />;
       case 'settings':
         return hasFeature('settings') ? <SettingsManager restaurant={restaurant} /> : <UpgradePrompt feature="Advanced Settings" />;
       default:

@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -6,8 +7,6 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Header from '@/components/Header';
 import RestaurantDashboardTabs from '@/components/dashboard/RestaurantDashboardTabs';
-import { useSubscription } from '@/hooks/useSubscription';
-import { useAnalytics } from '@/hooks/useAnalytics';
 
 interface Restaurant {
   id: string;
@@ -39,14 +38,6 @@ const RestaurantManagementDashboard = () => {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
   const [hasAccess, setHasAccess] = useState(false);
-  
-  const { subscription, hasFeature } = useSubscription();
-  const { data: analyticsData } = useAnalytics(id || '', 30);
-
-  // Create a wrapper function that ensures boolean return
-  const checkFeature = (feature: string): boolean => {
-    return Boolean(hasFeature(feature as any));
-  };
 
   useEffect(() => {
     if (id && user) {
@@ -159,12 +150,7 @@ const RestaurantManagementDashboard = () => {
           </div>
         </div>
 
-        <RestaurantDashboardTabs
-          restaurant={restaurant}
-          subscription={subscription}
-          hasFeature={checkFeature}
-          analyticsData={analyticsData}
-        />
+        <RestaurantDashboardTabs restaurant={restaurant} />
       </div>
     </div>
   );
