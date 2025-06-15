@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -249,7 +248,7 @@ const AddRestaurant = () => {
         }
       }
 
-      // Create restaurant entry
+      // Create restaurant entry with proper type handling
       const restaurantData = {
         owner_id: formData.is_owner ? user.id : null,
         claim_status: formData.is_owner ? 'pending' : 'unclaimed',
@@ -265,7 +264,7 @@ const AddRestaurant = () => {
         instagram: formData.instagram,
         facebook: formData.facebook,
         tiktok: formData.tiktok,
-        restaurant_type: formData.restaurant_type[0] || 'casual_dining',
+        restaurant_type: (formData.restaurant_type[0] || 'casual_dining') as 'fast_food' | 'takeaway' | 'fine_dining' | 'food_truck' | 'bakery' | 'casual_dining' | 'cafe',
         cuisine_type: formData.cuisine_type[0]?.toLowerCase() || 'other',
         price_range: '',
         is_halaal_certified: !!certificateFile,
@@ -760,7 +759,8 @@ const AddRestaurant = () => {
       <DuplicateRestaurantDialog
         isOpen={duplicateDialog.isOpen}
         existingRestaurant={duplicateDialog.existingRestaurant}
-        onAction={handleDuplicateDialogAction}
+        onConfirm={() => handleDuplicateDialogAction('submit')}
+        onCancel={() => handleDuplicateDialogAction('cancel')}
       />
     </div>
   );
