@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -29,6 +28,7 @@ import About from "./pages/About"
 import Contact from "./pages/Contact"
 import FoodieLevels from "./pages/FoodieLevels"
 import NotFound from "./pages/NotFound"
+import RestaurantOwnerDashboard from "./pages/RestaurantOwnerDashboard"
 
 const queryClient = new QueryClient()
 
@@ -51,6 +51,8 @@ function App() {
               <Route path="/edit-restaurant/:id" element={<EditRestaurant />} />
               <Route path="/claim-restaurant/:id" element={<ClaimRestaurant />} />
               <Route path="/claim-restaurant-search" element={<ClaimRestaurantSearch />} />
+              <Route path="/restaurant-dashboard" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard/*" element={<RestaurantOwnerDashboard />} />
               <Route path="/restaurant-dashboard/:id" element={<RestaurantDashboard />} />
               <Route path="/menu-management/:id" element={<MenuManagement />} />
               <Route path="/review-management/:id" element={<ReviewManagement />} />

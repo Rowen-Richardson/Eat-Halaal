@@ -759,8 +759,7 @@ const AddRestaurant = () => {
       <DuplicateRestaurantDialog
         isOpen={duplicateDialog.isOpen}
         existingRestaurant={duplicateDialog.existingRestaurant}
-        onConfirm={() => handleDuplicateDialogAction('submit')}
-        onCancel={() => handleDuplicateDialogAction('cancel')}
+        onAction={handleDuplicateDialogAction}
       />
     </div>
   );
