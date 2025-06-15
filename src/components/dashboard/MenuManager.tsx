@@ -75,13 +75,18 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !restaurant?.id) return;
+    if (!user || !restaurant?.id || !formData.name) return;
 
     try {
       const itemData = {
-        ...formData,
-        restaurant_id: restaurant.id,
-        price: Number(formData.price) || 0
+        name: formData.name,
+        description: formData.description || null,
+        price: Number(formData.price) || null,
+        category: formData.category || null,
+        spice_level: formData.spice_level,
+        is_available: formData.is_available ?? true,
+        allergens: formData.allergens || null,
+        restaurant_id: restaurant.id
       };
 
       if (editingItem) {

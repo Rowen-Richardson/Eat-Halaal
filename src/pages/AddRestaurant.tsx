@@ -11,10 +11,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { MapPin, Clock, Phone, Mail, Globe, Camera, AlertTriangle } from 'lucide-react';
+import { MapPin, Phone, Calendar } from 'lucide-react';
 import DuplicateRestaurantDialog from '@/components/DuplicateRestaurantDialog';
+import FileUpload from '@/components/ui/file-upload';
 
 interface Restaurant {
   id: string;
@@ -37,14 +37,8 @@ interface Restaurant {
   is_halaal_certified: boolean;
   average_rating: number;
   total_reviews: number;
-  opening_hours?: any;
-  delivery_services?: string[];
   claim_status?: string;
   owner_id?: string;
-}
-
-interface OpeningHours {
-  [key: string]: { open: string; close: string; closed: boolean };
 }
 
 interface DuplicateCandidate {
@@ -80,18 +74,14 @@ const AddRestaurant = () => {
     restaurant_type: '' as 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck' | '',
     cuisine_type: '',
     price_range: '',
-    is_halaal_certified: false,
-    delivery_services: [] as string[],
-    opening_hours: {
-      monday: { open: '09:00', close: '17:00', closed: false },
-      tuesday: { open: '09:00', close: '17:00', closed: false },
-      wednesday: { open: '09:00', close: '17:00', closed: false },
-      thursday: { open: '09:00', close: '17:00', closed: false },
-      friday: { open: '09:00', close: '17:00', closed: false },
-      saturday: { open: '09:00', close: '17:00', closed: false },
-      sunday: { open: '09:00', close: '17:00', closed: true }
-    } as OpeningHours,
-    claimAsOwner: false
+    claimAsOwner: false,
+    // Owner claim fields
+    ownerFullName: '',
+    ownerPhoneNumber: '',
+    halaalCertificateFile: null as File | null,
+    halaalCertificateUrl: '',
+    certificationBody: 'SANHA',
+    certificateExpiryDate: ''
   });
 
   useEffect(() => {
@@ -143,6 +133,14 @@ const AddRestaurant = () => {
       return;
     }
 
+    // Validate owner claim fields if claiming ownership
+    if (formData.claimAsOwner) {
+      if (!formData.ownerFullName || !formData.ownerPhoneNumber || !formData.halaalCertificateFile || !formData.certificateExpiryDate) {
+        toast.error('Please fill in all required fields for ownership claim');
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
@@ -154,6 +152,31 @@ const AddRestaurant = () => {
           setLoading(false);
           return;
         }
+      }
+
+      let halaalCertificateUrl = '';
+      
+      // Upload halaal certificate if provided
+      if (formData.halaalCertificateFile) {
+        const fileExt = formData.halaalCertificateFile.name.split('.').pop();
+        const fileName = `${Date.now()}.${fileExt}`;
+        
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('restaurant-documents')
+          .upload(`halaal-certificates/${fileName}`, formData.halaalCertificateFile);
+
+        if (uploadError) {
+          console.error('Error uploading file:', uploadError);
+          toast.error('Failed to upload halaal certificate');
+          setLoading(false);
+          return;
+        }
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('restaurant-documents')
+          .getPublicUrl(uploadData.path);
+
+        halaalCertificateUrl = publicUrl;
       }
 
       const restaurantData = {
@@ -172,9 +195,8 @@ const AddRestaurant = () => {
         restaurant_type: formData.restaurant_type,
         cuisine_type: formData.cuisine_type || null,
         price_range: formData.price_range || null,
-        is_halaal_certified: formData.is_halaal_certified,
-        delivery_services: formData.delivery_services,
-        opening_hours: formData.opening_hours,
+        is_halaal_certified: formData.claimAsOwner && !!formData.halaalCertificateFile,
+        halaal_certificate_url: halaalCertificateUrl || null,
         claim_status: formData.claimAsOwner ? 'pending' : 'unclaimed',
         owner_id: formData.claimAsOwner ? user.id : null,
         is_verified: false,
@@ -195,11 +217,11 @@ const AddRestaurant = () => {
           restaurant_id: restaurant.id,
           user_id: user.id,
           business_email: formData.email || user.email || '',
-          business_phone: formData.phone || '',
-          proof_of_ownership_url: '',
-          halaal_certificate_url: '',
-          halaal_certificate_expiry_date: null,
-          additional_notes: 'Restaurant added by owner during creation',
+          business_phone: formData.ownerPhoneNumber,
+          halaal_certificate_url: halaalCertificateUrl,
+          certification_body: formData.certificationBody,
+          halaal_certificate_expiry_date: formData.certificateExpiryDate,
+          additional_notes: `Restaurant added by owner. Full name: ${formData.ownerFullName}`,
           status: 'pending'
         };
 
@@ -236,34 +258,13 @@ const AddRestaurant = () => {
     setDuplicateRestaurant(null);
   };
 
-  const handleDeliveryServiceChange = (service: string, checked: boolean) => {
+  const handleFileUpload = (file: File | null, url: string) => {
     setFormData(prev => ({
       ...prev,
-      delivery_services: checked 
-        ? [...prev.delivery_services, service]
-        : prev.delivery_services.filter(s => s !== service)
+      halaalCertificateFile: file,
+      halaalCertificateUrl: url
     }));
   };
-
-  const handleOpeningHoursChange = (day: string, field: string, value: string | boolean) => {
-    setFormData(prev => ({
-      ...prev,
-      opening_hours: {
-        ...prev.opening_hours,
-        [day]: {
-          ...prev.opening_hours[day],
-          [field]: value
-        }
-      }
-    }));
-  };
-
-  const deliveryServices = [
-    'Uber Eats',
-    'Mr D Food',
-    'Bolt Food',
-    'In-house Delivery'
-  ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50">
@@ -503,92 +504,12 @@ const AddRestaurant = () => {
             </CardContent>
           </Card>
 
-          {/* Delivery Services */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Delivery Services</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {deliveryServices.map(service => (
-                <div key={service} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={`delivery-${service}`}
-                    checked={formData.delivery_services.includes(service)}
-                    onCheckedChange={(checked) => handleDeliveryServiceChange(service, !!checked)}
-                  />
-                  <Label htmlFor={`delivery-${service}`}>{service}</Label>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          {/* Opening Hours */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Clock className="h-5 w-5 text-green-600" />
-                Opening Hours
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {Object.entries(formData.opening_hours).map(([day, hours]) => (
-                <div key={day} className="grid grid-cols-4 gap-4 items-center">
-                  <Label htmlFor={`open-${day}`} className="capitalize col-span-1">{day}</Label>
-                  
-                  <Input
-                    type="time"
-                    id={`open-${day}`}
-                    value={hours.open}
-                    onChange={(e) => handleOpeningHoursChange(day, 'open', e.target.value)}
-                    className="col-span-1"
-                    disabled={hours.closed}
-                  />
-                  
-                  <Input
-                    type="time"
-                    id={`close-${day}`}
-                    value={hours.close}
-                    onChange={(e) => handleOpeningHoursChange(day, 'close', e.target.value)}
-                    className="col-span-1"
-                    disabled={hours.closed}
-                  />
-                  
-                  <div className="col-span-1 flex items-center">
-                    <Switch
-                      id={`closed-${day}`}
-                      checked={hours.closed}
-                      onCheckedChange={(checked) => handleOpeningHoursChange(day, 'closed', checked)}
-                    />
-                    <Label htmlFor={`closed-${day}`} className="ml-2">Closed</Label>
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          {/* Certification */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Halaal Certification</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="is_halaal_certified"
-                  checked={formData.is_halaal_certified}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_halaal_certified: checked }))}
-                />
-                <Label htmlFor="is_halaal_certified">This restaurant is Halaal certified</Label>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Ownership Claim */}
           <Card>
             <CardHeader>
               <CardTitle>Ownership</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-6">
               <div className="flex items-center space-x-2">
                 <Switch
                   id="claimAsOwner"
@@ -597,9 +518,82 @@ const AddRestaurant = () => {
                 />
                 <Label htmlFor="claimAsOwner">I am the owner of this restaurant</Label>
               </div>
+              
               {formData.claimAsOwner && (
-                <p className="text-sm text-amber-600 mt-2">
-                  Your ownership claim will be reviewed by our team. You'll receive access to the restaurant dashboard once approved.
+                <div className="mt-6 space-y-6 p-4 border rounded-lg bg-amber-50">
+                  <p className="text-sm text-amber-800 font-medium">
+                    To fast-track your application, please provide the following information:
+                  </p>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <Label htmlFor="ownerFullName">Full Name *</Label>
+                      <Input
+                        id="ownerFullName"
+                        value={formData.ownerFullName}
+                        onChange={(e) => setFormData(prev => ({ ...prev, ownerFullName: e.target.value }))}
+                        placeholder="Your full name"
+                        required={formData.claimAsOwner}
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="ownerPhoneNumber">Phone Number *</Label>
+                      <Input
+                        id="ownerPhoneNumber"
+                        value={formData.ownerPhoneNumber}
+                        onChange={(e) => setFormData(prev => ({ ...prev, ownerPhoneNumber: e.target.value }))}
+                        placeholder="+27 11 123 4567"
+                        required={formData.claimAsOwner}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <Label htmlFor="certificationBody">Certification Body *</Label>
+                      <Select
+                        value={formData.certificationBody}
+                        onValueChange={(value) => setFormData(prev => ({ ...prev, certificationBody: value }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select certification body" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="SANHA">SANHA</SelectItem>
+                          <SelectItem value="NIHT">NIHT</SelectItem>
+                          <SelectItem value="MJC">MJC</SelectItem>
+                          <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="certificateExpiryDate">Certificate Expiry Date *</Label>
+                      <Input
+                        id="certificateExpiryDate"
+                        type="date"
+                        value={formData.certificateExpiryDate}
+                        onChange={(e) => setFormData(prev => ({ ...prev, certificateExpiryDate: e.target.value }))}
+                        required={formData.claimAsOwner}
+                      />
+                    </div>
+                  </div>
+
+                  <FileUpload
+                    id="halaalCertificate"
+                    label="Halaal Certificate *"
+                    description="Upload a clear image of your halaal certificate"
+                    accept="image/*"
+                    onChange={handleFileUpload}
+                    required={formData.claimAsOwner}
+                  />
+                </div>
+              )}
+              
+              {!formData.claimAsOwner && (
+                <p className="text-sm text-gray-600">
+                  You can add this restaurant to our directory without claiming ownership. Restaurant owners can claim their restaurants later.
                 </p>
               )}
             </CardContent>

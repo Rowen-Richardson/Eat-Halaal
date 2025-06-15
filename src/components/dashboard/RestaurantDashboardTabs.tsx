@@ -1,271 +1,233 @@
 
 import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { 
-  Home, 
-  Building, 
-  UtensilsCrossed, 
-  Megaphone, 
-  MessageSquare, 
-  BarChart3, 
-  Users, 
-  CreditCard, 
-  Settings,
-  TrendingUp,
-  Eye,
-  Star,
-  Clock
-} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { MapPin, Phone, Globe, Mail, Instagram, Facebook, Clock, Star, Users, TrendingUp, Settings, CreditCard, UserCheck, BarChart3, Megaphone } from 'lucide-react';
+
+// Dashboard component imports
 import RestaurantProfileEditor from './RestaurantProfileEditor';
 import MenuManager from './MenuManager';
-import PromotionsManager from './PromotionsManager';
 import ReviewsManager from './ReviewsManager';
 import AnalyticsManager from './AnalyticsManager';
 import StaffManager from './StaffManager';
+import PromotionsManager from './PromotionsManager';
 import PaymentsManager from './PaymentsManager';
 import SettingsManager from './SettingsManager';
 
-interface Restaurant {
-  id: string;
-  name: string;
-  description: string;
-  address: string;
-  city: string;
-  province: string;
-  phone: string;
-  email: string;
-  website: string;
-  restaurant_type: string;
-  cuisine_type: string;
-  price_range: string;
-  is_verified: boolean;
-  is_halaal_certified: boolean;
-  average_rating: number;
-  total_reviews: number;
-  opening_hours: any;
-  claim_status: string;
-  owner_id: string;
-  subscription_tier: string;
-}
-
 interface RestaurantDashboardTabsProps {
-  restaurant: Restaurant;
-  subscription: any;
-  hasFeature: (feature: string) => boolean;
-  analyticsData: any[];
+  restaurant: any;
 }
 
-const RestaurantDashboardTabs = ({ 
-  restaurant, 
-  subscription, 
-  hasFeature, 
-  analyticsData 
-}: RestaurantDashboardTabsProps) => {
-  const [activeTab, setActiveTab] = useState('home');
+const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) => {
+  const [activeTab, setActiveTab] = useState('overview');
 
-  // Calculate summary metrics for home tab
-  const totalViews = analyticsData?.reduce((sum, day) => sum + (day.views || 0), 0) || 0;
-  const avgRating = restaurant.average_rating || 0;
-  const totalReviews = restaurant.total_reviews || 0;
+  const hasFeature = (feature: string): boolean => {
+    if (!restaurant?.subscription_tier) return false;
+    
+    const basicFeatures = ['overview', 'profile', 'menu', 'reviews'];
+    const premiumFeatures = ['analytics', 'staff', 'promotions'];
+    const enterpriseFeatures = ['payments', 'settings'];
+
+    if (basicFeatures.includes(feature)) return true;
+    if (restaurant.subscription_tier === 'premium' && premiumFeatures.includes(feature)) return true;
+    if (restaurant.subscription_tier === 'enterprise' && enterpriseFeatures.includes(feature)) return true;
+    
+    return false;
+  };
+
+  const getTabContent = () => {
+    switch (activeTab) {
+      case 'overview':
+        return <OverviewTab restaurant={restaurant} />;
+      case 'profile':
+        return <RestaurantProfileEditor restaurant={restaurant} />;
+      case 'menu':
+        return <MenuManager restaurant={restaurant} />;
+      case 'reviews':
+        return <ReviewsManager restaurant={restaurant} />;
+      case 'analytics':
+        return hasFeature('analytics') ? <AnalyticsManager restaurant={restaurant} /> : <UpgradePrompt feature="Analytics" />;
+      case 'staff':
+        return hasFeature('staff') ? <StaffManager restaurant={restaurant} /> : <UpgradePrompt feature="Staff Management" />;
+      case 'promotions':
+        return hasFeature('promotions') ? <PromotionsManager restaurant={restaurant} /> : <UpgradePrompt feature="Promotions" />;
+      case 'payments':
+        return hasFeature('payments') ? <PaymentsManager restaurant={restaurant} /> : <UpgradePrompt feature="Payment Management" />;
+      case 'settings':
+        return hasFeature('settings') ? <SettingsManager restaurant={restaurant} /> : <UpgradePrompt feature="Advanced Settings" />;
+      default:
+        return <OverviewTab restaurant={restaurant} />;
+    }
+  };
 
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-      <TabsList className="grid w-full grid-cols-9 bg-white rounded-lg p-1">
-        <TabsTrigger value="home" className="flex items-center gap-2">
-          <Home className="h-4 w-4" />
-          <span className="hidden sm:inline">Home</span>
-        </TabsTrigger>
-        <TabsTrigger value="restaurant" className="flex items-center gap-2">
-          <Building className="h-4 w-4" />
-          <span className="hidden sm:inline">My Restaurant</span>
-        </TabsTrigger>
-        <TabsTrigger value="menu" className="flex items-center gap-2">
-          <UtensilsCrossed className="h-4 w-4" />
-          <span className="hidden sm:inline">Menu</span>
-        </TabsTrigger>
-        <TabsTrigger value="promotions" className="flex items-center gap-2">
-          <Megaphone className="h-4 w-4" />
-          <span className="hidden sm:inline">Promotions</span>
-        </TabsTrigger>
-        <TabsTrigger value="reviews" className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4" />
-          <span className="hidden sm:inline">Reviews</span>
-        </TabsTrigger>
-        <TabsTrigger value="analytics" className="flex items-center gap-2">
-          <BarChart3 className="h-4 w-4" />
-          <span className="hidden sm:inline">Analytics</span>
-        </TabsTrigger>
-        <TabsTrigger value="staff" className="flex items-center gap-2">
-          <Users className="h-4 w-4" />
-          <span className="hidden sm:inline">Staff</span>
-        </TabsTrigger>
-        <TabsTrigger value="payments" className="flex items-center gap-2">
-          <CreditCard className="h-4 w-4" />
-          <span className="hidden sm:inline">Payments</span>
-        </TabsTrigger>
-        <TabsTrigger value="settings" className="flex items-center gap-2">
-          <Settings className="h-4 w-4" />
-          <span className="hidden sm:inline">Settings</span>
-        </TabsTrigger>
-      </TabsList>
+    <div className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-9 mb-6">
+          <TabsTrigger value="overview" className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4" />
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="profile" className="flex items-center gap-2">
+            <Settings className="h-4 w-4" />
+            Profile
+          </TabsTrigger>
+          <TabsTrigger value="menu" className="flex items-center gap-2">
+            <Star className="h-4 w-4" />
+            Menu
+          </TabsTrigger>
+          <TabsTrigger value="reviews" className="flex items-center gap-2">
+            <Users className="h-4 w-4" />
+            Reviews
+          </TabsTrigger>
+          <TabsTrigger 
+            value="analytics" 
+            className="flex items-center gap-2"
+            disabled={!hasFeature('analytics')}
+          >
+            <BarChart3 className="h-4 w-4" />
+            Analytics
+            {!hasFeature('analytics') && <Badge variant="secondary" className="ml-1 text-xs">Pro</Badge>}
+          </TabsTrigger>
+          <TabsTrigger 
+            value="staff" 
+            className="flex items-center gap-2"
+            disabled={!hasFeature('staff')}
+          >
+            <UserCheck className="h-4 w-4" />
+            Staff
+            {!hasFeature('staff') && <Badge variant="secondary" className="ml-1 text-xs">Pro</Badge>}
+          </TabsTrigger>
+          <TabsTrigger 
+            value="promotions" 
+            className="flex items-center gap-2"
+            disabled={!hasFeature('promotions')}
+          >
+            <Megaphone className="h-4 w-4" />
+            Promotions
+            {!hasFeature('promotions') && <Badge variant="secondary" className="ml-1 text-xs">Pro</Badge>}
+          </TabsTrigger>
+          <TabsTrigger 
+            value="payments" 
+            className="flex items-center gap-2"
+            disabled={!hasFeature('payments')}
+          >
+            <CreditCard className="h-4 w-4" />
+            Payments
+            {!hasFeature('payments') && <Badge variant="secondary" className="ml-1 text-xs">Ent</Badge>}
+          </TabsTrigger>
+          <TabsTrigger 
+            value="settings" 
+            className="flex items-center gap-2"
+            disabled={!hasFeature('settings')}
+          >
+            <Settings className="h-4 w-4" />
+            Settings
+            {!hasFeature('settings') && <Badge variant="secondary" className="ml-1 text-xs">Ent</Badge>}
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Home Tab - Summary Overview */}
-      <TabsContent value="home" className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center space-x-2">
-                <Eye className="h-5 w-5 text-blue-600" />
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Views This Month</p>
-                  <p className="text-2xl font-bold">{totalViews}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center space-x-2">
-                <Star className="h-5 w-5 text-yellow-600" />
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Average Rating</p>
-                  <p className="text-2xl font-bold">{avgRating.toFixed(1)}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center space-x-2">
-                <UtensilsCrossed className="h-5 w-5 text-green-600" />
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Most Viewed Dish</p>
-                  <p className="text-lg font-semibold">Chicken Curry</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center space-x-2">
-                <Users className="h-5 w-5 text-purple-600" />
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Total Reviews</p>
-                  <p className="text-2xl font-bold">{totalReviews}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+        <div className="mt-6">
+          {getTabContent()}
         </div>
+      </Tabs>
+    </div>
+  );
+};
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Button 
-                onClick={() => setActiveTab('restaurant')}
-                className="w-full justify-start"
-                variant="outline"
-              >
-                Edit Restaurant Profile
-              </Button>
-              <Button 
-                onClick={() => setActiveTab('payments')}
-                className="w-full justify-start"
-                variant="outline"
-              >
-                Upgrade Plan
-              </Button>
-              <Button 
-                className="w-full justify-start"
-                variant="outline"
-              >
-                View Your Public Page
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Subscription Status</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span>Current Plan:</span>
-                  <Badge variant="secondary" className="capitalize">
-                    {restaurant.subscription_tier}
-                  </Badge>
-                </div>
-                <div className="text-sm text-gray-600">
-                  {restaurant.subscription_tier === 'basic' && 
-                    'Includes menu management for up to 10 items per category'
-                  }
-                </div>
+// Overview Tab Component
+const OverviewTab = ({ restaurant }: { restaurant: any }) => {
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Total Reviews</p>
+                <p className="text-2xl font-bold">{restaurant?.total_reviews || 0}</p>
               </div>
-            </CardContent>
-          </Card>
-        </div>
-      </TabsContent>
+              <Users className="h-8 w-8 text-blue-600" />
+            </div>
+          </CardContent>
+        </Card>
 
-      {/* Restaurant Profile Tab */}
-      <TabsContent value="restaurant">
-        <RestaurantProfileEditor restaurant={restaurant} />
-      </TabsContent>
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Average Rating</p>
+                <p className="text-2xl font-bold">{restaurant?.average_rating?.toFixed(1) || '0.0'}</p>
+              </div>
+              <Star className="h-8 w-8 text-yellow-600" />
+            </div>
+          </CardContent>
+        </Card>
 
-      {/* Menu Manager Tab */}
-      <TabsContent value="menu">
-        <MenuManager 
-          restaurant={restaurant} 
-          subscriptionTier={restaurant.subscription_tier}
-        />
-      </TabsContent>
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Subscription</p>
+                <p className="text-2xl font-bold capitalize">{restaurant?.subscription_tier || 'Basic'}</p>
+              </div>
+              <TrendingUp className="h-8 w-8 text-green-600" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
-      {/* Promotions Tab */}
-      <TabsContent value="promotions">
-        <PromotionsManager restaurant={restaurant} />
-      </TabsContent>
+      <Card>
+        <CardHeader>
+          <CardTitle>Restaurant Information</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center gap-2">
+            <MapPin className="h-4 w-4 text-gray-500" />
+            <span>{restaurant?.address}, {restaurant?.city}, {restaurant?.province}</span>
+          </div>
+          {restaurant?.phone && (
+            <div className="flex items-center gap-2">
+              <Phone className="h-4 w-4 text-gray-500" />
+              <span>{restaurant.phone}</span>
+            </div>
+          )}
+          {restaurant?.email && (
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4 text-gray-500" />
+              <span>{restaurant.email}</span>
+            </div>
+          )}
+          {restaurant?.website && (
+            <div className="flex items-center gap-2">
+              <Globe className="h-4 w-4 text-gray-500" />
+              <a href={restaurant.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                {restaurant.website}
+              </a>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
 
-      {/* Reviews Tab */}
-      <TabsContent value="reviews">
-        <ReviewsManager restaurant={restaurant} />
-      </TabsContent>
-
-      {/* Analytics Tab */}
-      <TabsContent value="analytics">
-        <AnalyticsManager 
-          restaurant={restaurant} 
-          analyticsData={analyticsData}
-          hasFeature={hasFeature}
-        />
-      </TabsContent>
-
-      {/* Staff & Tipping Tab */}
-      <TabsContent value="staff">
-        <StaffManager restaurant={restaurant} />
-      </TabsContent>
-
-      {/* Payments & Subscriptions Tab */}
-      <TabsContent value="payments">
-        <PaymentsManager 
-          restaurant={restaurant} 
-          subscription={subscription}
-        />
-      </TabsContent>
-
-      {/* Settings Tab */}
-      <TabsContent value="settings">
-        <SettingsManager restaurant={restaurant} />
-      </TabsContent>
-    </Tabs>
+// Upgrade Prompt Component
+const UpgradePrompt = ({ feature }: { feature: string }) => {
+  return (
+    <Card>
+      <CardContent className="text-center py-12">
+        <h3 className="text-xl font-semibold text-gray-900 mb-2">{feature} - Premium Feature</h3>
+        <p className="text-gray-600 mb-6">
+          Upgrade your subscription to access {feature.toLowerCase()} and unlock more powerful tools for your restaurant.
+        </p>
+        <Button className="bg-green-600 hover:bg-green-700">
+          Upgrade Subscription
+        </Button>
+      </CardContent>
+    </Card>
   );
 };
 
