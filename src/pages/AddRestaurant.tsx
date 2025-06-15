@@ -47,12 +47,21 @@ const AddRestaurant = () => {
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value, type } = e.target;
+    
+    if (type === 'checkbox') {
+      const checked = (e.target as HTMLInputElement).checked;
+      setFormData(prev => ({
+        ...prev,
+        [name]: checked
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
   };
 
   const uploadImages = async (files: File[]): Promise<string[]> => {
@@ -197,7 +206,7 @@ const AddRestaurant = () => {
                   id="name"
                   name="name"
                   value={formData.name}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   placeholder="Enter restaurant name"
                 />
               </div>
@@ -208,7 +217,7 @@ const AddRestaurant = () => {
                   id="description"
                   name="description"
                   value={formData.description}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   placeholder="Enter restaurant description"
                   rows={3}
                 />
@@ -221,7 +230,7 @@ const AddRestaurant = () => {
                   id="address"
                   name="address"
                   value={formData.address}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   placeholder="Enter restaurant address"
                 />
               </div>
@@ -234,7 +243,7 @@ const AddRestaurant = () => {
                     id="city"
                     name="city"
                     value={formData.city}
-                    onChange={handleChange}
+                    onChange={handleInputChange}
                     placeholder="Enter city"
                   />
                 </div>
@@ -246,7 +255,7 @@ const AddRestaurant = () => {
                     id="province"
                     name="province"
                     value={formData.province}
-                    onChange={handleChange}
+                    onChange={handleInputChange}
                     placeholder="Enter province"
                   />
                 </div>
@@ -260,7 +269,7 @@ const AddRestaurant = () => {
                     id="phone"
                     name="phone"
                     value={formData.phone}
-                    onChange={handleChange}
+                    onChange={handleInputChange}
                     placeholder="Enter phone number"
                   />
                 </div>
@@ -272,7 +281,7 @@ const AddRestaurant = () => {
                     id="email"
                     name="email"
                     value={formData.email}
-                    onChange={handleChange}
+                    onChange={handleInputChange}
                     placeholder="Enter email address"
                   />
                 </div>
@@ -285,7 +294,7 @@ const AddRestaurant = () => {
                   id="website"
                   name="website"
                   value={formData.website}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   placeholder="Enter website URL"
                 />
               </div>
@@ -315,7 +324,7 @@ const AddRestaurant = () => {
                   id="cuisine_type"
                   name="cuisine_type"
                   value={formData.cuisine_type}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   placeholder="Enter cuisine type"
                 />
               </div>
@@ -327,7 +336,7 @@ const AddRestaurant = () => {
                   id="price_range"
                   name="price_range"
                   value={formData.price_range}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   placeholder="Enter price range (e.g., $, $$, $$$)"
                 />
               </div>
@@ -339,7 +348,7 @@ const AddRestaurant = () => {
                   id="is_halaal_certified"
                   name="is_halaal_certified"
                   checked={formData.is_halaal_certified}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   className="w-5 h-5"
                 />
               </div>
