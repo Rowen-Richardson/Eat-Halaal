@@ -34,7 +34,6 @@ interface FormData {
   cert_expiry_date: string;
   is_owner: boolean;
   owner_name: string;
-  owner_id: string;
   terms_accepted: boolean;
 }
 
@@ -60,7 +59,6 @@ const AddRestaurant = () => {
     cert_expiry_date: '',
     is_owner: false,
     owner_name: '',
-    owner_id: '',
     terms_accepted: false,
   });
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
@@ -85,7 +83,9 @@ const AddRestaurant = () => {
     { value: 'takeaway', label: 'Takeaway' },
     { value: 'fine_dining', label: 'Fine Dining' },
     { value: 'food_truck', label: 'Food Truck' },
-    { value: 'bakery', label: 'Bakery' }
+    { value: 'bakery', label: 'Bakery' },
+    { value: 'casual_dining', label: 'Casual Dining' },
+    { value: 'cafe', label: 'Cafe' }
   ];
 
   const cuisineTypes = [
@@ -476,27 +476,15 @@ const AddRestaurant = () => {
             
             {formData.is_owner && (
               <div className="space-y-6 p-6 bg-gradient-to-br from-green-50 to-emerald-50/50 rounded-lg border border-green-200">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="owner_name" className="text-green-700 font-medium">Your Full Name</Label>
-                    <Input
-                      id="owner_name"
-                      value={formData.owner_name}
-                      onChange={(e) => handleInputChange('owner_name', e.target.value)}
-                      placeholder="Enter your full name"
-                      className="border-green-300 focus:border-green-500 bg-white/80"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="owner_id" className="text-green-700 font-medium">ID Number (for verification)</Label>
-                    <Input
-                      id="owner_id"
-                      value={formData.owner_id}
-                      onChange={(e) => handleInputChange('owner_id', e.target.value)}
-                      placeholder="Enter your ID number"
-                      className="border-green-300 focus:border-green-500 bg-white/80"
-                    />
-                  </div>
+                <div>
+                  <Label htmlFor="owner_name" className="text-green-700 font-medium">Your Full Name</Label>
+                  <Input
+                    id="owner_name"
+                    value={formData.owner_name}
+                    onChange={(e) => handleInputChange('owner_name', e.target.value)}
+                    placeholder="Enter your full name"
+                    className="border-green-300 focus:border-green-500 bg-white/80"
+                  />
                 </div>
 
                 {/* Halaal Certification Section */}
