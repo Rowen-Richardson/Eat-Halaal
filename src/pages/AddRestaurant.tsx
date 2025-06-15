@@ -127,6 +127,10 @@ const AddRestaurant = () => {
     }
   };
 
+  const removeImage = (index: number) => {
+    setSelectedImages(prev => prev.filter((_, i) => i !== index));
+  };
+
   const submitRestaurant = async () => {
     if (!user || !formData.terms_accepted) {
       toast.error('Please accept the terms and conditions');
@@ -178,7 +182,7 @@ const AddRestaurant = () => {
         }
       }
 
-      // Create restaurant entry
+      // Create restaurant entry - fix the type issue by using the first selected type
       const restaurantData = {
         owner_id: formData.is_owner ? user.id : null,
         claim_status: formData.is_owner ? 'pending' : 'unclaimed',
@@ -428,39 +432,49 @@ const AddRestaurant = () => {
             {/* Photos Upload Box */}
             <div>
               <Label htmlFor="photos" className="text-green-700 font-medium">Restaurant Photos (Optional but Encouraged)</Label>
-              <div className="mt-2 border-2 border-dashed border-green-300 rounded-lg p-6 bg-gradient-to-br from-white to-green-50/50 hover:border-green-400 transition-colors">
+              <div 
+                className="mt-2 border-2 border-dashed border-green-300 rounded-lg p-6 bg-gradient-to-br from-white to-green-50/50 hover:border-green-400 transition-colors cursor-pointer"
+                onClick={() => document.getElementById('photos')?.click()}
+              >
                 <div className="text-center">
                   <Camera className="mx-auto h-12 w-12 text-green-400 mb-3" />
-                  <div className="flex text-sm text-green-600">
-                    <label htmlFor="photos" className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-green-500">
-                      <span>Upload photos</span>
-                      <input
-                        id="photos"
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={(e) => handleFileUpload(e.target.files, 'images')}
-                        className="sr-only"
-                      />
-                    </label>
+                  <div className="flex text-sm text-green-600 justify-center">
+                    <span className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-green-500">
+                      Upload photos
+                    </span>
                     <p className="pl-1">or drag and drop</p>
                   </div>
                   <p className="text-xs text-green-500">PNG, JPG, GIF up to 5MB each (max 5 images)</p>
                 </div>
-                {selectedImages.length > 0 && (
-                  <div className="mt-4 grid grid-cols-3 gap-2">
-                    {selectedImages.map((file, index) => (
-                      <div key={index} className="relative">
-                        <img
-                          src={URL.createObjectURL(file)}
-                          alt={`Preview ${index + 1}`}
-                          className="w-full h-20 object-cover rounded border border-green-200"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <input
+                  id="photos"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={(e) => handleFileUpload(e.target.files, 'images')}
+                  className="sr-only"
+                />
               </div>
+              {selectedImages.length > 0 && (
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  {selectedImages.map((file, index) => (
+                    <div key={index} className="relative">
+                      <img
+                        src={URL.createObjectURL(file)}
+                        alt={`Preview ${index + 1}`}
+                        className="w-full h-20 object-cover rounded border border-green-200"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeImage(index)}
+                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Ownership & Halaal Certification */}
@@ -497,20 +511,16 @@ const AddRestaurant = () => {
                   {/* Certificate Upload Box */}
                   <div>
                     <Label htmlFor="certificate" className="text-green-700 font-medium">Upload Certificate (Image or PDF)</Label>
-                    <div className="mt-2 border-2 border-dashed border-green-300 rounded-lg p-6 bg-gradient-to-br from-white to-green-50/50 hover:border-green-400 transition-colors">
+                    <div 
+                      className="mt-2 border-2 border-dashed border-green-300 rounded-lg p-6 bg-gradient-to-br from-white to-green-50/50 hover:border-green-400 transition-colors cursor-pointer"
+                      onClick={() => document.getElementById('certificate')?.click()}
+                    >
                       <div className="text-center">
                         <FileText className="mx-auto h-12 w-12 text-green-400 mb-3" />
-                        <div className="flex text-sm text-green-600">
-                          <label htmlFor="certificate" className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-green-500">
-                            <span>Upload certificate</span>
-                            <input
-                              id="certificate"
-                              type="file"
-                              accept="image/*,.pdf"
-                              onChange={(e) => handleFileUpload(e.target.files, 'certificate')}
-                              className="sr-only"
-                            />
-                          </label>
+                        <div className="flex text-sm text-green-600 justify-center">
+                          <span className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-green-500">
+                            Upload certificate
+                          </span>
                           <p className="pl-1">or drag and drop</p>
                         </div>
                         <p className="text-xs text-green-500">PNG, JPG, PDF up to 10MB</p>
@@ -518,6 +528,13 @@ const AddRestaurant = () => {
                           <p className="text-sm text-green-600 mt-2 font-medium">✓ {certificateFile.name}</p>
                         )}
                       </div>
+                      <input
+                        id="certificate"
+                        type="file"
+                        accept="image/*,.pdf"
+                        onChange={(e) => handleFileUpload(e.target.files, 'certificate')}
+                        className="sr-only"
+                      />
                     </div>
                   </div>
                   
