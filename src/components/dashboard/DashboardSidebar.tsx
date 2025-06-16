@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { 
   Home, 
   Store, 
@@ -27,18 +27,18 @@ interface DashboardSidebarProps {
 
 const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps) => {
   const location = useLocation();
+  const { id } = useParams();
 
   const restaurantNavItems = [
-    { icon: Home, label: 'Overview', href: '/restaurant-dashboard', exact: true },
-    { icon: Store, label: 'My Restaurant', href: '/restaurant-dashboard/restaurant' },
-    { icon: Menu, label: 'Menu Management', href: '/restaurant-dashboard/menu' },
-    { icon: ShoppingBag, label: 'Orders', href: '/restaurant-dashboard/orders' },
-    { icon: Megaphone, label: 'Promotions', href: '/restaurant-dashboard/promotions' },
-    { icon: MessageSquare, label: 'Reviews', href: '/restaurant-dashboard/reviews' },
-    { icon: Users, label: 'Staff & Tipping', href: '/restaurant-dashboard/staff' },
-    { icon: BarChart3, label: 'Analytics', href: '/restaurant-dashboard/analytics' },
-    { icon: CreditCard, label: 'Payments', href: '/restaurant-dashboard/payments' },
-    { icon: Settings, label: 'Settings', href: '/restaurant-dashboard/settings' },
+    { icon: Home, label: 'Home', href: `/restaurant-dashboard/${id}/home`, fallback: `/restaurant-dashboard/${id}` },
+    { icon: Store, label: 'My Restaurant', href: `/restaurant-dashboard/${id}/restaurant` },
+    { icon: Menu, label: 'Menu Manager', href: `/restaurant-dashboard/${id}/menu` },
+    { icon: Megaphone, label: 'Promotions', href: `/restaurant-dashboard/${id}/promotions` },
+    { icon: MessageSquare, label: 'Reviews', href: `/restaurant-dashboard/${id}/reviews` },
+    { icon: BarChart3, label: 'Analytics', href: `/restaurant-dashboard/${id}/analytics` },
+    { icon: Users, label: 'Staff & Tipping', href: `/restaurant-dashboard/${id}/staff` },
+    { icon: CreditCard, label: 'Payments & Subscriptions', href: `/restaurant-dashboard/${id}/payments` },
+    { icon: Settings, label: 'Settings', href: `/restaurant-dashboard/${id}/settings` },
   ];
 
   const reviewerNavItems = [
@@ -52,12 +52,37 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
 
   const navItems = userType === 'restaurant' ? restaurantNavItems : reviewerNavItems;
 
-  const isActive = (href: string, exact?: boolean) => {
+  const isActive = (href: string, fallback?: string, exact?: boolean) => {
     if (exact) {
       return location.pathname === href;
     }
-    return location.pathname.startsWith(href);
+    // Check if current path matches the href or fallback
+    return location.pathname === href || (fallback && location.pathname === fallback) || location.pathname.startsWith(href);
   };
+
+  // If we're on restaurant dashboard but no ID in URL, show overview navigation
+  const showOverviewNav = userType === 'restaurant' && location.pathname === '/restaurant-dashboard';
+
+  if (showOverviewNav) {
+    return (
+      <div className={cn(
+        "bg-white border-r border-gray-200 h-full transition-all duration-300",
+        collapsed ? "w-16" : "w-64"
+      )}>
+        <div className="p-4">
+          <h2 className={cn(
+            "font-bold text-lg text-gray-900 transition-opacity",
+            collapsed ? "opacity-0" : "opacity-100"
+          )}>
+            Dashboard
+          </h2>
+        </div>
+        <div className="p-4 text-center text-gray-600">
+          {!collapsed && <p>Select a restaurant to manage</p>}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={cn(
@@ -76,7 +101,7 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
       <nav className="space-y-1 px-2">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const active = isActive(item.href, item.exact);
+          const active = isActive(item.href, item.fallback, item.exact);
           
           return (
             <Link

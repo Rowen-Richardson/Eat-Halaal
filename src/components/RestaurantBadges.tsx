@@ -3,17 +3,20 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Shield, Star, Award, MapPin } from 'lucide-react';
+import { Shield, Star, CheckCircle, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface Restaurant {
   id: string;
   name: string;
   city: string;
+  province: string;
+  cuisine_type: string;
   is_halaal_certified: boolean;
   is_verified: boolean;
   average_rating: number;
   total_reviews: number;
+  description: string;
 }
 
 const RestaurantBadges = () => {
@@ -28,7 +31,7 @@ const RestaurantBadges = () => {
     try {
       const { data, error } = await supabase
         .from('restaurants')
-        .select('id, name, city, is_halaal_certified, is_verified, average_rating, total_reviews')
+        .select('id, name, city, province, cuisine_type, is_halaal_certified, is_verified, average_rating, total_reviews, description')
         .eq('is_active', true)
         .order('average_rating', { ascending: false })
         .limit(6);
@@ -40,6 +43,28 @@ const RestaurantBadges = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const getPlaceholderImage = (restaurantId: string) => {
+    // Food and restaurant related placeholder images
+    const imageOptions = [
+      'photo-1555396273-367ea4eb4db5', // restaurant interior
+      'photo-1517248135467-4c7edcad34c4', // restaurant dining
+      'photo-1414235077428-338989a2e8c0', // restaurant food
+      'photo-1424847651672-bf20a4b0982b', // food plating
+      'photo-1559339352-11d035aa65de', // restaurant kitchen
+      'photo-1565299624946-b28f40a0ca4b', // food dishes
+      'photo-1504674900247-0877df9cc836', // food photography
+      'photo-1606787366850-de6330128bfc' // halal food
+    ];
+    
+    const hash = restaurantId.split('').reduce((a, b) => {
+      a = ((a << 5) - a) + b.charCodeAt(0);
+      return a & a;
+    }, 0);
+    
+    const imageIndex = Math.abs(hash) % imageOptions.length;
+    return `https://images.unsplash.com/${imageOptions[imageIndex]}?w=400&h=300&fit=crop`;
   };
 
   if (loading) {
@@ -68,45 +93,54 @@ const RestaurantBadges = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {featuredRestaurants.map((restaurant) => (
             <Link key={restaurant.id} to={`/restaurant/${restaurant.id}`}>
-              <Card className="hover:shadow-lg transition-all duration-300 cursor-pointer">
+              <Card className="hover:shadow-lg transition-shadow h-full border-green-100">
+                <div className="relative">
+                  <img 
+                    src={getPlaceholderImage(restaurant.id)}
+                    alt={restaurant.name}
+                    className="aspect-video w-full object-cover rounded-t-lg"
+                  />
+                  <div className="absolute top-3 right-3 flex flex-col gap-1">
+                    {restaurant.is_halaal_certified && (
+                      <Badge className="bg-green-100 text-green-800">
+                        <Shield className="h-3 w-3 mr-1" />
+                        Halaal
+                      </Badge>
+                    )}
+                    {restaurant.is_verified && (
+                      <Badge className="bg-blue-100 text-blue-800">
+                        <CheckCircle className="h-3 w-3 mr-1" />
+                        Verified
+                      </Badge>
+                    )}
+                  </div>
+                </div>
                 <CardContent className="p-6">
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="text-lg font-semibold text-gray-900">{restaurant.name}</h3>
-                      <div className="flex items-center gap-1 text-gray-600 mt-1">
-                        <MapPin className="h-4 w-4" />
-                        <span className="text-sm">{restaurant.city}</span>
-                      </div>
+                  <div className="flex justify-between items-start mb-3">
+                    <h3 className="font-semibold text-lg text-gray-900 line-clamp-1">
+                      {restaurant.name}
+                    </h3>
+                    <div className="flex items-center gap-1">
+                      <Star className="h-4 w-4 text-yellow-500 fill-current" />
+                      <span className="text-sm font-medium">{restaurant.average_rating.toFixed(1)}</span>
                     </div>
-
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1">
-                        <Star className="h-4 w-4 text-yellow-500 fill-current" />
-                        <span className="text-sm font-medium">{restaurant.average_rating.toFixed(1)}</span>
-                        <span className="text-sm text-gray-500">({restaurant.total_reviews})</span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      {restaurant.is_verified && (
-                        <Badge variant="default" className="bg-blue-100 text-blue-800">
-                          <Shield className="h-3 w-3 mr-1" />
-                          Verified
-                        </Badge>
-                      )}
-                      {restaurant.is_halaal_certified && (
-                        <Badge variant="default" className="bg-green-100 text-green-800">
-                          <Award className="h-3 w-3 mr-1" />
-                          Halaal Certified
-                        </Badge>
-                      )}
-                      {restaurant.average_rating >= 4.5 && (
-                        <Badge variant="outline" className="text-yellow-700 border-yellow-300">
-                          <Star className="h-3 w-3 mr-1 fill-current" />
-                          Top Rated
-                        </Badge>
-                      )}
-                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-1 mb-3">
+                    <MapPin className="h-4 w-4 text-gray-500" />
+                    <span className="text-sm text-gray-600">{restaurant.city}, {restaurant.province}</span>
+                  </div>
+                  
+                  <Badge variant="secondary" className="mb-3 bg-green-100 text-green-800">
+                    {restaurant.cuisine_type}
+                  </Badge>
+                  
+                  <p className="text-sm text-gray-600 line-clamp-2">
+                    {restaurant.description}
+                  </p>
+                  
+                  <div className="mt-3 text-xs text-gray-500">
+                    {restaurant.total_reviews} reviews
                   </div>
                 </CardContent>
               </Card>

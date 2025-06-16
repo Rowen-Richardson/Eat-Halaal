@@ -37,7 +37,21 @@ function App() {
             <Route path="/profile-settings" element={<ProfileSettings />} />
             <Route path="/admin-dashboard" element={<AdminDashboard />} />
             <Route path="/auth" element={<Auth />} />
+            
+            {/* Restaurant Owner Dashboard Routes */}
             <Route path="/restaurant-dashboard" element={<RestaurantOwnerDashboard />} />
+            <Route path="/restaurant-dashboard/:id" element={<RestaurantManagementDashboard />} />
+            <Route path="/restaurant-dashboard/:id/home" element={<RestaurantManagementDashboard />} />
+            <Route path="/restaurant-dashboard/:id/restaurant" element={<RestaurantManagementDashboard />} />
+            <Route path="/restaurant-dashboard/:id/menu" element={<RestaurantManagementDashboard />} />
+            <Route path="/restaurant-dashboard/:id/promotions" element={<RestaurantManagementDashboard />} />
+            <Route path="/restaurant-dashboard/:id/reviews" element={<RestaurantManagementDashboard />} />
+            <Route path="/restaurant-dashboard/:id/analytics" element={<RestaurantManagementDashboard />} />
+            <Route path="/restaurant-dashboard/:id/staff" element={<RestaurantManagementDashboard />} />
+            <Route path="/restaurant-dashboard/:id/payments" element={<RestaurantManagementDashboard />} />
+            <Route path="/restaurant-dashboard/:id/settings" element={<RestaurantManagementDashboard />} />
+            
+            {/* Legacy route support */}
             <Route path="/restaurant/:id/dashboard" element={<RestaurantManagementDashboard />} />
           </Routes>
         </BrowserRouter>

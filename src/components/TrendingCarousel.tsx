@@ -93,7 +93,7 @@ const TrendingCarousel = () => {
           <CarouselContent className="-ml-4">
             {restaurants.map((restaurant) => (
               <CarouselItem key={restaurant.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
-                <Link to={`/restaurants/${restaurant.id}`}>
+                <Link to={`/restaurant/${restaurant.id}`}>
                   <Card className="hover:shadow-lg transition-shadow h-full border-green-100">
                     <div className="relative">
                       <img 

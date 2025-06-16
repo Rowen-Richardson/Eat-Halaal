@@ -1,5 +1,6 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -30,7 +31,45 @@ interface RestaurantDashboardTabsProps {
 }
 
 const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) => {
-  const [activeTab, setActiveTab] = useState('home');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { id } = useParams();
+  
+  // Extract tab from URL path
+  const pathParts = location.pathname.split('/');
+  const urlTab = pathParts[pathParts.length - 1];
+  
+  // Map URL segments to tab values
+  const getTabFromUrl = () => {
+    if (urlTab === id || urlTab === 'home') return 'home';
+    if (urlTab === 'restaurant') return 'restaurant';
+    if (urlTab === 'menu') return 'menu';
+    if (urlTab === 'promotions') return 'promotions';
+    if (urlTab === 'reviews') return 'reviews';
+    if (urlTab === 'analytics') return 'analytics';
+    if (urlTab === 'staff') return 'staff';
+    if (urlTab === 'payments') return 'payments';
+    if (urlTab === 'settings') return 'settings';
+    return 'home'; // default
+  };
+
+  const [activeTab, setActiveTab] = useState(getTabFromUrl());
+
+  // Update activeTab when URL changes
+  useEffect(() => {
+    setActiveTab(getTabFromUrl());
+  }, [location.pathname]);
+
+  const handleTabChange = (value: string) => {
+    setActiveTab(value);
+    // Navigate to the appropriate URL
+    const basePath = `/restaurant-dashboard/${id}`;
+    if (value === 'home') {
+      navigate(basePath);
+    } else {
+      navigate(`${basePath}/${value}`);
+    }
+  };
 
   const hasFeature = (feature: string): boolean => {
     if (!restaurant?.subscription_tier) return false;
@@ -73,7 +112,7 @@ const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) =
 
   return (
     <div className="space-y-6">
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="grid w-full grid-cols-9 mb-6">
           <TabsTrigger value="home" className="flex items-center gap-2">
             <Home className="h-4 w-4" />
