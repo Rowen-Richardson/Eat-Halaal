@@ -235,7 +235,10 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
             </div>
             <div>
               <Label htmlFor="province">Province *</Label>
-              <Select value={formData.province} onValueChange={(value) => handleInputChange('province', value)}>
+              <Select 
+                value={formData.province || undefined} 
+                onValueChange={(value) => handleInputChange('province', value)}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select province" />
                 </SelectTrigger>
