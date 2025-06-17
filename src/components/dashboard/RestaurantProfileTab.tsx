@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,14 +14,12 @@ import { CalendarIcon, Upload, ExternalLink } from 'lucide-react';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { useNavigate } from 'react-router-dom';
 
 interface RestaurantProfileTabProps {
   restaurant: any;
 }
 
 const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
-  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: restaurant?.name || '',
     description: restaurant?.description || '',
@@ -51,10 +50,8 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
     if (certificateExpiry) {
       const isExpired = certificateExpiry < new Date();
       if (restaurant?.is_halaal_certified && isExpired) {
-        // Auto-disable certification if expired
         updateHalaalStatus(false);
       } else if (!restaurant?.is_halaal_certified && !isExpired) {
-        // Auto-enable certification if not expired and has certificate
         updateHalaalStatus(true);
       }
     }
@@ -109,9 +106,6 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
     try {
       console.log(`Uploading ${type}:`, file.name);
       
-      // Simulate file upload process
-      const imageUrl = URL.createObjectURL(file);
-      
       // Store file for later processing
       if (type === 'logo') {
         setLogoFile(file);
@@ -122,10 +116,6 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
       toast.success(`${type === 'logo' ? 'Logo' : 'Cover image'} selected successfully`);
       
       // In a real implementation, you would upload to Supabase Storage here
-      // const { data, error } = await supabase.storage
-      //   .from('restaurant-images')
-      //   .upload(`${restaurant.id}/${type}/${file.name}`, file);
-      
     } catch (error) {
       console.error('Error handling file:', error);
       toast.error('Failed to process image');
@@ -146,7 +136,6 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
       opening_hours: updatedHours
     }));
     
-    // Auto-save opening hours to database
     saveOpeningHours(updatedHours);
   };
 
