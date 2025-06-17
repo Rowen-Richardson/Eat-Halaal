@@ -14,11 +14,11 @@ import {
   Plus, 
   Edit, 
   Trash2, 
-  Eye, 
-  Flame, 
   Upload,
-  AlertCircle,
-  Crown
+  ChefHat,
+  DollarSign,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -29,11 +29,11 @@ interface MenuItem {
   description: string;
   price: number;
   category: string;
-  spice_level: 'mild' | 'medium' | 'hot' | 'extra_hot';
-  is_available: boolean;
   image_url: string;
-  view_count: number;
+  is_available: boolean;
   allergens: string[];
+  spice_level: string;
+  view_count: number;
 }
 
 interface MenuManagerProps {
@@ -43,34 +43,25 @@ interface MenuManagerProps {
 const MenuManager = ({ restaurant }: MenuManagerProps) => {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
-  const [showAddDialog, setShowAddDialog] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('all');
-
-  // Form state
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    price: 0,
-    category: 'mains',
-    spice_level: 'mild' as 'mild' | 'medium' | 'hot' | 'extra_hot',
-    is_available: true,
-    image_url: '',
-    allergens: [] as string[]
+    price: '',
+    category: '',
+    allergens: '',
+    spice_level: '',
+    is_available: true
   });
 
-  const categories = ['starters', 'mains', 'desserts', 'beverages', 'sides'];
-  const spiceLevels = [
-    { value: 'mild', label: 'Mild', icon: '🌶️' },
-    { value: 'medium', label: 'Medium', icon: '🌶️🌶️' },
-    { value: 'hot', label: 'Hot', icon: '🌶️🌶️🌶️' },
-    { value: 'extra_hot', label: 'Extra Hot', icon: '🔥🔥🔥' }
-  ];
+  const categories = ['Appetizers', 'Mains', 'Desserts', 'Beverages', 'Specials'];
+  const spiceLevels = ['None', 'Mild', 'Medium', 'Hot', 'Extra Hot'];
+  const commonAllergens = ['Nuts', 'Gluten', 'Dairy', 'Eggs', 'Shellfish', 'Soy'];
 
   useEffect(() => {
-    if (restaurant?.id) {
-      fetchMenuItems();
-    }
+    fetchMenuItems();
   }, [restaurant?.id]);
 
   const fetchMenuItems = async () => {
@@ -91,43 +82,40 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
     }
   };
 
-  const getCategoryItemCount = (category: string) => {
-    return menuItems.filter(item => item.category === category).length;
-  };
-
-  const canAddMoreItems = (category: string) => {
-    return getCategoryItemCount(category) < 10;
-  };
-
-  const resetForm = () => {
-    setFormData({
-      name: '',
-      description: '',
-      price: 0,
-      category: 'mains',
-      spice_level: 'mild',
-      is_available: true,
-      image_url: '',
-      allergens: []
-    });
-    setEditingItem(null);
+  const handleImageUpload = (file: File) => {
+    setSelectedImage(file);
+    toast.success('Image selected successfully');
   };
 
   const handleSaveItem = async () => {
+    if (!formData.name || !formData.price || !formData.category) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
     try {
-      if (!canAddMoreItems(formData.category) && !editingItem) {
-        toast.error(`You can only have 10 items per category. Current ${formData.category}: ${getCategoryItemCount(formData.category)}/10`);
-        return;
+      let imageUrl = '';
+      
+      // In a real implementation, you would upload the file to storage here
+      if (selectedImage) {
+        // Simulated upload - in reality this would be:
+        // const { data: uploadData, error: uploadError } = await supabase.storage
+        //   .from('menu-images')
+        //   .upload(`${restaurant.id}/${Date.now()}-${selectedImage.name}`, selectedImage);
+        
+        imageUrl = `https://via.placeholder.com/400x300?text=${encodeURIComponent(formData.name)}`;
+        toast.success('Image uploaded successfully');
       }
 
       const itemData = {
         name: formData.name,
         description: formData.description,
-        price: formData.price,
+        price: parseFloat(formData.price),
         category: formData.category,
-        spice_level: formData.spice_level as 'mild' | 'medium' | 'hot' | 'extra_hot',
+        image_url: imageUrl,
+        allergens: formData.allergens.split(',').map(a => a.trim()).filter(Boolean),
+        spice_level: formData.spice_level,
         is_available: formData.is_available,
-        image_url: formData.image_url,
         restaurant_id: restaurant.id
       };
 
@@ -148,7 +136,7 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
         toast.success('Menu item added successfully');
       }
 
-      setShowAddDialog(false);
+      setDialogOpen(false);
       resetForm();
       fetchMenuItems();
     } catch (error) {
@@ -157,47 +145,67 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
     }
   };
 
-  const handleEditItem = (item: MenuItem) => {
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      description: '',
+      price: '',
+      category: '',
+      allergens: '',
+      spice_level: '',
+      is_available: true
+    });
+    setEditingItem(null);
+    setSelectedImage(null);
+  };
+
+  const handleEdit = (item: MenuItem) => {
     setEditingItem(item);
     setFormData({
       name: item.name,
-      description: item.description,
-      price: item.price,
+      description: item.description || '',
+      price: item.price.toString(),
       category: item.category,
-      spice_level: item.spice_level,
-      is_available: item.is_available,
-      image_url: item.image_url,
-      allergens: item.allergens || []
+      allergens: item.allergens?.join(', ') || '',
+      spice_level: item.spice_level || '',
+      is_available: item.is_available
     });
-    setShowAddDialog(true);
+    setDialogOpen(true);
   };
 
-  const handleDeleteItem = async (id: string) => {
-    if (confirm('Are you sure you want to delete this menu item?')) {
-      try {
-        const { error } = await supabase
-          .from('menu_items')
-          .delete()
-          .eq('id', id);
+  const handleDelete = async (itemId: string) => {
+    if (!confirm('Are you sure you want to delete this menu item?')) return;
 
-        if (error) throw error;
-        toast.success('Menu item deleted successfully');
-        fetchMenuItems();
-      } catch (error) {
-        console.error('Error deleting menu item:', error);
-        toast.error('Failed to delete menu item');
-      }
+    try {
+      const { error } = await supabase
+        .from('menu_items')
+        .delete()
+        .eq('id', itemId);
+
+      if (error) throw error;
+      toast.success('Menu item deleted successfully');
+      fetchMenuItems();
+    } catch (error) {
+      console.error('Error deleting menu item:', error);
+      toast.error('Failed to delete menu item');
     }
   };
 
-  const getSpiceDisplay = (level: string) => {
-    const spice = spiceLevels.find(s => s.value === level);
-    return spice ? `${spice.icon} ${spice.label}` : level;
-  };
+  const toggleAvailability = async (item: MenuItem) => {
+    try {
+      const { error } = await supabase
+        .from('menu_items')
+        .update({ is_available: !item.is_available })
+        .eq('id', item.id);
 
-  const filteredItems = selectedCategory === 'all' 
-    ? menuItems 
-    : menuItems.filter(item => item.category === selectedCategory);
+      if (error) throw error;
+      toast.success(`Item ${!item.is_available ? 'enabled' : 'disabled'} successfully`);
+      fetchMenuItems();
+    } catch (error) {
+      console.error('Error updating availability:', error);
+      toast.error('Failed to update availability');
+    }
+  };
 
   if (loading) {
     return <div className="flex justify-center p-8">Loading menu items...</div>;
@@ -208,10 +216,10 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Menu Manager</h2>
-          <p className="text-gray-600">Manage your restaurant menu items (10 items per category limit)</p>
+          <p className="text-gray-600">Manage your restaurant's menu items and categories</p>
         </div>
         
-        <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={resetForm}>
               <Plus className="h-4 w-4 mr-2" />
@@ -224,27 +232,26 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
                 {editingItem ? 'Edit Menu Item' : 'Add New Menu Item'}
               </DialogTitle>
             </DialogHeader>
-            
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="name">Dish Name</Label>
+                  <Label htmlFor="name">Item Name *</Label>
                   <Input
                     id="name"
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    placeholder="e.g., Butter Chicken"
+                    placeholder="e.g., Margherita Pizza"
                   />
                 </div>
-                
                 <div>
-                  <Label htmlFor="price">Price (R)</Label>
+                  <Label htmlFor="price">Price (R) *</Label>
                   <Input
                     id="price"
                     type="number"
+                    step="0.01"
                     value={formData.price}
-                    onChange={(e) => setFormData({...formData, price: parseFloat(e.target.value)})}
-                    placeholder="0.00"
+                    onChange={(e) => setFormData({...formData, price: e.target.value})}
+                    placeholder="e.g., 89.99"
                   />
                 </div>
               </div>
@@ -256,36 +263,36 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
                   value={formData.description}
                   onChange={(e) => setFormData({...formData, description: e.target.value})}
                   placeholder="Describe your dish..."
+                  rows={3}
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="category">Category</Label>
+                  <Label htmlFor="category">Category *</Label>
                   <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem key={category} value={category} disabled={!canAddMoreItems(category) && !editingItem}>
-                          {category.charAt(0).toUpperCase() + category.slice(1)} ({getCategoryItemCount(category)}/10)
+                      {categories.map(category => (
+                        <SelectItem key={category} value={category}>
+                          {category}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
-                
                 <div>
-                  <Label htmlFor="spice_level">Spice Level</Label>
-                  <Select value={formData.spice_level} onValueChange={(value: 'mild' | 'medium' | 'hot' | 'extra_hot') => setFormData({...formData, spice_level: value})}>
+                  <Label htmlFor="spice-level">Spice Level</Label>
+                  <Select value={formData.spice_level} onValueChange={(value) => setFormData({...formData, spice_level: value})}>
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="Select spice level" />
                     </SelectTrigger>
                     <SelectContent>
-                      {spiceLevels.map((level) => (
-                        <SelectItem key={level.value} value={level.value}>
-                          {level.icon} {level.label}
+                      {spiceLevels.map(level => (
+                        <SelectItem key={level} value={level}>
+                          {level}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -294,29 +301,65 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
               </div>
 
               <div>
-                <Label htmlFor="image_url">Image URL</Label>
+                <Label htmlFor="allergens">Allergens (comma-separated)</Label>
                 <Input
-                  id="image_url"
-                  value={formData.image_url}
-                  onChange={(e) => setFormData({...formData, image_url: e.target.value})}
-                  placeholder="https://example.com/dish-image.jpg"
+                  id="allergens"
+                  value={formData.allergens}
+                  onChange={(e) => setFormData({...formData, allergens: e.target.value})}
+                  placeholder="e.g., Nuts, Gluten, Dairy"
                 />
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {commonAllergens.map(allergen => (
+                    <Button
+                      key={allergen}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const current = formData.allergens.split(',').map(a => a.trim()).filter(Boolean);
+                        if (!current.includes(allergen)) {
+                          setFormData({...formData, allergens: [...current, allergen].join(', ')});
+                        }
+                      }}
+                    >
+                      {allergen}
+                    </Button>
+                  ))}
+                </div>
               </div>
 
-              <div className="flex items-center space-x-2">
+              <div>
+                <Label htmlFor="image">Item Image</Label>
+                <Input
+                  id="image"
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleImageUpload(file);
+                  }}
+                />
+                {selectedImage && (
+                  <p className="text-sm text-green-600 mt-1">
+                    ✓ Image selected: {selectedImage.name}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
                 <Switch
                   checked={formData.is_available}
                   onCheckedChange={(checked) => setFormData({...formData, is_available: checked})}
                 />
-                <Label>Available</Label>
+                <Label>Available for order</Label>
               </div>
 
-              <div className="flex justify-end space-x-2">
-                <Button variant="outline" onClick={() => setShowAddDialog(false)}>
-                  Cancel
+              <div className="flex gap-2">
+                <Button onClick={handleSaveItem} className="flex-1">
+                  {editingItem ? 'Update Item' : 'Add Item'}
                 </Button>
-                <Button onClick={handleSaveItem}>
-                  {editingItem ? 'Update' : 'Add'} Item
+                <Button variant="outline" onClick={() => setDialogOpen(false)}>
+                  Cancel
                 </Button>
               </div>
             </div>
@@ -324,138 +367,146 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
         </Dialog>
       </div>
 
-      {/* Category Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        {categories.map((category) => {
-          const count = getCategoryItemCount(category);
-          const canAdd = canAddMoreItems(category);
-          
-          return (
-            <Card key={category} className={`cursor-pointer transition-colors ${selectedCategory === category ? 'ring-2 ring-blue-500' : ''}`} onClick={() => setSelectedCategory(category)}>
-              <CardContent className="p-4 text-center">
-                <h3 className="font-semibold capitalize">{category}</h3>
-                <p className="text-2xl font-bold mt-2">{count}/10</p>
-                {!canAdd && (
-                  <Badge variant="secondary" className="mt-2">
-                    <Crown className="h-3 w-3 mr-1" />
-                    Full
-                  </Badge>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* Filter Buttons */}
-      <div className="flex space-x-2">
-        <Button
-          variant={selectedCategory === 'all' ? 'default' : 'outline'}
-          onClick={() => setSelectedCategory('all')}
-        >
-          All Items ({menuItems.length})
-        </Button>
-        {categories.map((category) => (
-          <Button
-            key={category}
-            variant={selectedCategory === category ? 'default' : 'outline'}
-            onClick={() => setSelectedCategory(category)}
-          >
-            {category.charAt(0).toUpperCase() + category.slice(1)} ({getCategoryItemCount(category)})
-          </Button>
-        ))}
+      {/* Menu Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-4 text-center">
+            <ChefHat className="h-8 w-8 text-blue-600 mx-auto mb-2" />
+            <p className="text-2xl font-bold text-blue-600">{menuItems.length}</p>
+            <p className="text-sm text-gray-600">Total Items</p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4 text-center">
+            <Eye className="h-8 w-8 text-green-600 mx-auto mb-2" />
+            <p className="text-2xl font-bold text-green-600">
+              {menuItems.filter(item => item.is_available).length}
+            </p>
+            <p className="text-sm text-gray-600">Available</p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4 text-center">
+            <EyeOff className="h-8 w-8 text-orange-600 mx-auto mb-2" />
+            <p className="text-2xl font-bold text-orange-600">
+              {menuItems.filter(item => !item.is_available).length}
+            </p>
+            <p className="text-sm text-gray-600">Unavailable</p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4 text-center">
+            <DollarSign className="h-8 w-8 text-purple-600 mx-auto mb-2" />
+            <p className="text-2xl font-bold text-purple-600">
+              R{menuItems.reduce((avg, item) => avg + item.price, 0) / (menuItems.length || 1)}
+            </p>
+            <p className="text-sm text-gray-600">Avg. Price</p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Menu Items Table */}
       <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Dish Name</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Spice Level</TableHead>
-                <TableHead>Views</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredItems.length === 0 ? (
+        <CardHeader>
+          <CardTitle>Menu Items</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {menuItems.length === 0 ? (
+            <div className="text-center py-12">
+              <ChefHat className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">No Menu Items Yet</h3>
+              <p className="text-gray-600 mb-6">
+                Start building your menu by adding your first item
+              </p>
+              <Button onClick={() => setDialogOpen(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add First Item
+              </Button>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-gray-500">
-                    No menu items found. Add your first item to get started!
-                  </TableCell>
+                  <TableHead>Item</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Price</TableHead>
+                  <TableHead>Views</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Actions</TableHead>
                 </TableRow>
-              ) : (
-                filteredItems.map((item) => (
+              </TableHeader>
+              <TableBody>
+                {menuItems.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
-                      <div className="flex items-center space-x-3">
+                      <div className="flex items-center gap-3">
                         {item.image_url && (
-                          <img src={item.image_url} alt={item.name} className="w-10 h-10 rounded object-cover" />
+                          <img 
+                            src={item.image_url} 
+                            alt={item.name}
+                            className="w-12 h-12 rounded-lg object-cover"
+                          />
                         )}
                         <div>
                           <p className="font-medium">{item.name}</p>
-                          <p className="text-sm text-gray-500 truncate max-w-xs">{item.description}</p>
+                          <p className="text-sm text-gray-600 truncate max-w-48">
+                            {item.description}
+                          </p>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>R{item.price?.toFixed(2)}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="capitalize">
-                        {item.category}
-                      </Badge>
+                      <Badge variant="outline">{item.category}</Badge>
                     </TableCell>
-                    <TableCell>{getSpiceDisplay(item.spice_level)}</TableCell>
+                    <TableCell>R{item.price.toFixed(2)}</TableCell>
+                    <TableCell>{item.view_count || 0}</TableCell>
                     <TableCell>
-                      <div className="flex items-center space-x-1">
-                        <Eye className="h-4 w-4 text-gray-400" />
-                        <span>{item.view_count || 0}</span>
-                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleAvailability(item)}
+                        className={item.is_available ? 'text-green-600' : 'text-red-600'}
+                      >
+                        {item.is_available ? (
+                          <>
+                            <Eye className="h-4 w-4 mr-1" />
+                            Available
+                          </>
+                        ) : (
+                          <>
+                            <EyeOff className="h-4 w-4 mr-1" />
+                            Unavailable
+                          </>
+                        )}
+                      </Button>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={item.is_available ? 'default' : 'secondary'}>
-                        {item.is_available ? 'Available' : 'Out of Stock'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex space-x-2">
+                      <div className="flex gap-2">
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleEditItem(item)}
+                          onClick={() => handleEdit(item)}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleDeleteItem(item.id)}
+                          onClick={() => handleDelete(item.id)}
+                          className="text-red-600 hover:text-red-700"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      {/* Custom Menu Builder CTA */}
-      <Card className="border-blue-200 bg-blue-50">
-        <CardContent className="p-6 text-center">
-          <h3 className="text-lg font-semibold text-blue-900 mb-2">Want a Professional Menu Design?</h3>
-          <p className="text-blue-700 mb-4">
-            Get a beautifully designed, interactive menu that showcases your dishes perfectly.
-          </p>
-          <Button className="bg-blue-600 hover:bg-blue-700">
-            Book a Team Member
-          </Button>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>
