@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { 
   Home, 
   Store, 
@@ -10,7 +11,6 @@ import {
   Megaphone, 
   MessageSquare, 
   BarChart3, 
-  Users, 
   CreditCard, 
   Settings
 } from 'lucide-react';
@@ -21,7 +21,6 @@ import RestaurantProfileTab from './RestaurantProfileTab';
 import MenuManager from './MenuManager';
 import ReviewsManager from './ReviewsManager';
 import AnalyticsManager from './AnalyticsManager';
-import StaffManager from './StaffManager';
 import PromotionsManager from './PromotionsManager';
 import PaymentsManager from './PaymentsManager';
 import SettingsManager from './SettingsManager';
@@ -47,7 +46,6 @@ const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) =
     if (urlTab === 'promotions') return 'promotions';
     if (urlTab === 'reviews') return 'reviews';
     if (urlTab === 'analytics') return 'analytics';
-    if (urlTab === 'staff') return 'staff';
     if (urlTab === 'payments') return 'payments';
     if (urlTab === 'settings') return 'settings';
     return 'home'; // default
@@ -80,7 +78,7 @@ const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) =
     const basicFeatures = ['home', 'restaurant', 'menu', 'reviews'];
     
     // Premium features (Sizzlin plan and above)
-    const premiumFeatures = ['promotions', 'analytics', 'staff'];
+    const premiumFeatures = ['promotions', 'analytics'];
     
     // Enterprise features (Super Hot plan only)
     const enterpriseFeatures = ['payments', 'settings'];
@@ -112,8 +110,6 @@ const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) =
         return <ReviewsManager restaurant={restaurant} />;
       case 'analytics':
         return hasFeature('analytics') ? <AnalyticsManager restaurant={restaurant} analyticsData={[]} hasFeature={hasFeature} /> : <UpgradePrompt feature="Analytics" tier="Sizzlin" />;
-      case 'staff':
-        return hasFeature('staff') ? <StaffManager restaurant={restaurant} /> : <UpgradePrompt feature="Staff & Tipping" tier="Sizzlin" />;
       case 'payments':
         return hasFeature('payments') ? <PaymentsManager restaurant={restaurant} subscription={null} /> : <UpgradePrompt feature="Payments & Subscriptions" tier="Super Hot" />;
       case 'settings':
@@ -126,7 +122,7 @@ const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) =
   return (
     <div className="space-y-6">
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-        <TabsList className="grid w-full grid-cols-9 mb-6">
+        <TabsList className="grid w-full grid-cols-8 mb-6">
           <TabsTrigger value="home" className="flex items-center gap-2">
             <Home className="h-4 w-4" />
             Home
@@ -160,15 +156,6 @@ const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) =
             <BarChart3 className="h-4 w-4" />
             Analytics
             {!hasFeature('analytics') && <Badge variant="secondary" className="ml-1 text-xs">Sizzlin</Badge>}
-          </TabsTrigger>
-          <TabsTrigger 
-            value="staff" 
-            className="flex items-center gap-2"
-            disabled={!hasFeature('staff')}
-          >
-            <Users className="h-4 w-4" />
-            Staff & Tipping
-            {!hasFeature('staff') && <Badge variant="secondary" className="ml-1 text-xs">Sizzlin</Badge>}
           </TabsTrigger>
           <TabsTrigger 
             value="payments" 
@@ -215,7 +202,6 @@ const UpgradePrompt = ({ feature, tier }: { feature: string; tier: string }) => 
               <p>✨ Sizzlin Plan includes:</p>
               <p>• Promotions & Marketing Tools</p>
               <p>• Advanced Analytics Dashboard</p>
-              <p>• Staff Management & Tipping</p>
             </div>
           )}
           {tier === 'Super Hot' && (

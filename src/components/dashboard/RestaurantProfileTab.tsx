@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -83,10 +82,10 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
   ];
 
   const priceRanges = [
-    { value: '$', label: '$ - Budget (Under R100)' },
-    { value: '$$', label: '$$ - Moderate (R100-R200)' },
-    { value: '$$$', label: '$$$ - Expensive (R200-R400)' },
-    { value: '$$$$', label: '$$$$ - Very Expensive (R400+)' }
+    { value: 'R', label: 'R - Budget (Under R100)' },
+    { value: 'RR', label: 'RR - Moderate (R100-R200)' },
+    { value: 'RRR', label: 'RRR - Expensive (R200-R400)' },
+    { value: 'RRRR', label: 'RRRR - Very Expensive (R400+)' }
   ];
 
   const handleSaveProfile = async () => {
@@ -106,6 +105,9 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
 
       if (error) throw error;
       toast.success('Restaurant profile updated successfully');
+      
+      // Refresh the page to reflect changes
+      window.location.reload();
     } catch (error) {
       console.error('Error updating restaurant:', error);
       toast.error('Failed to update restaurant profile');
@@ -115,15 +117,44 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
   };
 
   const handleFileUpload = async (file: File, type: 'logo' | 'cover' | 'certificate') => {
-    // Mock file upload - in real implementation, you'd upload to Supabase Storage
-    toast.success(`${type} uploaded successfully`);
-    
-    // For demo purposes, set a placeholder URL
-    const mockUrl = `https://example.com/${type}-${Date.now()}.jpg`;
-    
-    if (type === 'logo') setLogoUrl(mockUrl);
-    if (type === 'cover') setCoverImageUrl(mockUrl);
-    if (type === 'certificate') setCertificateUrl(mockUrl);
+    try {
+      // Create a simple file URL for demo purposes
+      const fileUrl = URL.createObjectURL(file);
+      
+      if (type === 'logo') {
+        setLogoUrl(fileUrl);
+        // Update restaurant logo in database
+        await supabase
+          .from('restaurants')
+          .update({ logo_url: fileUrl })
+          .eq('id', restaurant.id);
+      }
+      if (type === 'cover') {
+        setCoverImageUrl(fileUrl);
+        // Update restaurant cover image in database
+        await supabase
+          .from('restaurants')
+          .update({ cover_image_url: fileUrl })
+          .eq('id', restaurant.id);
+      }
+      if (type === 'certificate') {
+        setCertificateUrl(fileUrl);
+        // Update halaal certificate and set certified status
+        await supabase
+          .from('restaurants')
+          .update({ 
+            halaal_certificate_url: fileUrl,
+            is_halaal_certified: true,
+            halaal_certificate_expiry_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] // 1 year from now
+          })
+          .eq('id', restaurant.id);
+      }
+      
+      toast.success(`${type} uploaded successfully`);
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error(`Failed to upload ${type}`);
+    }
   };
 
   const handleHoursChange = (day: string, field: string, value: string | boolean) => {
@@ -143,6 +174,24 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
         : [...prev, service]
     );
   };
+
+  useEffect(() => {
+    if (restaurant?.halaal_certificate_expiry_date) {
+      const expiryDate = new Date(restaurant.halaal_certificate_expiry_date);
+      const today = new Date();
+      
+      if (expiryDate < today && restaurant.is_halaal_certified) {
+        // Certificate expired, update database
+        supabase
+          .from('restaurants')
+          .update({ is_halaal_certified: false })
+          .eq('id', restaurant.id)
+          .then(() => {
+            toast.warning('Halaal certificate has expired. Please upload a new certificate.');
+          });
+      }
+    }
+  }, [restaurant]);
 
   return (
     <div className="space-y-6">
@@ -525,6 +574,17 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
+            {restaurant?.halaal_certificate_expiry_date && (
+              <div className="mb-4 p-4 bg-blue-50 rounded-lg">
+                <p className="text-sm text-blue-800">
+                  Certificate expires: {new Date(restaurant.halaal_certificate_expiry_date).toLocaleDateString()}
+                  {new Date(restaurant.halaal_certificate_expiry_date) < new Date() && (
+                    <span className="text-red-600 font-semibold"> - EXPIRED</span>
+                  )}
+                </p>
+              </div>
+            )}
+            
             <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
               {certificateUrl ? (
                 <div>
