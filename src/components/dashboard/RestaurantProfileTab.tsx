@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -41,9 +40,40 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
     restaurant?.halaal_certificate_expiry_date ? new Date(restaurant.halaal_certificate_expiry_date) : undefined
   );
   const [loading, setLoading] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
 
   // Check if certificate is expired
   const isCertificateExpired = certificateExpiry && certificateExpiry < new Date();
+
+  // Auto-update halaal certification status based on expiry date
+  useEffect(() => {
+    if (certificateExpiry) {
+      const isExpired = certificateExpiry < new Date();
+      if (restaurant?.is_halaal_certified && isExpired) {
+        // Auto-disable certification if expired
+        updateHalaalStatus(false);
+      } else if (!restaurant?.is_halaal_certified && !isExpired) {
+        // Auto-enable certification if not expired and has certificate
+        updateHalaalStatus(true);
+      }
+    }
+  }, [certificateExpiry, restaurant?.is_halaal_certified]);
+
+  const updateHalaalStatus = async (status: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('restaurants')
+        .update({ is_halaal_certified: status })
+        .eq('id', restaurant.id);
+
+      if (error) throw error;
+      
+      toast.success(`Halaal certification ${status ? 'enabled' : 'disabled'} automatically`);
+    } catch (error) {
+      console.error('Error updating halaal status:', error);
+    }
+  };
 
   const handleSaveProfile = async () => {
     setLoading(true);
@@ -62,6 +92,11 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
       if (error) throw error;
 
       toast.success('Restaurant profile updated successfully');
+      
+      // Navigate to public restaurant page to see changes
+      setTimeout(() => {
+        window.open(`/restaurant/${restaurant.id}`, '_blank');
+      }, 1000);
     } catch (error) {
       console.error('Error updating restaurant:', error);
       toast.error('Failed to update restaurant profile');
@@ -70,32 +105,63 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
     }
   };
 
-  const handleImageUpload = async (file: File, type: 'logo' | 'cover') => {
+  const handleFileUpload = async (file: File, type: 'logo' | 'cover') => {
     try {
-      // For now, we'll just show a toast. In a real implementation, you'd upload to storage
-      toast.success(`${type === 'logo' ? 'Logo' : 'Cover image'} uploaded successfully`);
+      console.log(`Uploading ${type}:`, file.name);
       
-      // Navigate to public restaurant page to see changes
-      setTimeout(() => {
-        window.open(`/restaurant/${restaurant.id}`, '_blank');
-      }, 1000);
+      // Simulate file upload process
+      const imageUrl = URL.createObjectURL(file);
+      
+      // Store file for later processing
+      if (type === 'logo') {
+        setLogoFile(file);
+      } else {
+        setCoverFile(file);
+      }
+      
+      toast.success(`${type === 'logo' ? 'Logo' : 'Cover image'} selected successfully`);
+      
+      // In a real implementation, you would upload to Supabase Storage here
+      // const { data, error } = await supabase.storage
+      //   .from('restaurant-images')
+      //   .upload(`${restaurant.id}/${type}/${file.name}`, file);
+      
     } catch (error) {
-      console.error('Error uploading image:', error);
-      toast.error('Failed to upload image');
+      console.error('Error handling file:', error);
+      toast.error('Failed to process image');
     }
   };
 
   const updateOpeningHours = (day: string, field: 'open' | 'close' | 'closed', value: string | boolean) => {
+    const updatedHours = {
+      ...formData.opening_hours,
+      [day]: {
+        ...formData.opening_hours[day],
+        [field]: value
+      }
+    };
+    
     setFormData(prev => ({
       ...prev,
-      opening_hours: {
-        ...prev.opening_hours,
-        [day]: {
-          ...prev.opening_hours[day],
-          [field]: value
-        }
-      }
+      opening_hours: updatedHours
     }));
+    
+    // Auto-save opening hours to database
+    saveOpeningHours(updatedHours);
+  };
+
+  const saveOpeningHours = async (hours: any) => {
+    try {
+      const { error } = await supabase
+        .from('restaurants')
+        .update({ opening_hours: hours })
+        .eq('id', restaurant.id);
+
+      if (error) throw error;
+      console.log('Opening hours updated successfully');
+    } catch (error) {
+      console.error('Error updating opening hours:', error);
+    }
   };
 
   const daysOfWeek = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
@@ -121,9 +187,12 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
                 accept="image/*"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) handleImageUpload(file, 'logo');
+                  if (file) handleFileUpload(file, 'logo');
                 }}
               />
+              {logoFile && (
+                <p className="text-sm text-green-600 mt-1">✓ {logoFile.name}</p>
+              )}
             </div>
             <div>
               <Label htmlFor="cover">Cover Image</Label>
@@ -134,9 +203,12 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
                 accept="image/*"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) handleImageUpload(file, 'cover');
+                  if (file) handleFileUpload(file, 'cover');
                 }}
               />
+              {coverFile && (
+                <p className="text-sm text-green-600 mt-1">✓ {coverFile.name}</p>
+              )}
             </div>
           </div>
           <Button
@@ -299,6 +371,7 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
       <Card>
         <CardHeader>
           <CardTitle>Operating Hours</CardTitle>
+          <p className="text-sm text-gray-600">Changes are automatically saved and will update your public page</p>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
