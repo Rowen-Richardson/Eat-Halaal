@@ -23,6 +23,8 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
+type SpiceLevel = 'mild' | 'medium' | 'hot' | 'extra_hot';
+
 interface MenuItem {
   id: string;
   name: string;
@@ -32,7 +34,7 @@ interface MenuItem {
   image_url: string;
   is_available: boolean;
   allergens: string[];
-  spice_level: string;
+  spice_level: SpiceLevel | null;
   view_count: number;
 }
 
@@ -52,12 +54,12 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
     price: '',
     category: '',
     allergens: '',
-    spice_level: '',
+    spice_level: '' as SpiceLevel | '',
     is_available: true
   });
 
   const categories = ['Appetizers', 'Mains', 'Desserts', 'Beverages', 'Specials'];
-  const spiceLevels = ['None', 'Mild', 'Medium', 'Hot', 'Extra Hot'];
+  const spiceLevels: SpiceLevel[] = ['mild', 'medium', 'hot', 'extra_hot'];
   const commonAllergens = ['Nuts', 'Gluten', 'Dairy', 'Eggs', 'Shellfish', 'Soy'];
 
   useEffect(() => {
@@ -82,6 +84,25 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
     }
   };
 
+  const uploadImage = async (file: File): Promise<string> => {
+    try {
+      // Create a unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${restaurant.id}/${Date.now()}-${Math.random()}.${fileExt}`;
+      
+      // For now, create a placeholder URL
+      // In production, you would upload to Supabase Storage:
+      // const { data, error } = await supabase.storage
+      //   .from('menu-images')
+      //   .upload(fileName, file);
+      
+      return `https://via.placeholder.com/400x300?text=${encodeURIComponent(file.name)}`;
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      throw error;
+    }
+  };
+
   const handleImageUpload = (file: File) => {
     setSelectedImage(file);
     toast.success('Image selected successfully');
@@ -96,14 +117,8 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
     try {
       let imageUrl = '';
       
-      // In a real implementation, you would upload the file to storage here
       if (selectedImage) {
-        // Simulated upload - in reality this would be:
-        // const { data: uploadData, error: uploadError } = await supabase.storage
-        //   .from('menu-images')
-        //   .upload(`${restaurant.id}/${Date.now()}-${selectedImage.name}`, selectedImage);
-        
-        imageUrl = `https://via.placeholder.com/400x300?text=${encodeURIComponent(formData.name)}`;
+        imageUrl = await uploadImage(selectedImage);
         toast.success('Image uploaded successfully');
       }
 
@@ -114,7 +129,7 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
         category: formData.category,
         image_url: imageUrl,
         allergens: formData.allergens.split(',').map(a => a.trim()).filter(Boolean),
-        spice_level: formData.spice_level,
+        spice_level: formData.spice_level || null,
         is_available: formData.is_available,
         restaurant_id: restaurant.id
       };
@@ -285,14 +300,14 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
                 </div>
                 <div>
                   <Label htmlFor="spice-level">Spice Level</Label>
-                  <Select value={formData.spice_level} onValueChange={(value) => setFormData({...formData, spice_level: value})}>
+                  <Select value={formData.spice_level} onValueChange={(value: SpiceLevel) => setFormData({...formData, spice_level: value})}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select spice level" />
                     </SelectTrigger>
                     <SelectContent>
                       {spiceLevels.map(level => (
                         <SelectItem key={level} value={level}>
-                          {level}
+                          {level.charAt(0).toUpperCase() + level.slice(1).replace('_', ' ')}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -401,7 +416,7 @@ const MenuManager = ({ restaurant }: MenuManagerProps) => {
           <CardContent className="p-4 text-center">
             <DollarSign className="h-8 w-8 text-purple-600 mx-auto mb-2" />
             <p className="text-2xl font-bold text-purple-600">
-              R{menuItems.reduce((avg, item) => avg + item.price, 0) / (menuItems.length || 1)}
+              R{menuItems.length > 0 ? (menuItems.reduce((avg, item) => avg + item.price, 0) / menuItems.length).toFixed(0) : '0'}
             </p>
             <p className="text-sm text-gray-600">Avg. Price</p>
           </CardContent>

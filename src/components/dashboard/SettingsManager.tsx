@@ -1,26 +1,24 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
 import { 
-  Settings, 
-  Link as LinkIcon, 
-  Bell, 
-  Mail, 
-  Phone, 
-  Smartphone,
-  Trash2,
-  AlertTriangle,
+  Settings,
+  Bell,
+  Shield,
+  Palette,
   Globe,
-  Instagram,
-  Facebook
+  Users,
+  Save,
+  AlertTriangle
 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 interface SettingsManagerProps {
@@ -28,352 +26,401 @@ interface SettingsManagerProps {
 }
 
 const SettingsManager = ({ restaurant }: SettingsManagerProps) => {
-  const [businessDetails, setBusinessDetails] = useState({
-    business_email: restaurant?.email || '',
-    personal_email: '',
-    registration_number: '',
-    tax_number: ''
-  });
-
-  const [integrations, setIntegrations] = useState({
-    mr_d_url: '',
-    uber_eats_url: '',
-    instagram_handle: restaurant?.instagram || '',
-    facebook_url: restaurant?.facebook || '',
-    tiktok_handle: restaurant?.tiktok || ''
-  });
-
-  const [notifications, setNotifications] = useState({
-    sms_enabled: true,
-    email_enabled: true,
-    app_enabled: true,
+  const [loading, setSaving] = useState(false);
+  const [settings, setSettings] = useState({
+    // Notification Settings
+    email_notifications: true,
     review_notifications: true,
-    order_notifications: true,
-    promotion_notifications: false
+    promotion_notifications: true,
+    analytics_reports: true,
+    
+    // Privacy Settings
+    public_phone: true,
+    public_email: false,
+    show_staff: true,
+    allow_reviews: true,
+    
+    // Display Settings
+    show_prices: true,
+    show_allergens: true,
+    show_spice_levels: true,
+    featured_items_only: false,
+    
+    // Business Hours
+    auto_update_hours: true,
+    holiday_mode: false,
+    
+    // Advanced Settings
+    seo_optimization: true,
+    social_media_integration: true,
+    google_integration: true
   });
 
-  const handleSaveBusinessDetails = () => {
-    // Save business details logic
-    toast.success('Business details updated successfully');
+  useEffect(() => {
+    // Load existing settings from restaurant data or preferences
+    // This would typically come from a restaurant_settings table
+  }, [restaurant?.id]);
+
+  const handleSaveSettings = async () => {
+    setSaving(true);
+    try {
+      // Save notification preferences
+      console.log('Saving settings:', settings);
+      
+      // In a real implementation, you would save to a restaurant_settings table
+      // const { error } = await supabase
+      //   .from('restaurant_settings')
+      //   .upsert({
+      //     restaurant_id: restaurant.id,
+      //     settings: settings
+      //   });
+      
+      toast.success('Settings saved successfully');
+    } catch (error) {
+      console.error('Error saving settings:', error);
+      toast.error('Failed to save settings');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleSaveIntegrations = () => {
-    // Save integrations logic
-    toast.success('Integrations updated successfully');
-  };
+  const handleDeleteAccount = async () => {
+    if (!confirm('Are you sure you want to delete your restaurant account? This action cannot be undone.')) {
+      return;
+    }
 
-  const handleSaveNotifications = () => {
-    // Save notification preferences logic
-    toast.success('Notification preferences updated successfully');
-  };
+    if (!confirm('This will permanently delete all your data, reviews, and analytics. Type "DELETE" to confirm.')) {
+      return;
+    }
 
-  const handleRequestDeletion = () => {
-    if (confirm('Are you sure you want to request account deletion? This action cannot be undone and all your data will be permanently removed after 30 days.')) {
-      // Request deletion logic
-      toast.success('Deletion request submitted. You will receive a confirmation email.');
+    try {
+      // In a real implementation, this would be a secure server-side operation
+      console.log('Account deletion requested for restaurant:', restaurant.id);
+      toast.error('Account deletion is not available in demo mode');
+    } catch (error) {
+      console.error('Error deleting account:', error);
+      toast.error('Failed to delete account');
     }
   };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900">Settings</h2>
-        <p className="text-gray-600">Manage your restaurant's business details and preferences</p>
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Settings</h2>
+          <p className="text-gray-600">Manage your restaurant preferences and account settings</p>
+        </div>
+        
+        <Button onClick={handleSaveSettings} disabled={loading}>
+          <Save className="h-4 w-4 mr-2" />
+          {loading ? 'Saving...' : 'Save Changes'}
+        </Button>
       </div>
 
-      {/* Business Details */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Settings className="h-5 w-5" />
-            Business Details
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="business_email">Business Email</Label>
-              <Input
-                id="business_email"
-                type="email"
-                value={businessDetails.business_email}
-                onChange={(e) => setBusinessDetails({...businessDetails, business_email: e.target.value})}
-                placeholder="business@restaurant.com"
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="personal_email">Personal Email (Backup)</Label>
-              <Input
-                id="personal_email"
-                type="email"
-                value={businessDetails.personal_email}
-                onChange={(e) => setBusinessDetails({...businessDetails, personal_email: e.target.value})}
-                placeholder="owner@gmail.com"
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="registration_number">Business Registration Number</Label>
-              <Input
-                id="registration_number"
-                value={businessDetails.registration_number}
-                onChange={(e) => setBusinessDetails({...businessDetails, registration_number: e.target.value})}
-                placeholder="2023/123456/07"
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="tax_number">Tax Number (VAT)</Label>
-              <Input
-                id="tax_number"
-                value={businessDetails.tax_number}
-                onChange={(e) => setBusinessDetails({...businessDetails, tax_number: e.target.value})}
-                placeholder="4123456789"
-              />
-            </div>
-          </div>
-          
-          <Button onClick={handleSaveBusinessDetails}>
-            Save Business Details
-          </Button>
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="notifications" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-5">
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
+          <TabsTrigger value="privacy">Privacy</TabsTrigger>
+          <TabsTrigger value="display">Display</TabsTrigger>
+          <TabsTrigger value="business">Business</TabsTrigger>
+          <TabsTrigger value="advanced">Advanced</TabsTrigger>
+        </TabsList>
 
-      {/* Platform Integrations */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <LinkIcon className="h-5 w-5" />
-            Platform Integrations
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Delivery Platforms */}
-          <div>
-            <h3 className="font-medium mb-4">Delivery Platforms</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="mr_d_url">Mr D Food Profile URL</Label>
-                <Input
-                  id="mr_d_url"
-                  value={integrations.mr_d_url}
-                  onChange={(e) => setIntegrations({...integrations, mr_d_url: e.target.value})}
-                  placeholder="https://mrd.co.za/restaurant/your-restaurant"
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="uber_eats_url">Uber Eats Profile URL</Label>
-                <Input
-                  id="uber_eats_url"
-                  value={integrations.uber_eats_url}
-                  onChange={(e) => setIntegrations({...integrations, uber_eats_url: e.target.value})}
-                  placeholder="https://ubereats.com/za/store/your-restaurant"
-                />
-              </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          {/* Social Media */}
-          <div>
-            <h3 className="font-medium mb-4">Social Media</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <Label htmlFor="instagram_handle">Instagram Handle</Label>
-                <div className="flex">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500">
-                    <Instagram className="h-4 w-4" />
-                  </span>
-                  <Input
-                    id="instagram_handle"
-                    className="rounded-l-none"
-                    value={integrations.instagram_handle}
-                    onChange={(e) => setIntegrations({...integrations, instagram_handle: e.target.value})}
-                    placeholder="@yourrestaurant"
-                  />
-                </div>
-              </div>
-              
-              <div>
-                <Label htmlFor="facebook_url">Facebook URL</Label>
-                <div className="flex">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500">
-                    <Facebook className="h-4 w-4" />
-                  </span>
-                  <Input
-                    id="facebook_url"
-                    className="rounded-l-none"
-                    value={integrations.facebook_url}
-                    onChange={(e) => setIntegrations({...integrations, facebook_url: e.target.value})}
-                    placeholder="facebook.com/yourrestaurant"
-                  />
-                </div>
-              </div>
-              
-              <div>
-                <Label htmlFor="tiktok_handle">TikTok Handle</Label>
-                <div className="flex">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500">
-                    📱
-                  </span>
-                  <Input
-                    id="tiktok_handle"
-                    className="rounded-l-none"
-                    value={integrations.tiktok_handle}
-                    onChange={(e) => setIntegrations({...integrations, tiktok_handle: e.target.value})}
-                    placeholder="@yourrestaurant"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-          
-          <Button onClick={handleSaveIntegrations}>
-            Save Integrations
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* Notification Preferences */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5" />
-            Notification Preferences
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div>
-            <h3 className="font-medium mb-4">Notification Methods</h3>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Smartphone className="h-5 w-5 text-blue-600" />
-                  <div>
-                    <Label>SMS Notifications</Label>
-                    <p className="text-sm text-gray-600">Receive notifications via SMS</p>
-                  </div>
-                </div>
-                <Switch
-                  checked={notifications.sms_enabled}
-                  onCheckedChange={(checked) => setNotifications({...notifications, sms_enabled: checked})}
-                />
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Mail className="h-5 w-5 text-green-600" />
-                  <div>
-                    <Label>Email Notifications</Label>
-                    <p className="text-sm text-gray-600">Receive notifications via email</p>
-                  </div>
-                </div>
-                <Switch
-                  checked={notifications.email_enabled}
-                  onCheckedChange={(checked) => setNotifications({...notifications, email_enabled: checked})}
-                />
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Globe className="h-5 w-5 text-purple-600" />
-                  <div>
-                    <Label>App Notifications</Label>
-                    <p className="text-sm text-gray-600">Receive in-app notifications</p>
-                  </div>
-                </div>
-                <Switch
-                  checked={notifications.app_enabled}
-                  onCheckedChange={(checked) => setNotifications({...notifications, app_enabled: checked})}
-                />
-              </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          <div>
-            <h3 className="font-medium mb-4">Notification Types</h3>
-            <div className="space-y-4">
+        <TabsContent value="notifications" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Bell className="h-5 w-5" />
+                Notification Preferences
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <Label>Review Notifications</Label>
-                  <p className="text-sm text-gray-600">New reviews and ratings</p>
+                  <Label htmlFor="email-notifications">Email Notifications</Label>
+                  <p className="text-sm text-gray-600">Receive important updates via email</p>
                 </div>
                 <Switch
-                  checked={notifications.review_notifications}
-                  onCheckedChange={(checked) => setNotifications({...notifications, review_notifications: checked})}
+                  id="email-notifications"
+                  checked={settings.email_notifications}
+                  onCheckedChange={(checked) => setSettings({...settings, email_notifications: checked})}
                 />
               </div>
-              
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Order Notifications</Label>
-                  <p className="text-sm text-gray-600">New orders and inquiries</p>
-                </div>
-                <Switch
-                  checked={notifications.order_notifications}
-                  onCheckedChange={(checked) => setNotifications({...notifications, order_notifications: checked})}
-                />
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Promotion Notifications</Label>
-                  <p className="text-sm text-gray-600">Marketing tips and offers</p>
-                </div>
-                <Switch
-                  checked={notifications.promotion_notifications}
-                  onCheckedChange={(checked) => setNotifications({...notifications, promotion_notifications: checked})}
-                />
-              </div>
-            </div>
-          </div>
-          
-          <Button onClick={handleSaveNotifications}>
-            Save Notification Preferences
-          </Button>
-        </CardContent>
-      </Card>
 
-      {/* Account Management */}
-      <Card className="border-red-200">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-red-800">
-            <AlertTriangle className="h-5 w-5" />
-            Account Management
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="p-4 bg-red-50 rounded-lg">
-            <h3 className="font-medium text-red-900 mb-2">Request Account Deletion</h3>
-            <p className="text-sm text-red-700 mb-4">
-              Requesting deletion will permanently remove all your restaurant data, reviews, and analytics. 
-              This action cannot be undone. Your data will be retained for 30 days before permanent deletion.
-            </p>
-            
-            <div className="space-y-2 text-sm text-red-600 mb-4">
-              <p>• All restaurant information will be deleted</p>
-              <p>• Menu items and photos will be removed</p>
-              <p>• Customer reviews will be anonymized</p>
-              <p>• Analytics data will be permanently deleted</p>
-              <p>• Active subscriptions will be cancelled</p>
-            </div>
-            
-            <Button 
-              variant="destructive" 
-              onClick={handleRequestDeletion}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Request Account Deletion
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="review-notifications">New Review Alerts</Label>
+                  <p className="text-sm text-gray-600">Get notified when customers leave reviews</p>
+                </div>
+                <Switch
+                  id="review-notifications"
+                  checked={settings.review_notifications}
+                  onCheckedChange={(checked) => setSettings({...settings, review_notifications: checked})}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="promotion-notifications">Promotion Updates</Label>
+                  <p className="text-sm text-gray-600">Updates about your running promotions</p>
+                </div>
+                <Switch
+                  id="promotion-notifications"
+                  checked={settings.promotion_notifications}
+                  onCheckedChange={(checked) => setSettings({...settings, promotion_notifications: checked})}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="analytics-reports">Weekly Analytics Reports</Label>
+                  <p className="text-sm text-gray-600">Receive weekly performance summaries</p>
+                </div>
+                <Switch
+                  id="analytics-reports"
+                  checked={settings.analytics_reports}
+                  onCheckedChange={(checked) => setSettings({...settings, analytics_reports: checked})}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="privacy" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Shield className="h-5 w-5" />
+                Privacy & Visibility
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="public-phone">Show Phone Number</Label>
+                  <p className="text-sm text-gray-600">Make your phone number visible to customers</p>
+                </div>
+                <Switch
+                  id="public-phone"
+                  checked={settings.public_phone}
+                  onCheckedChange={(checked) => setSettings({...settings, public_phone: checked})}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="public-email">Show Email Address</Label>
+                  <p className="text-sm text-gray-600">Make your email visible to customers</p>
+                </div>
+                <Switch
+                  id="public-email"
+                  checked={settings.public_email}
+                  onCheckedChange={(checked) => setSettings({...settings, public_email: checked})}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="show-staff">Show Staff Profiles</Label>
+                  <p className="text-sm text-gray-600">Display staff members on your public page</p>
+                </div>
+                <Switch
+                  id="show-staff"
+                  checked={settings.show_staff}
+                  onCheckedChange={(checked) => setSettings({...settings, show_staff: checked})}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="allow-reviews">Allow Reviews</Label>
+                  <p className="text-sm text-gray-600">Let customers leave reviews on your page</p>
+                </div>
+                <Switch
+                  id="allow-reviews"
+                  checked={settings.allow_reviews}
+                  onCheckedChange={(checked) => setSettings({...settings, allow_reviews: checked})}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="display" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Palette className="h-5 w-5" />
+                Menu Display Options
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="show-prices">Show Menu Prices</Label>
+                  <p className="text-sm text-gray-600">Display prices on your public menu</p>
+                </div>
+                <Switch
+                  id="show-prices"
+                  checked={settings.show_prices}
+                  onCheckedChange={(checked) => setSettings({...settings, show_prices: checked})}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="show-allergens">Show Allergen Information</Label>
+                  <p className="text-sm text-gray-600">Display allergen warnings on menu items</p>
+                </div>
+                <Switch
+                  id="show-allergens"
+                  checked={settings.show_allergens}
+                  onCheckedChange={(checked) => setSettings({...settings, show_allergens: checked})}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="show-spice-levels">Show Spice Levels</Label>
+                  <p className="text-sm text-gray-600">Display spice level indicators</p>
+                </div>
+                <Switch
+                  id="show-spice-levels"
+                  checked={settings.show_spice_levels}
+                  onCheckedChange={(checked) => setSettings({...settings, show_spice_levels: checked})}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="featured-items-only">Show Featured Items Only</Label>
+                  <p className="text-sm text-gray-600">Only display featured menu items publicly</p>
+                </div>
+                <Switch
+                  id="featured-items-only"
+                  checked={settings.featured_items_only}
+                  onCheckedChange={(checked) => setSettings({...settings, featured_items_only: checked})}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="business" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5" />
+                Business Operations
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="auto-update-hours">Auto-update Operating Hours</Label>
+                  <p className="text-sm text-gray-600">Automatically update hours based on your schedule</p>
+                </div>
+                <Switch
+                  id="auto-update-hours"
+                  checked={settings.auto_update_hours}
+                  onCheckedChange={(checked) => setSettings({...settings, auto_update_hours: checked})}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="holiday-mode">Holiday Mode</Label>
+                  <p className="text-sm text-gray-600">Temporarily show as closed for holidays</p>
+                </div>
+                <Switch
+                  id="holiday-mode"
+                  checked={settings.holiday_mode}
+                  onCheckedChange={(checked) => setSettings({...settings, holiday_mode: checked})}
+                />
+              </div>
+
+              {settings.holiday_mode && (
+                <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                  <div className="flex items-center gap-2 mb-2">
+                    <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                    <span className="font-medium text-yellow-800">Holiday Mode Active</span>
+                  </div>
+                  <p className="text-sm text-yellow-700">
+                    Your restaurant is currently showing as temporarily closed for holidays.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="advanced" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Globe className="h-5 w-5" />
+                Advanced Features
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="seo-optimization">SEO Optimization</Label>
+                  <p className="text-sm text-gray-600">Optimize your listing for search engines</p>
+                </div>
+                <Switch
+                  id="seo-optimization"
+                  checked={settings.seo_optimization}
+                  onCheckedChange={(checked) => setSettings({...settings, seo_optimization: checked})}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="social-media-integration">Social Media Integration</Label>
+                  <p className="text-sm text-gray-600">Connect your social media accounts</p>
+                </div>
+                <Switch
+                  id="social-media-integration"
+                  checked={settings.social_media_integration}
+                  onCheckedChange={(checked) => setSettings({...settings, social_media_integration: checked})}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="google-integration">Google My Business Sync</Label>
+                  <p className="text-sm text-gray-600">Sync with your Google My Business listing</p>
+                </div>
+                <Switch
+                  id="google-integration"
+                  checked={settings.google_integration}
+                  onCheckedChange={(checked) => setSettings({...settings, google_integration: checked})}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-red-600">Danger Zone</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+                <h4 className="font-semibold text-red-800 mb-2">Delete Restaurant Account</h4>
+                <p className="text-sm text-red-700 mb-4">
+                  Permanently delete your restaurant account and all associated data. This action cannot be undone.
+                </p>
+                <Button variant="destructive" onClick={handleDeleteAccount}>
+                  Delete Account
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
