@@ -154,18 +154,8 @@ const RestaurantDetails = () => {
     if (!hours) return 'Status unknown';
     
     const now = new Date();
-    const currentDay = now.toLocaleLowerCase().substring(0, 3); // Get first 3 letters
-    const dayMapping: { [key: string]: string } = {
-      'sun': 'sunday',
-      'mon': 'monday', 
-      'tue': 'tuesday',
-      'wed': 'wednesday',
-      'thu': 'thursday',
-      'fri': 'friday',
-      'sat': 'saturday'
-    };
-    
-    const fullDayName = dayMapping[currentDay];
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const fullDayName = dayNames[now.getDay()];
     const todayHours = hours[fullDayName];
     
     if (!todayHours || todayHours.closed) {
@@ -216,7 +206,10 @@ const RestaurantDetails = () => {
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {restaurant.claim_status === 'unclaimed' && (
-          <RestaurantClaimBanner restaurantId={restaurant.id} />
+          <RestaurantClaimBanner 
+            restaurantId={restaurant.id} 
+            restaurantName={restaurant.name}
+          />
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

@@ -41,7 +41,7 @@ const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) =
       </TabsContent>
 
       <TabsContent value="menu" className="space-y-6">
-        <MenuManager restaurantId={restaurant.id} />
+        <MenuManager restaurant={restaurant} />
       </TabsContent>
 
       <TabsContent value="promotions" className="space-y-6">
@@ -49,15 +49,15 @@ const RestaurantDashboardTabs = ({ restaurant }: RestaurantDashboardTabsProps) =
       </TabsContent>
 
       <TabsContent value="reviews" className="space-y-6">
-        <ReviewsManager restaurantId={restaurant.id} />
+        <ReviewsManager restaurant={restaurant} />
       </TabsContent>
 
       <TabsContent value="analytics" className="space-y-6">
-        <EnhancedAnalyticsManager restaurantId={restaurant.id} />
+        <EnhancedAnalyticsManager restaurant={restaurant} />
       </TabsContent>
 
       <TabsContent value="staff" className="space-y-6">
-        <StaffManager restaurantId={restaurant.id} />
+        <StaffManager restaurant={restaurant} />
       </TabsContent>
 
       <TabsContent value="payments" className="space-y-6">
