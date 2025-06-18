@@ -5,21 +5,32 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Upload, ExternalLink } from 'lucide-react';
-import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { 
+  Upload, 
+  MapPin, 
+  Phone, 
+  Mail, 
+  Globe, 
+  Clock, 
+  Shield,
+  Award,
+  Instagram,
+  Facebook,
+  Camera
+} from 'lucide-react';
 
 interface RestaurantProfileTabProps {
   restaurant: any;
 }
 
 const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
+  const { user } = useAuth();
   const [formData, setFormData] = useState({
     name: restaurant?.name || '',
     description: restaurant?.description || '',
@@ -29,185 +40,106 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
     phone: restaurant?.phone || '',
     email: restaurant?.email || '',
     website: restaurant?.website || '',
-    cuisine_type: restaurant?.cuisine_type || '',
-    price_range: restaurant?.price_range || '',
-    restaurant_type: restaurant?.restaurant_type || '',
+    instagram_url: restaurant?.instagram_url || '',
+    facebook_url: restaurant?.facebook_url || '',
+    delivery_available: restaurant?.delivery_available || false,
+    pickup_available: restaurant?.pickup_available || true,
     opening_hours: restaurant?.opening_hours || {}
   });
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const [certificateExpiry, setCertificateExpiry] = useState<Date | undefined>(
-    restaurant?.halaal_certificate_expiry_date ? new Date(restaurant.halaal_certificate_expiry_date) : undefined
-  );
-  const [loading, setLoading] = useState(false);
-  const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [coverFile, setCoverFile] = useState<File | null>(null);
-
-  // Check if certificate is expired
-  const isCertificateExpired = certificateExpiry && certificateExpiry < new Date();
-
-  // Auto-update halaal certification status based on expiry date
-  useEffect(() => {
-    if (certificateExpiry) {
-      const isExpired = certificateExpiry < new Date();
-      if (restaurant?.is_halaal_certified && isExpired) {
-        updateHalaalStatus(false);
-      } else if (!restaurant?.is_halaal_certified && !isExpired) {
-        updateHalaalStatus(true);
-      }
-    }
-  }, [certificateExpiry, restaurant?.is_halaal_certified]);
-
-  const updateHalaalStatus = async (status: boolean) => {
-    try {
-      const { error } = await supabase
-        .from('restaurants')
-        .update({ is_halaal_certified: status })
-        .eq('id', restaurant.id);
-
-      if (error) throw error;
-      
-      toast.success(`Halaal certification ${status ? 'enabled' : 'disabled'} automatically`);
-    } catch (error) {
-      console.error('Error updating halaal status:', error);
-    }
+  const handleInputChange = (field: string, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleSaveProfile = async () => {
-    setLoading(true);
-    try {
-      const updates = {
-        ...formData,
-        halaal_certificate_expiry_date: certificateExpiry?.toISOString().split('T')[0],
-        is_halaal_certified: certificateExpiry && !isCertificateExpired
-      };
+  const handleSave = async () => {
+    if (!user || !restaurant?.id) return;
 
+    setSaving(true);
+    try {
       const { error } = await supabase
         .from('restaurants')
-        .update(updates)
+        .update({
+          name: formData.name,
+          description: formData.description,
+          address: formData.address,
+          city: formData.city,
+          province: formData.province,
+          phone: formData.phone,
+          email: formData.email,
+          website: formData.website,
+          instagram_url: formData.instagram_url,
+          facebook_url: formData.facebook_url,
+          delivery_available: formData.delivery_available,
+          pickup_available: formData.pickup_available,
+          opening_hours: formData.opening_hours
+        })
         .eq('id', restaurant.id);
 
       if (error) throw error;
-
       toast.success('Restaurant profile updated successfully');
-      
-      // Navigate to public restaurant page to see changes
-      setTimeout(() => {
-        window.open(`/restaurant/${restaurant.id}`, '_blank');
-      }, 1000);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating restaurant:', error);
       toast.error('Failed to update restaurant profile');
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  const handleFileUpload = async (file: File, type: 'logo' | 'cover') => {
-    try {
-      console.log(`Uploading ${type}:`, file.name);
-      
-      // Store file for later processing
-      if (type === 'logo') {
-        setLogoFile(file);
-      } else {
-        setCoverFile(file);
-      }
-      
-      toast.success(`${type === 'logo' ? 'Logo' : 'Cover image'} selected successfully`);
-      
-      // In a real implementation, you would upload to Supabase Storage here
-    } catch (error) {
-      console.error('Error handling file:', error);
-      toast.error('Failed to process image');
-    }
+  const handleImageUpload = async (type: 'logo' | 'cover') => {
+    // Placeholder for image upload functionality
+    toast.info('Image upload feature coming soon');
   };
 
-  const updateOpeningHours = (day: string, field: 'open' | 'close' | 'closed', value: string | boolean) => {
-    const updatedHours = {
-      ...formData.opening_hours,
-      [day]: {
-        ...formData.opening_hours[day],
-        [field]: value
-      }
-    };
-    
-    setFormData(prev => ({
-      ...prev,
-      opening_hours: updatedHours
-    }));
-    
-    saveOpeningHours(updatedHours);
-  };
-
-  const saveOpeningHours = async (hours: any) => {
-    try {
-      const { error } = await supabase
-        .from('restaurants')
-        .update({ opening_hours: hours })
-        .eq('id', restaurant.id);
-
-      if (error) throw error;
-      console.log('Opening hours updated successfully');
-    } catch (error) {
-      console.error('Error updating opening hours:', error);
-    }
-  };
-
-  const daysOfWeek = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  const provinces = [
+    'Western Cape', 'Eastern Cape', 'Northern Cape', 'Free State',
+    'KwaZulu-Natal', 'North West', 'Gauteng', 'Mpumalanga', 'Limpopo'
+  ];
 
   return (
     <div className="space-y-6">
-      {/* Restaurant Images */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">My Restaurant</h2>
+          <p className="text-gray-600">Manage your restaurant information and settings</p>
+        </div>
+        <Button onClick={handleSave} disabled={saving}>
+          {saving ? 'Saving...' : 'Save Changes'}
+        </Button>
+      </div>
+
+      {/* Images Section */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5" />
+            <Camera className="h-5 w-5" />
             Restaurant Images
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <Label htmlFor="logo">Logo</Label>
-              <p className="text-sm text-gray-600 mb-2">Upload your restaurant logo</p>
-              <Input
-                id="logo"
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFileUpload(file, 'logo');
-                }}
-              />
-              {logoFile && (
-                <p className="text-sm text-green-600 mt-1">✓ {logoFile.name}</p>
-              )}
+              <Label>Restaurant Logo</Label>
+              <div className="mt-2 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                <p className="text-sm text-gray-600 mb-2">Upload your restaurant logo</p>
+                <Button variant="outline" size="sm" onClick={() => handleImageUpload('logo')}>
+                  Choose File
+                </Button>
+              </div>
             </div>
             <div>
-              <Label htmlFor="cover">Cover Image</Label>
-              <p className="text-sm text-gray-600 mb-2">Upload a cover image</p>
-              <Input
-                id="cover"
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFileUpload(file, 'cover');
-                }}
-              />
-              {coverFile && (
-                <p className="text-sm text-green-600 mt-1">✓ {coverFile.name}</p>
-              )}
+              <Label>Cover Image</Label>
+              <div className="mt-2 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                <p className="text-sm text-gray-600 mb-2">Upload cover image</p>
+                <Button variant="outline" size="sm" onClick={() => handleImageUpload('cover')}>
+                  Choose File
+                </Button>
+              </div>
             </div>
           </div>
-          <Button
-            variant="outline"
-            onClick={() => window.open(`/restaurant/${restaurant.id}`, '_blank')}
-            className="flex items-center gap-2"
-          >
-            <ExternalLink className="h-4 w-4" />
-            View Public Page
-          </Button>
         </CardContent>
       </Card>
 
@@ -219,20 +151,21 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="name">Restaurant Name</Label>
+              <Label htmlFor="name">Restaurant Name *</Label>
               <Input
                 id="name"
                 value={formData.name}
-                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                onChange={(e) => handleInputChange('name', e.target.value)}
+                placeholder="Enter restaurant name"
               />
             </div>
             <div>
-              <Label htmlFor="cuisine">Cuisine Type</Label>
+              <Label htmlFor="phone">Phone Number</Label>
               <Input
-                id="cuisine"
-                value={formData.cuisine_type}
-                onChange={(e) => setFormData({...formData, cuisine_type: e.target.value})}
-                placeholder="e.g., Italian, Indian, Fast Food"
+                id="phone"
+                value={formData.phone}
+                onChange={(e) => handleInputChange('phone', e.target.value)}
+                placeholder="+27 12 345 6789"
               />
             </div>
           </div>
@@ -242,106 +175,21 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
             <Textarea
               id="description"
               value={formData.description}
-              onChange={(e) => setFormData({...formData, description: e.target.value})}
-              rows={3}
+              onChange={(e) => handleInputChange('description', e.target.value)}
+              placeholder="Describe your restaurant..."
+              rows={4}
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="price-range">Price Range</Label>
-              <Select value={formData.price_range} onValueChange={(value) => setFormData({...formData, price_range: value})}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select price range" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="budget">R - Budget (Under R100)</SelectItem>
-                  <SelectItem value="moderate">RR - Moderate (R100-R300)</SelectItem>
-                  <SelectItem value="expensive">RRR - Expensive (R300-R500)</SelectItem>
-                  <SelectItem value="fine-dining">RRRR - Fine Dining (R500+)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="restaurant-type">Restaurant Type</Label>
-              <Select value={formData.restaurant_type} onValueChange={(value) => setFormData({...formData, restaurant_type: value})}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="restaurant">Restaurant</SelectItem>
-                  <SelectItem value="cafe">Cafe</SelectItem>
-                  <SelectItem value="fast_food">Fast Food</SelectItem>
-                  <SelectItem value="fine_dining">Fine Dining</SelectItem>
-                  <SelectItem value="food_truck">Food Truck</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Contact Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Contact Information</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="address">Address</Label>
-            <Input
-              id="address"
-              value={formData.address}
-              onChange={(e) => setFormData({...formData, address: e.target.value})}
-            />
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="city">City</Label>
-              <Input
-                id="city"
-                value={formData.city}
-                onChange={(e) => setFormData({...formData, city: e.target.value})}
-              />
-            </div>
-            <div>
-              <Label htmlFor="province">Province</Label>
-              <Select value={formData.province} onValueChange={(value) => setFormData({...formData, province: value})}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select province" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="western-cape">Western Cape</SelectItem>
-                  <SelectItem value="gauteng">Gauteng</SelectItem>
-                  <SelectItem value="kwazulu-natal">KwaZulu-Natal</SelectItem>
-                  <SelectItem value="eastern-cape">Eastern Cape</SelectItem>
-                  <SelectItem value="limpopo">Limpopo</SelectItem>
-                  <SelectItem value="mpumalanga">Mpumalanga</SelectItem>
-                  <SelectItem value="north-west">North West</SelectItem>
-                  <SelectItem value="northern-cape">Northern Cape</SelectItem>
-                  <SelectItem value="free-state">Free State</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <Label htmlFor="phone">Phone</Label>
-              <Input
-                id="phone"
-                value={formData.phone}
-                onChange={(e) => setFormData({...formData, phone: e.target.value})}
-              />
-            </div>
             <div>
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 type="email"
                 value={formData.email}
-                onChange={(e) => setFormData({...formData, email: e.target.value})}
+                onChange={(e) => handleInputChange('email', e.target.value)}
+                placeholder="restaurant@example.com"
               />
             </div>
             <div>
@@ -349,118 +197,187 @@ const RestaurantProfileTab = ({ restaurant }: RestaurantProfileTabProps) => {
               <Input
                 id="website"
                 value={formData.website}
-                onChange={(e) => setFormData({...formData, website: e.target.value})}
+                onChange={(e) => handleInputChange('website', e.target.value)}
+                placeholder="https://yourrestaurant.com"
               />
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Operating Hours */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Operating Hours</CardTitle>
-          <p className="text-sm text-gray-600">Changes are automatically saved and will update your public page</p>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {daysOfWeek.map((day) => (
-              <div key={day} className="flex items-center gap-4">
-                <div className="w-24">
-                  <Label className="capitalize">{day}</Label>
-                </div>
-                <Switch
-                  checked={!formData.opening_hours[day]?.closed}
-                  onCheckedChange={(checked) => updateOpeningHours(day, 'closed', !checked)}
-                />
-                {!formData.opening_hours[day]?.closed && (
-                  <div className="flex items-center gap-2">
-                    <Input
-                      type="time"
-                      value={formData.opening_hours[day]?.open || '09:00'}
-                      onChange={(e) => updateOpeningHours(day, 'open', e.target.value)}
-                      className="w-32"
-                    />
-                    <span>to</span>
-                    <Input
-                      type="time"
-                      value={formData.opening_hours[day]?.close || '17:00'}
-                      onChange={(e) => updateOpeningHours(day, 'close', e.target.value)}
-                      className="w-32"
-                    />
-                  </div>
-                )}
-                {formData.opening_hours[day]?.closed && (
-                  <span className="text-gray-500">Closed</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Halaal Certificate */}
+      {/* Location */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            Halaal Certificate
-            {isCertificateExpired ? (
-              <Badge variant="destructive">Expired</Badge>
-            ) : certificateExpiry ? (
-              <Badge variant="default">Valid</Badge>
-            ) : (
-              <Badge variant="secondary">Not Set</Badge>
-            )}
+            <MapPin className="h-5 w-5" />
+            Location
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label>Certificate Expiry Date</Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={"outline"}
-                  className={`w-full justify-start text-left font-normal ${!certificateExpiry && "text-muted-foreground"}`}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {certificateExpiry ? format(certificateExpiry, "PPP") : <span>Pick a date</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar
-                  mode="single"
-                  selected={certificateExpiry}
-                  onSelect={setCertificateExpiry}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-          
-          <div>
-            <Label htmlFor="certificate">Upload New Certificate</Label>
+            <Label htmlFor="address">Street Address *</Label>
             <Input
-              id="certificate"
-              type="file"
-              accept="image/*,.pdf"
+              id="address"
+              value={formData.address}
+              onChange={(e) => handleInputChange('address', e.target.value)}
+              placeholder="123 Main Street"
             />
           </div>
-
-          {isCertificateExpired && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-md">
-              <p className="text-sm text-red-800">
-                ⚠️ Your Halaal certificate has expired. Please upload a new certificate to maintain your Halaal certification status.
-              </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="city">City *</Label>
+              <Input
+                id="city"
+                value={formData.city}
+                onChange={(e) => handleInputChange('city', e.target.value)}
+                placeholder="Cape Town"
+              />
             </div>
-          )}
+            <div>
+              <Label htmlFor="province">Province *</Label>
+              <Select 
+                value={formData.province || undefined} 
+                onValueChange={(value) => handleInputChange('province', value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select province" />
+                </SelectTrigger>
+                <SelectContent>
+                  {provinces.map(province => (
+                    <SelectItem key={province} value={province}>
+                      {province}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
-      <div className="flex justify-end">
-        <Button onClick={handleSaveProfile} disabled={loading}>
-          {loading ? 'Saving...' : 'Save Changes'}
-        </Button>
-      </div>
+      {/* Service Options */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Service Options</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label htmlFor="pickup">Pickup Available</Label>
+              <p className="text-sm text-gray-600">Customers can collect orders</p>
+            </div>
+            <Switch
+              id="pickup"
+              checked={formData.pickup_available}
+              onCheckedChange={(checked) => handleInputChange('pickup_available', checked)}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <div>
+              <Label htmlFor="delivery">Delivery Available</Label>
+              <p className="text-sm text-gray-600">Offer delivery service</p>
+            </div>
+            <Switch
+              id="delivery"
+              checked={formData.delivery_available}
+              onCheckedChange={(checked) => handleInputChange('delivery_available', checked)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Social Media */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Social Media Links</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="instagram">Instagram URL</Label>
+              <div className="flex">
+                <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500">
+                  <Instagram className="h-4 w-4" />
+                </span>
+                <Input
+                  id="instagram"
+                  className="rounded-l-none"
+                  value={formData.instagram_url}
+                  onChange={(e) => handleInputChange('instagram_url', e.target.value)}
+                  placeholder="https://instagram.com/yourrestaurant"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="facebook">Facebook URL</Label>
+              <div className="flex">
+                <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500">
+                  <Facebook className="h-4 w-4" />
+                </span>
+                <Input
+                  id="facebook"
+                  className="rounded-l-none"
+                  value={formData.facebook_url}
+                  onChange={(e) => handleInputChange('facebook_url', e.target.value)}
+                  placeholder="https://facebook.com/yourrestaurant"
+                />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Verification Status */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Shield className="h-5 w-5" />
+            Verification Status
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+              <div className="flex items-center gap-3">
+                <Shield className="h-5 w-5 text-blue-600" />
+                <div>
+                  <p className="font-medium">Restaurant Verification</p>
+                  <p className="text-sm text-gray-600">Verified via platform review</p>
+                </div>
+              </div>
+              {restaurant?.is_verified ? (
+                <Badge variant="default" className="bg-blue-100 text-blue-800">Verified</Badge>
+              ) : (
+                <Badge variant="outline">Pending</Badge>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+              <div className="flex items-center gap-3">
+                <Award className="h-5 w-5 text-green-600" />
+                <div>
+                  <p className="font-medium">Halaal Certification</p>
+                  <p className="text-sm text-gray-600">Certified by Halaal Foundation</p>
+                </div>
+              </div>
+              {restaurant?.is_halaal_certified ? (
+                <Badge variant="default" className="bg-green-100 text-green-800">Certified</Badge>
+              ) : (
+                <Badge variant="outline">Not Certified</Badge>
+              )}
+            </div>
+
+            {restaurant?.is_halaal_certified && (
+              <div className="mt-4">
+                <Button variant="outline" size="sm">
+                  <Upload className="h-4 w-4 mr-2" />
+                  Update Halaal Certificate
+                </Button>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };

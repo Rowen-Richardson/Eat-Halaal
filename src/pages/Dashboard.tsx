@@ -12,6 +12,7 @@ import SavedRestaurants from '@/components/dashboard/SavedRestaurants';
 import QuickAddReview from '@/components/dashboard/QuickAddReview';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Menu } from 'lucide-react';
 
 interface Profile {
   first_name: string | null;
@@ -71,6 +72,7 @@ const Dashboard = () => {
   };
 
   const isProfileIncomplete = !profile?.first_name || !profile?.surname;
+  const isAdmin = userRoles.includes('admin');
 
   if (!user) {
     return (
@@ -110,6 +112,18 @@ const Dashboard = () => {
         />
         
         <div className="flex-1 overflow-hidden">
+          <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+            <h1 className="text-lg font-semibold">Dashboard</h1>
+            <div></div>
+          </div>
+
           <div className="p-6 space-y-8">
             {/* Welcome Header */}
             <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-xl p-6 border border-green-200">

@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { 
   Home, 
@@ -15,9 +15,7 @@ import {
   Star,
   Plus,
   Heart,
-  User,
-  ChevronLeft,
-  ChevronRight
+  User
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -27,13 +25,9 @@ interface DashboardSidebarProps {
   collapsed?: boolean;
 }
 
-const DashboardSidebar = ({ userType, collapsed: controlledCollapsed }: DashboardSidebarProps) => {
+const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps) => {
   const location = useLocation();
   const { id } = useParams();
-  const [internalCollapsed, setInternalCollapsed] = useState(false);
-  
-  // Use controlled collapsed state if provided, otherwise use internal state
-  const collapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
 
   const restaurantNavItems = [
     { icon: Home, label: 'Home', href: `/restaurant-dashboard/${id}/home`, fallback: `/restaurant-dashboard/${id}` },
@@ -62,33 +56,19 @@ const DashboardSidebar = ({ userType, collapsed: controlledCollapsed }: Dashboar
     if (exact) {
       return location.pathname === href;
     }
+    // Check if current path matches the href or fallback
     return location.pathname === href || (fallback && location.pathname === fallback) || location.pathname.startsWith(href);
   };
 
+  // If we're on restaurant dashboard but no ID in URL, show overview navigation
   const showOverviewNav = userType === 'restaurant' && location.pathname === '/restaurant-dashboard';
-
-  const toggleCollapse = () => {
-    if (controlledCollapsed === undefined) {
-      setInternalCollapsed(!internalCollapsed);
-    }
-  };
 
   if (showOverviewNav) {
     return (
       <div className={cn(
-        "bg-white border-r border-gray-200 h-full transition-all duration-300 relative",
+        "bg-white border-r border-gray-200 h-full transition-all duration-300",
         collapsed ? "w-16" : "w-64"
       )}>
-        {controlledCollapsed === undefined && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggleCollapse}
-            className="absolute -right-3 top-4 h-6 w-6 rounded-full border bg-white z-10"
-          >
-            {collapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
-          </Button>
-        )}
         <div className="p-4">
           <h2 className={cn(
             "font-bold text-lg text-gray-900 transition-opacity",
@@ -106,20 +86,9 @@ const DashboardSidebar = ({ userType, collapsed: controlledCollapsed }: Dashboar
 
   return (
     <div className={cn(
-      "bg-white border-r border-gray-200 h-full transition-all duration-300 relative",
+      "bg-white border-r border-gray-200 h-full transition-all duration-300",
       collapsed ? "w-16" : "w-64"
     )}>
-      {controlledCollapsed === undefined && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={toggleCollapse}
-          className="absolute -right-3 top-4 h-6 w-6 rounded-full border bg-white z-10"
-        >
-          {collapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
-        </Button>
-      )}
-      
       <div className="p-4">
         <h2 className={cn(
           "font-bold text-lg text-gray-900 transition-opacity",
@@ -139,20 +108,14 @@ const DashboardSidebar = ({ userType, collapsed: controlledCollapsed }: Dashboar
               key={item.href}
               to={item.href}
               className={cn(
-                "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-colors group",
+                "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                 active 
                   ? "bg-green-100 text-green-700" 
                   : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
               )}
-              title={collapsed ? item.label : undefined}
             >
               <Icon className={cn("h-5 w-5", collapsed ? "" : "mr-3")} />
               {!collapsed && <span>{item.label}</span>}
-              {collapsed && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  {item.label}
-                </div>
-              )}
             </Link>
           );
         })}
