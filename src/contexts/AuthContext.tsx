@@ -49,7 +49,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signUp = async (email: string, password: string, fullName?: string) => {
-    const redirectUrl = `${window.location.origin}/`;
+    // Use the current domain instead of localhost
+    const currentUrl = window.location.origin;
+    const redirectUrl = `${currentUrl}/auth`;
     
     const { error } = await supabase.auth.signUp({
       email,
@@ -73,10 +75,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signInWithGoogle = async () => {
+    // Use the current domain instead of localhost
+    const currentUrl = window.location.origin;
+    const redirectUrl = `${currentUrl}/auth`;
+    
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/`
+        redirectTo: redirectUrl
       }
     });
     return { error };
