@@ -32,6 +32,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        console.log('Auth state changed:', event, session);
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
@@ -49,9 +50,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signUp = async (email: string, password: string, fullName?: string) => {
-    // Use the current domain instead of localhost
-    const currentUrl = window.location.origin;
-    const redirectUrl = `${currentUrl}/auth`;
+    // Get the current URL and construct the proper redirect
+    const currentDomain = window.location.origin;
+    const redirectUrl = `${currentDomain}/dashboard`;
+    
+    console.log('Sign up redirect URL:', redirectUrl);
     
     const { error } = await supabase.auth.signUp({
       email,
@@ -75,14 +78,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signInWithGoogle = async () => {
-    // Use the current domain instead of localhost
-    const currentUrl = window.location.origin;
-    const redirectUrl = `${currentUrl}/auth`;
+    // Get the current URL and construct the proper redirect
+    const currentDomain = window.location.origin;
+    const redirectUrl = `${currentDomain}/dashboard`;
+    
+    console.log('Google OAuth redirect URL:', redirectUrl);
     
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: redirectUrl
+        redirectTo: redirectUrl,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+        }
       }
     });
     return { error };
