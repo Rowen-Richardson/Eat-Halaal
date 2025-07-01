@@ -194,7 +194,7 @@ const AdvancedSearch = ({ onSearch, initialFilters = {} }: AdvancedSearchProps) 
                     <SelectItem value="any_price">Any Price</SelectItem>
                     {priceRanges.map(price => (
                       <SelectItem key={price} value={price}>
-                        {price} - {price === 'R' ? 'Budget' : price === 'RR' ? 'Moderate' : price === 'RRR' ? 'Expensive' : 'Very Expensive'}
+                        {price} - {price === 'R' ? 'Budget (R0-R50)' : price === 'RR' ? 'Mid-range (R50-R150)' : price === 'RRR' ? 'Upscale (R150-R300)' : 'Fine Dining (R300+)'}
                       </SelectItem>
                     ))}
                   </SelectContent>

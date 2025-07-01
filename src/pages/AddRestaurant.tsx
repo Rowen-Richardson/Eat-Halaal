@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -15,6 +14,7 @@ import { toast } from 'sonner';
 import { MapPin, Phone, Calendar } from 'lucide-react';
 import DuplicateRestaurantDialog from '@/components/DuplicateRestaurantDialog';
 import FileUpload from '@/components/ui/file-upload';
+import { googlePlacesService } from '@/services/googlePlaces';
 
 interface Restaurant {
   id: string;
@@ -57,6 +57,7 @@ const AddRestaurant = () => {
   const [duplicateRestaurant, setDuplicateRestaurant] = useState<DuplicateCandidate | null>(null);
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [bypassDuplicateCheck, setBypassDuplicateCheck] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -88,7 +89,32 @@ const AddRestaurant = () => {
     if (!user) {
       navigate('/auth');
     }
+    initializeAutocomplete();
   }, [user, navigate]);
+
+  const initializeAutocomplete = async () => {
+    if (!nameInputRef.current) return;
+
+    try {
+      await googlePlacesService.createAutocomplete(
+        nameInputRef.current,
+        (place) => {
+          setFormData(prev => ({
+            ...prev,
+            name: place.name,
+            address: place.address,
+            city: place.city,
+            province: place.province,
+            postal_code: place.postalCode,
+            phone: place.phone,
+            website: place.website
+          }));
+        }
+      );
+    } catch (error) {
+      console.error('Failed to initialize autocomplete:', error);
+    }
+  };
 
   const checkForDuplicates = async (name: string, address: string) => {
     if (!name.trim() || !address.trim()) return null;
@@ -290,12 +316,16 @@ const AddRestaurant = () => {
                 <div>
                   <Label htmlFor="name">Restaurant Name *</Label>
                   <Input
+                    ref={nameInputRef}
                     id="name"
                     value={formData.name}
                     onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                    placeholder="Enter restaurant name"
+                    placeholder="Start typing restaurant name..."
                     required
                   />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Start typing to see suggestions from Google Places
+                  </p>
                 </div>
                 
                 <div>

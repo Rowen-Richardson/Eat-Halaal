@@ -1,9 +1,47 @@
-
 # Changelog
 
 All notable changes to this project will be documented in this file.
 
 ## [Current Version] - 2025-01-15
+
+### 🌍 **Google Places API Integration & Location Services** - 2025-01-15
+
+#### ✅ **Location-Based Features**
+- **Geolocation Service**: Implemented automatic user location detection with permission handling
+- **Nearby Restaurant Bias**: All Google Places searches are biased toward user's current location
+- **Location Persistence**: User location stored in localStorage for enhanced UX across sessions
+- **Graceful Fallback**: Location services work without GPS permissions, manual entry supported
+
+#### 🔍 **Enhanced Search & Autocomplete**
+- **Google Places Autocomplete**: Integrated Google Places API (v3) for restaurant name suggestions
+- **Homepage Search Enhancement**: Search bar now shows restaurant suggestions as you type
+- **Smart Fallback Prompts**: When typed restaurant not found, users prompted to add it to directory
+- **Restaurant Form Autofill**: Google Places selection auto-populates name, address, phone, website
+- **Bias to Nearby**: All autocomplete results prioritize restaurants near user location
+
+#### 💰 **Currency Localization (ZAR)**
+- **Price Range Updates**: All $ symbols replaced with South African Rand (R) prefix
+- **Restaurant Form**: Price ranges now show R0-R50, R50-R150, R150-R300, R300+
+- **Search Filters**: Advanced search price filters updated to ZAR ranges
+- **Consistent Display**: All price-related UI elements use R prefix throughout app
+
+#### ⭐ **Enhanced Rating Display**
+- **StarRating Component**: Created reusable star rating component with multiple sizes
+- **Restaurant Cards**: All restaurant listings now show star ratings prominently
+- **Rating Consistency**: Standardized rating display across Home, Reviews, Favorites pages
+- **Visual Enhancement**: Yellow stars with proper fill states and gray placeholders
+
+#### 🔧 **Technical Improvements**
+- **Async API Loading**: Google Maps API loaded only when needed for performance
+- **Error Handling**: Graceful degradation when Google API unavailable or blocked
+- **Input Enhancement**: Autocomplete attached to existing form inputs without breaking functionality
+- **Responsive Integration**: All new features work across mobile, tablet, desktop breakpoints
+
+#### 📱 **User Experience Enhancements**
+- **Non-Intrusive Integration**: Existing form functionality preserved, autocomplete adds value
+- **Loading States**: Proper loading indicators for API calls and location detection
+- **User Guidance**: Helper text and prompts guide users through new features
+- **Accessibility**: Autocomplete maintains keyboard navigation and screen reader support
 
 ### 🎨 **Enhanced Dashboard Components** - 2025-01-15
 
@@ -332,6 +370,5 @@ unclaimed → pending (claim submitted) → verified (approved) → unclaimed (r
 ---
 
 **Last Updated:** 2025-01-15
-**Current Sprint:** Enhanced Dashboard Components & User Experience
-**Next Milestone:** Advanced Features & Payment Integration
-
+**Current Sprint:** Google Places Integration & Location Services
+**Next Milestone:** Payment Integration & Advanced Analytics

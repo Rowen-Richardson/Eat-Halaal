@@ -1,10 +1,10 @@
-
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Star, MapPin, Shield, CheckCircle } from 'lucide-react';
+import { MapPin, Shield, CheckCircle } from 'lucide-react';
+import StarRating from './StarRating';
 
 interface Restaurant {
   id: string;
@@ -98,10 +98,7 @@ const RestaurantCard = ({ restaurant }: RestaurantCardProps) => {
           <h3 className="font-semibold text-lg text-gray-900 line-clamp-1">
             {restaurant.name}
           </h3>
-          <div className="flex items-center gap-1">
-            <Star className="h-4 w-4 text-yellow-500 fill-current" />
-            <span className="text-sm font-medium">{restaurant.average_rating.toFixed(1)}</span>
-          </div>
+          <StarRating rating={restaurant.average_rating} size="sm" />
         </div>
         
         <div className="flex items-center gap-1 mb-3">
