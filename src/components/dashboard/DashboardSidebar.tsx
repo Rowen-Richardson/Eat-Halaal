@@ -25,7 +25,7 @@ interface DashboardSidebarProps {
   collapsed?: boolean;
 }
 
-const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps) => {
+const DashboardSideboard = ({ userType, collapsed = false }: DashboardSidebarProps) => {
   const location = useLocation();
   const { id } = useParams();
 
@@ -56,11 +56,9 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
     if (exact) {
       return location.pathname === href;
     }
-    // Check if current path matches the href or fallback
     return location.pathname === href || (fallback && location.pathname === fallback) || location.pathname.startsWith(href);
   };
 
-  // If we're on restaurant dashboard but no ID in URL, show overview navigation
   const showOverviewNav = userType === 'restaurant' && location.pathname === '/restaurant-dashboard';
 
   if (showOverviewNav) {
@@ -124,4 +122,4 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
   );
 };
 
-export default DashboardSidebar;
+export default DashboardSideboard;
