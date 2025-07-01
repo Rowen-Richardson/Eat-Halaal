@@ -4,12 +4,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import Header from '@/components/Header';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
+import FavoriteListCard from '@/components/FavoriteListCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Heart, Star, MapPin, ExternalLink, Menu, Plus, Share, Edit, Check, X } from 'lucide-react';
+import { Heart, Menu, Plus, Share, Edit, Check, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface FavoriteList {
@@ -17,6 +18,8 @@ interface FavoriteList {
   name: string;
   description: string;
   created_at: string;
+  isCollaborative?: boolean;
+  collaborators?: number;
 }
 
 interface FavoriteRestaurant {
@@ -43,6 +46,7 @@ const Favorites = () => {
   const [loading, setLoading] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [newListName, setNewListName] = useState('');
+  const [newListDescription, setNewListDescription] = useState('');
   const [isCreatingList, setIsCreatingList] = useState(false);
 
   useEffect(() => {
@@ -59,11 +63,32 @@ const Favorites = () => {
 
   const fetchFavoriteLists = async () => {
     try {
-      // For now, we'll simulate favorite lists since the DB structure might not have this
+      // Enhanced mock lists with collaboration features
       const mockLists = [
-        { id: '1', name: 'Summer Eats', description: 'Light and fresh options', created_at: new Date().toISOString() },
-        { id: '2', name: 'Date Night', description: 'Romantic dining spots', created_at: new Date().toISOString() },
-        { id: '3', name: 'Family Friendly', description: 'Great for kids', created_at: new Date().toISOString() }
+        { 
+          id: '1', 
+          name: 'Summer Eats', 
+          description: 'Light and fresh options for hot days', 
+          created_at: new Date().toISOString(),
+          isCollaborative: false,
+          collaborators: 0
+        },
+        { 
+          id: '2', 
+          name: 'Date Night', 
+          description: 'Romantic dining spots for special occasions', 
+          created_at: new Date().toISOString(),
+          isCollaborative: true,
+          collaborators: 2
+        },
+        { 
+          id: '3', 
+          name: 'Family Friendly', 
+          description: 'Great places to bring the kids', 
+          created_at: new Date().toISOString(),
+          isCollaborative: false,
+          collaborators: 0
+        }
       ];
       setLists(mockLists);
       if (mockLists.length > 0) {
@@ -126,14 +151,27 @@ const Favorites = () => {
     const newList = {
       id: String(Date.now()),
       name: newListName,
-      description: '',
-      created_at: new Date().toISOString()
+      description: newListDescription,
+      created_at: new Date().toISOString(),
+      isCollaborative: false,
+      collaborators: 0
     };
     
     setLists(prev => [...prev, newList]);
     setNewListName('');
+    setNewListDescription('');
     setIsCreatingList(false);
     setSelectedList(newList.id);
+  };
+
+  const handleShare = () => {
+    // Mock share functionality
+    navigator.clipboard.writeText(`Check out my favorite restaurants list: ${currentList?.name}`);
+    alert('List link copied to clipboard! 📋');
+  };
+
+  const handleEdit = () => {
+    alert('Edit functionality coming soon! ✏️');
   };
 
   if (!user) {
@@ -173,29 +211,29 @@ const Favorites = () => {
             >
               <Menu className="h-5 w-5" />
             </Button>
-            <h1 className="text-lg font-semibold">Favorites</h1>
+            <h1 className="text-lg font-semibold">My Favorites</h1>
             <div></div>
           </div>
 
           <div className="p-4 lg:p-6 space-y-6">
             {/* List Selector */}
-            <Card>
+            <Card className="animate-fade-in">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
                     <Heart className="h-5 w-5 text-red-600" />
-                    My Favorite Lists
+                    My Favorite Lists ({lists.length})
                   </CardTitle>
                   <Dialog open={isCreatingList} onOpenChange={setIsCreatingList}>
                     <DialogTrigger asChild>
-                      <Button size="sm">
+                      <Button size="sm" className="bg-green-600 hover:bg-green-700">
                         <Plus className="h-4 w-4 mr-2" />
                         New List
                       </Button>
                     </DialogTrigger>
                     <DialogContent>
                       <DialogHeader>
-                        <DialogTitle>Create New List</DialogTitle>
+                        <DialogTitle>Create New Favorites List</DialogTitle>
                       </DialogHeader>
                       <div className="space-y-4">
                         <Input
@@ -203,8 +241,13 @@ const Favorites = () => {
                           value={newListName}
                           onChange={(e) => setNewListName(e.target.value)}
                         />
+                        <Input
+                          placeholder="Description (optional)"
+                          value={newListDescription}
+                          onChange={(e) => setNewListDescription(e.target.value)}
+                        />
                         <div className="flex gap-2">
-                          <Button onClick={createNewList} className="flex-1">
+                          <Button onClick={createNewList} className="flex-1 bg-green-600 hover:bg-green-700">
                             Create List
                           </Button>
                           <Button variant="outline" onClick={() => setIsCreatingList(false)}>
@@ -224,9 +267,15 @@ const Favorites = () => {
                       variant={selectedList === list.id ? "default" : "outline"}
                       size="sm"
                       onClick={() => setSelectedList(list.id)}
-                      className="flex items-center gap-2"
+                      className="flex items-center gap-2 animate-scale-in"
                     >
                       {list.name}
+                      {list.isCollaborative && (
+                        <Badge variant="secondary" className="text-xs">
+                          <Users className="h-3 w-3 mr-1" />
+                          {list.collaborators}
+                        </Badge>
+                      )}
                       {selectedList === list.id && <Check className="h-3 w-3" />}
                     </Button>
                   ))}
@@ -236,21 +285,32 @@ const Favorites = () => {
 
             {/* Current List */}
             {currentList && (
-              <Card>
+              <Card className="animate-fade-in">
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle>{currentList.name}</CardTitle>
+                      <CardTitle className="flex items-center gap-2">
+                        {currentList.name}
+                        {currentList.isCollaborative && (
+                          <Badge variant="outline" className="text-xs">
+                            <Users className="h-3 w-3 mr-1" />
+                            Collaborative
+                          </Badge>
+                        )}
+                      </CardTitle>
                       <p className="text-sm text-gray-600 mt-1">
-                        {restaurants.length} restaurants • {restaurants.filter(r => r.visited).length} visited
+                        {currentList.description}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {restaurants.length} restaurants • {restaurants.filter(r => r.visited).length} visited • {restaurants.filter(r => !r.visited).length} want to go
                       </p>
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" variant="outline">
+                      <Button size="sm" variant="outline" onClick={handleShare}>
                         <Share className="h-4 w-4 mr-2" />
                         Share
                       </Button>
-                      <Button size="sm" variant="outline">
+                      <Button size="sm" variant="outline" onClick={handleEdit}>
                         <Edit className="h-4 w-4 mr-2" />
                         Edit
                       </Button>
@@ -278,71 +338,12 @@ const Favorites = () => {
                       </Link>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {restaurants.map((favorite) => (
-                        <Card key={favorite.id} className={`hover:shadow-lg transition-shadow ${favorite.visited ? 'bg-green-50 border-green-200' : ''}`}>
-                          <CardContent className="p-4">
-                            <div className="flex items-start justify-between mb-3">
-                              <div className="flex-1">
-                                <Link 
-                                  to={`/restaurants/${favorite.restaurants.id}`}
-                                  className="font-semibold text-gray-900 hover:text-green-600 line-clamp-1"
-                                >
-                                  {favorite.restaurants.name}
-                                </Link>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <Badge variant="outline" className="text-xs">
-                                    {favorite.restaurants.cuisine_type}
-                                  </Badge>
-                                  {favorite.restaurants.price_range && (
-                                    <Badge variant="outline" className="text-xs">
-                                      {favorite.restaurants.price_range}
-                                    </Badge>
-                                  )}
-                                </div>
-                              </div>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => toggleVisited(favorite.id)}
-                                className={favorite.visited ? 'text-green-600' : 'text-gray-400'}
-                              >
-                                {favorite.visited ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
-                              </Button>
-                            </div>
-                            
-                            <div className="flex items-center gap-2 mb-2">
-                              <div className="flex items-center gap-1">
-                                <Star className="h-4 w-4 text-yellow-400 fill-current" />
-                                <span className="text-sm font-medium">
-                                  {favorite.restaurants.average_rating.toFixed(1)}
-                                </span>
-                              </div>
-                              <span className="text-sm text-gray-500">
-                                ({favorite.restaurants.total_reviews} reviews)
-                              </span>
-                            </div>
-                            
-                            <div className="flex items-center gap-1 mb-3">
-                              <MapPin className="h-4 w-4 text-gray-400" />
-                              <span className="text-sm text-gray-600">{favorite.restaurants.city}</span>
-                            </div>
-                            
-                            <div className="flex items-center justify-between">
-                              <Badge variant={favorite.visited ? "default" : "secondary"}>
-                                {favorite.visited ? "Visited" : "Want to Go"}
-                              </Badge>
-                              <Link to={`/restaurants/${favorite.restaurants.id}`}>
-                                <Button size="sm" className="bg-green-600 hover:bg-green-700">
-                                  <ExternalLink className="h-3 w-3 mr-1" />
-                                  View
-                                </Button>
-                              </Link>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
+                    <FavoriteListCard
+                      restaurants={restaurants}
+                      onToggleVisited={toggleVisited}
+                      onShare={handleShare}
+                      onEdit={handleEdit}
+                    />
                   )}
                 </CardContent>
               </Card>

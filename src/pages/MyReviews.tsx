@@ -1,14 +1,15 @@
+
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import Header from '@/components/Header';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
+import ReviewCard from '@/components/ReviewCard';
 import EditReviewDialog from '@/components/dashboard/EditReviewDialog';
 import DeleteReviewDialog from '@/components/dashboard/DeleteReviewDialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Star, Image, Video, Edit, Trash2, Eye, Menu, ExternalLink } from 'lucide-react';
+import { Star, Menu } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface Review {
@@ -81,33 +82,6 @@ const MyReviews = () => {
     }
   };
 
-  const handleEditClick = (review: Review) => {
-    setEditingReview(review);
-  };
-
-  const handleDeleteClick = (review: Review) => {
-    setDeletingReview({ id: review.id, name: review.restaurants.name });
-  };
-
-  const getPlaceholderImage = (restaurantId: string) => {
-    const imageOptions = [
-      'photo-1555396273-367ea4eb4db5',
-      'photo-1517248135467-4c7edcad34c4',
-      'photo-1414235077428-338989a2e8c0',
-      'photo-1424847651672-bf20a4b0982b',
-      'photo-1559339352-11d035aa65de',
-      'photo-1565299624946-b28f40a0ca4b'
-    ];
-    
-    const hash = restaurantId.split('').reduce((a, b) => {
-      a = ((a << 5) - a) + b.charCodeAt(0);
-      return a & a;
-    }, 0);
-    
-    const imageIndex = Math.abs(hash) % imageOptions.length;
-    return `https://images.unsplash.com/${imageOptions[imageIndex]}?w=300&h=200&fit=crop`;
-  };
-
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -152,21 +126,14 @@ const MyReviews = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Star className="h-5 w-5 text-green-600" />
-                  My Reviews ({reviews.length})
+                  My Restaurant Reviews ({reviews.length})
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 {loading ? (
                   <div className="space-y-4">
                     {[...Array(5)].map((_, i) => (
-                      <div key={i} className="flex gap-4 p-4 border rounded-lg">
-                        <div className="w-24 h-16 bg-gray-200 rounded animate-pulse"></div>
-                        <div className="flex-1 space-y-2">
-                          <div className="h-4 bg-gray-200 rounded w-3/4 animate-pulse"></div>
-                          <div className="h-3 bg-gray-200 rounded w-1/2 animate-pulse"></div>
-                          <div className="h-3 bg-gray-200 rounded w-full animate-pulse"></div>
-                        </div>
-                      </div>
+                      <div key={i} className="h-24 bg-gray-200 rounded animate-pulse"></div>
                     ))}
                   </div>
                 ) : reviews.length === 0 ? (
@@ -181,102 +148,12 @@ const MyReviews = () => {
                     </Link>
                   </div>
                 ) : (
-                  <div className="space-y-4 max-h-96 overflow-y-auto">
+                  <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
                     {reviews.map((review) => (
-                      <div key={review.id} className="flex gap-4 p-4 border rounded-lg hover:shadow-md transition-shadow bg-white">
-                        {/* Restaurant Cover Image */}
-                        <div className="flex-shrink-0">
-                          <img
-                            src={getPlaceholderImage(review.restaurants.id)}
-                            alt={review.restaurants.name}
-                            className="w-24 h-16 object-cover rounded-lg"
-                          />
-                        </div>
-
-                        {/* Review Content */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between mb-2">
-                            <div className="flex-1">
-                              <Link 
-                                to={`/restaurants/${review.restaurants.id}`}
-                                className="font-semibold text-gray-900 hover:text-green-600 line-clamp-1"
-                              >
-                                {review.restaurants.name}
-                              </Link>
-                              <div className="flex items-center gap-2 mt-1">
-                                <div className="flex">
-                                  {[...Array(5)].map((_, i) => (
-                                    <Star
-                                      key={i}
-                                      className={`h-4 w-4 ${
-                                        i < review.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'
-                                      }`}
-                                    />
-                                  ))}
-                                </div>
-                                <span className="text-sm text-gray-500">
-                                  {new Date(review.created_at).toLocaleDateString()}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="flex gap-1 ml-2">
-                              <Button 
-                                variant="ghost" 
-                                size="sm"
-                                onClick={() => setEditingReview(review)}
-                                className="h-8 w-8 p-0"
-                              >
-                                <Edit className="h-3 w-3" />
-                              </Button>
-                              <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                className="text-red-600 hover:text-red-700 h-8 w-8 p-0"
-                                onClick={() => setDeletingReview({ id: review.id, name: review.restaurants.name })}
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          </div>
-
-                          {review.title && (
-                            <h4 className="font-medium mb-1 line-clamp-1">{review.title}</h4>
-                          )}
-
-                          {review.content && (
-                            <p className="text-gray-700 text-sm mb-2 line-clamp-2">
-                              {review.content}
-                            </p>
-                          )}
-
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              {review.photos?.length > 0 && (
-                                <Badge variant="outline" className="text-xs">
-                                  <Image className="h-3 w-3 mr-1" />
-                                  {review.photos.length}
-                                </Badge>
-                              )}
-                              {review.tiktok_url && (
-                                <Badge variant="outline" className="text-xs">
-                                  <Video className="h-3 w-3 mr-1" />
-                                  TikTok
-                                </Badge>
-                              )}
-                              <span className="flex items-center gap-1 text-xs text-gray-500">
-                                <Eye className="h-3 w-3" />
-                                {review.likes_count} likes
-                              </span>
-                            </div>
-                            <Link to={`/reviews/${review.id}`}>
-                              <Button size="sm" variant="outline" className="text-xs">
-                                <ExternalLink className="h-3 w-3 mr-1" />
-                                View Full
-                              </Button>
-                            </Link>
-                          </div>
-                        </div>
-                      </div>
+                      <ReviewCard
+                        key={review.id}
+                        review={review}
+                      />
                     ))}
                   </div>
                 )}
@@ -290,7 +167,7 @@ const MyReviews = () => {
         review={editingReview}
         open={!!editingReview}
         onOpenChange={(open) => !open && setEditingReview(null)}
-        onReviewUpdated={() => {}} // Keep existing function
+        onReviewUpdated={() => {}}
       />
 
       <DeleteReviewDialog
@@ -298,7 +175,7 @@ const MyReviews = () => {
         restaurantName={deletingReview?.name || ''}
         open={!!deletingReview}
         onOpenChange={(open) => !open && setDeletingReview(null)}
-        onReviewDeleted={() => {}} // Keep existing function
+        onReviewDeleted={() => {}}
       />
     </div>
   );

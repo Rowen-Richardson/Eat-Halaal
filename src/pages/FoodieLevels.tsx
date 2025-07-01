@@ -1,13 +1,15 @@
+
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import Header from '@/components/Header';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
+import LevelProgressCard from '@/components/LevelProgressCard';
+import RecentActivityCard from '@/components/RecentActivityCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { Trophy, Award, Star, Target, Menu, Gift, Camera, Video, Clock } from 'lucide-react';
+import { Trophy, Award, Star, Target, Menu, Gift, Camera, Video } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface Profile {
@@ -117,6 +119,10 @@ const FoodieLevels = () => {
     );
   }
 
+  const nextLevel = getNextLevel();
+  const progress = getProgressToNextLevel();
+  const pointsToNext = nextLevel ? nextLevel.pointsRequired - (profile?.level_points || 0) : 0;
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
@@ -144,78 +150,26 @@ const FoodieLevels = () => {
             {/* Gamification Dashboard Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Current Level Progress */}
-              <Card className="bg-gradient-to-br from-yellow-50 to-orange-50 border-yellow-200">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-yellow-800">
-                    <Trophy className="h-5 w-5" />
-                    Your Current Level
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {loading ? (
-                    <div className="animate-pulse space-y-4">
-                      <div className="h-4 bg-yellow-200 rounded w-3/4"></div>
-                      <div className="h-2 bg-yellow-200 rounded"></div>
-                      <div className="h-4 bg-yellow-200 rounded w-1/2"></div>
-                    </div>
-                  ) : profile ? (
-                    <div className="space-y-4">
-                      <div className="text-center">
-                        <div className="text-4xl mb-2">{levels.find(l => l.name === profile.current_level)?.icon || '🍽️'}</div>
-                        <Badge className={`text-lg px-4 py-2 ${levels.find(l => l.name === profile.current_level)?.color || 'bg-gray-100'}`}>
-                          {profile.current_level}
-                        </Badge>
-                        <p className="text-sm text-yellow-700 mt-2">{profile.level_points} XP total</p>
-                      </div>
-                      
-                      {/* Progress to next level logic here */}
-                      <div className="space-y-2">
-                        <Progress value={75} className="h-3" />
-                        <p className="text-sm text-center text-yellow-700">
-                          3 more reviews to level up!
-                        </p>
-                      </div>
-                    </div>
-                  ) : null}
-                </CardContent>
-              </Card>
+              {loading ? (
+                <div className="animate-pulse space-y-4">
+                  <div className="h-48 bg-gray-200 rounded"></div>
+                </div>
+              ) : profile ? (
+                <LevelProgressCard
+                  currentLevel={profile.current_level}
+                  levelPoints={profile.level_points}
+                  nextLevel={nextLevel}
+                  progress={progress}
+                  pointsToNext={pointsToNext}
+                />
+              ) : null}
 
               {/* Recent Activities */}
-              <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border-green-200">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-green-800">
-                    <Clock className="h-5 w-5" />
-                    Recent Activity
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3 max-h-64 overflow-y-auto">
-                    {recentActivities.map((activity) => {
-                      const IconComponent = activity.icon;
-                      return (
-                        <div key={activity.id} className="flex items-center gap-3 p-2 bg-white rounded-lg border border-green-100">
-                          <div className="flex-shrink-0">
-                            <IconComponent className="h-4 w-4 text-green-600" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-gray-900 line-clamp-1">
-                              {activity.action}
-                            </p>
-                            <p className="text-xs text-gray-500">{activity.timestamp}</p>
-                          </div>
-                          <Badge variant="outline" className="text-xs text-green-600 border-green-200">
-                            +{activity.points} XP
-                          </Badge>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
+              <RecentActivityCard activities={recentActivities} />
             </div>
 
             {/* All Levels */}
-            <Card>
+            <Card className="animate-fade-in">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Award className="h-5 w-5 text-blue-500" />
@@ -232,12 +186,12 @@ const FoodieLevels = () => {
                       <Card 
                         key={level.name}
                         className={`${
-                          isCurrent ? 'border-green-500 bg-green-50' : 
+                          isCurrent ? 'border-green-500 bg-green-50 animate-pulse' : 
                           isUnlocked ? 'border-gray-300' : 'border-gray-200 opacity-75'
-                        } hover:shadow-md transition-all duration-200`}
+                        } hover:shadow-md transition-all duration-200 hover-scale`}
                       >
                         <CardContent className="p-4 text-center">
-                          <div className="text-3xl mb-2">
+                          <div className="text-3xl mb-2 animate-bounce">
                             {isUnlocked ? level.icon : '🔒'}
                           </div>
                           <h3 className={`font-semibold ${isCurrent ? 'text-green-900' : 'text-gray-900'}`}>
@@ -264,7 +218,7 @@ const FoodieLevels = () => {
             </Card>
 
             {/* How to Earn XP - Enhanced with animations */}
-            <Card className="bg-gradient-to-br from-purple-50 to-pink-50 border-purple-200">
+            <Card className="bg-gradient-to-br from-purple-50 to-pink-50 border-purple-200 animate-fade-in">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-purple-800">
                   <Target className="h-5 w-5" />
@@ -279,7 +233,7 @@ const FoodieLevels = () => {
                     { icon: Video, title: 'Add TikTok Video', points: '+15 XP', color: 'purple' },
                     { icon: Trophy, title: 'Get Review Likes', points: '+3 XP each', color: 'yellow' }
                   ].map((item, index) => (
-                    <div key={index} className={`flex items-center gap-3 p-4 bg-${item.color}-50 rounded-lg border border-${item.color}-200 hover:shadow-md transition-all duration-200 hover:scale-105`}>
+                    <div key={index} className={`flex items-center gap-3 p-4 bg-${item.color}-50 rounded-lg border border-${item.color}-200 hover:shadow-md transition-all duration-200 hover-scale animate-fade-in`}>
                       <item.icon className={`h-6 w-6 text-${item.color}-600`} />
                       <div>
                         <p className="font-medium">{item.title}</p>
