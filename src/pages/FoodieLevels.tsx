@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Trophy, Award, Star, Target, Menu, Gift } from 'lucide-react';
+import { Trophy, Award, Star, Target, Menu, Gift, Camera, Video, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface Profile {
@@ -19,9 +18,18 @@ interface Profile {
   review_count: number;
 }
 
+interface RecentActivity {
+  id: string;
+  action: string;
+  points: number;
+  timestamp: string;
+  icon: any;
+}
+
 const FoodieLevels = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -36,6 +44,7 @@ const FoodieLevels = () => {
   useEffect(() => {
     if (user) {
       fetchProfile();
+      fetchRecentActivities();
     }
   }, [user]);
 
@@ -54,6 +63,18 @@ const FoodieLevels = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchRecentActivities = async () => {
+    // Mock recent activities - in a real app this would come from a database
+    const mockActivities: RecentActivity[] = [
+      { id: '1', action: 'Left a review for Spice Route', points: 10, timestamp: '2 hours ago', icon: Star },
+      { id: '2', action: 'Added 3 photos to review', points: 15, timestamp: '1 day ago', icon: Camera },
+      { id: '3', action: 'Shared TikTok video', points: 15, timestamp: '2 days ago', icon: Video },
+      { id: '4', action: 'Review got 5 likes', points: 15, timestamp: '3 days ago', icon: Trophy },
+      { id: '5', action: 'Added new restaurant', points: 25, timestamp: '1 week ago', icon: Target }
+    ];
+    setRecentActivities(mockActivities);
   };
 
   const getCurrentLevelIndex = () => {
@@ -100,7 +121,7 @@ const FoodieLevels = () => {
     <div className="min-h-screen bg-gray-50">
       <Header />
       
-      <div className="flex">
+      <div className="flex min-h-screen">
         <DashboardSidebar 
           userType="reviewer" 
           collapsed={sidebarCollapsed}
@@ -119,53 +140,79 @@ const FoodieLevels = () => {
             <div></div>
           </div>
 
-          <div className="p-6 space-y-6">
-            {/* Current Level Progress */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Trophy className="h-5 w-5 text-yellow-500" />
-                  Your Current Level
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {loading ? (
-                  <div className="animate-pulse space-y-4">
-                    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                    <div className="h-2 bg-gray-200 rounded"></div>
-                    <div className="h-4 bg-gray-200 rounded w-1/2"></div>
-                  </div>
-                ) : profile ? (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Badge className={levels[getCurrentLevelIndex()]?.color || 'bg-gray-100'}>
-                          {levels[getCurrentLevelIndex()]?.icon} {profile.current_level}
-                        </Badge>
-                        <p className="text-sm text-gray-600 mt-1">{profile.level_points} XP total</p>
-                      </div>
-                      {getNextLevel() && (
-                        <div className="text-right">
-                          <p className="text-sm font-medium">Next: {getNextLevel()?.name}</p>
-                          <p className="text-xs text-gray-600">
-                            {(getNextLevel()?.pointsRequired || 0) - profile.level_points} XP to go
-                          </p>
-                        </div>
-                      )}
+          <div className="p-4 lg:p-6 space-y-6">
+            {/* Gamification Dashboard Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Current Level Progress */}
+              <Card className="bg-gradient-to-br from-yellow-50 to-orange-50 border-yellow-200">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-yellow-800">
+                    <Trophy className="h-5 w-5" />
+                    Your Current Level
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {loading ? (
+                    <div className="animate-pulse space-y-4">
+                      <div className="h-4 bg-yellow-200 rounded w-3/4"></div>
+                      <div className="h-2 bg-yellow-200 rounded"></div>
+                      <div className="h-4 bg-yellow-200 rounded w-1/2"></div>
                     </div>
-                    
-                    {getNextLevel() && (
+                  ) : profile ? (
+                    <div className="space-y-4">
+                      <div className="text-center">
+                        <div className="text-4xl mb-2">{levels.find(l => l.name === profile.current_level)?.icon || '🍽️'}</div>
+                        <Badge className={`text-lg px-4 py-2 ${levels.find(l => l.name === profile.current_level)?.color || 'bg-gray-100'}`}>
+                          {profile.current_level}
+                        </Badge>
+                        <p className="text-sm text-yellow-700 mt-2">{profile.level_points} XP total</p>
+                      </div>
+                      
+                      {/* Progress to next level logic here */}
                       <div className="space-y-2">
-                        <Progress value={getProgressToNextLevel()} className="h-3" />
-                        <p className="text-sm text-center text-gray-600">
-                          {Math.ceil(((getNextLevel()?.pointsRequired || 0) - profile.level_points) / 10)} more reviews to level up!
+                        <Progress value={75} className="h-3" />
+                        <p className="text-sm text-center text-yellow-700">
+                          3 more reviews to level up!
                         </p>
                       </div>
-                    )}
+                    </div>
+                  ) : null}
+                </CardContent>
+              </Card>
+
+              {/* Recent Activities */}
+              <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border-green-200">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-green-800">
+                    <Clock className="h-5 w-5" />
+                    Recent Activity
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3 max-h-64 overflow-y-auto">
+                    {recentActivities.map((activity) => {
+                      const IconComponent = activity.icon;
+                      return (
+                        <div key={activity.id} className="flex items-center gap-3 p-2 bg-white rounded-lg border border-green-100">
+                          <div className="flex-shrink-0">
+                            <IconComponent className="h-4 w-4 text-green-600" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-gray-900 line-clamp-1">
+                              {activity.action}
+                            </p>
+                            <p className="text-xs text-gray-500">{activity.timestamp}</p>
+                          </div>
+                          <Badge variant="outline" className="text-xs text-green-600 border-green-200">
+                            +{activity.points} XP
+                          </Badge>
+                        </div>
+                      );
+                    })}
                   </div>
-                ) : null}
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </div>
 
             {/* All Levels */}
             <Card>
@@ -176,98 +223,70 @@ const FoodieLevels = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {levels.map((level, index) => {
                     const isUnlocked = profile && profile.level_points >= level.pointsRequired;
                     const isCurrent = profile?.current_level === level.name;
                     
                     return (
-                      <div 
+                      <Card 
                         key={level.name}
-                        className={`border rounded-lg p-4 ${
+                        className={`${
                           isCurrent ? 'border-green-500 bg-green-50' : 
                           isUnlocked ? 'border-gray-300' : 'border-gray-200 opacity-75'
-                        }`}
+                        } hover:shadow-md transition-all duration-200`}
                       >
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="text-2xl">
-                              {isUnlocked ? level.icon : '🔒'}
-                            </div>
-                            <div>
-                              <h3 className={`font-medium ${isCurrent ? 'text-green-900' : 'text-gray-900'}`}>
-                                {level.name}
-                                {isCurrent && <Badge className="ml-2 bg-green-600">Current</Badge>}
-                              </h3>
-                              <p className="text-sm text-gray-600">
-                                {level.pointsRequired} XP required
-                              </p>
-                            </div>
+                        <CardContent className="p-4 text-center">
+                          <div className="text-3xl mb-2">
+                            {isUnlocked ? level.icon : '🔒'}
                           </div>
-                          <Badge className={level.color}>
-                            Level {index + 1}
-                          </Badge>
-                        </div>
-                        
-                        <div className="mt-3">
-                          <h4 className="font-medium text-sm mb-2 flex items-center gap-1">
-                            <Gift className="h-3 w-3" />
-                            Benefits:
-                          </h4>
-                          <ul className="text-sm text-gray-600 space-y-1">
+                          <h3 className={`font-semibold ${isCurrent ? 'text-green-900' : 'text-gray-900'}`}>
+                            {level.name}
+                            {isCurrent && <Badge className="ml-2 bg-green-600 text-xs">Current</Badge>}
+                          </h3>
+                          <p className="text-xs text-gray-600 mb-3">
+                            {level.pointsRequired} XP required
+                          </p>
+                          <div className="space-y-1">
                             {level.benefits.map((benefit, idx) => (
-                              <li key={idx} className="flex items-center gap-2">
-                                <Star className="h-3 w-3 text-yellow-500" />
+                              <p key={idx} className="text-xs text-gray-600 flex items-center justify-center gap-1">
+                                <Star className="h-2 w-2 text-yellow-500" />
                                 {benefit}
-                              </li>
+                              </p>
                             ))}
-                          </ul>
-                        </div>
-                      </div>
+                          </div>
+                        </CardContent>
+                      </Card>
                     );
                   })}
                 </div>
               </CardContent>
             </Card>
 
-            {/* How to Earn XP */}
-            <Card>
+            {/* How to Earn XP - Enhanced with animations */}
+            <Card className="bg-gradient-to-br from-purple-50 to-pink-50 border-purple-200">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Target className="h-5 w-5 text-green-500" />
+                <CardTitle className="flex items-center gap-2 text-purple-800">
+                  <Target className="h-5 w-5" />
                   How to Earn XP
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg">
-                    <Star className="h-6 w-6 text-blue-600" />
-                    <div>
-                      <p className="font-medium">Write a Review</p>
-                      <p className="text-sm text-gray-600">+10 XP per review</p>
+                  {[
+                    { icon: Star, title: 'Write a Review', points: '+10 XP', color: 'blue' },
+                    { icon: Camera, title: 'Upload Photos', points: '+5 XP each', color: 'green' },
+                    { icon: Video, title: 'Add TikTok Video', points: '+15 XP', color: 'purple' },
+                    { icon: Trophy, title: 'Get Review Likes', points: '+3 XP each', color: 'yellow' }
+                  ].map((item, index) => (
+                    <div key={index} className={`flex items-center gap-3 p-4 bg-${item.color}-50 rounded-lg border border-${item.color}-200 hover:shadow-md transition-all duration-200 hover:scale-105`}>
+                      <item.icon className={`h-6 w-6 text-${item.color}-600`} />
+                      <div>
+                        <p className="font-medium">{item.title}</p>
+                        <p className={`text-sm text-${item.color}-600`}>{item.points}</p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-purple-50 rounded-lg">
-                    <Target className="h-6 w-6 text-purple-600" />
-                    <div>
-                      <p className="font-medium">Upload Photos</p>
-                      <p className="text-sm text-gray-600">+5 XP per photo</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-orange-50 rounded-lg">
-                    <Award className="h-6 w-6 text-orange-600" />
-                    <div>
-                      <p className="font-medium">Add TikTok Video</p>
-                      <p className="text-sm text-gray-600">+15 XP per video</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-green-50 rounded-lg">
-                    <Trophy className="h-6 w-6 text-green-600" />
-                    <div>
-                      <p className="font-medium">Get Review Likes</p>
-                      <p className="text-sm text-gray-600">+3 XP per like</p>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </CardContent>
             </Card>

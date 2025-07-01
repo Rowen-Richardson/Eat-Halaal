@@ -43,11 +43,11 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
 
   const reviewerNavItems = [
     { icon: Home, label: 'Home', href: '/dashboard', exact: true },
-    { icon: MessageSquare, label: 'My Reviews', href: '/dashboard/reviews' },
-    { icon: Plus, label: 'Add Restaurant', href: '/add-restaurant' },
+    { icon: MessageSquare, label: 'Reviews', href: '/dashboard/reviews' },
     { icon: Star, label: 'Foodie Levels', href: '/dashboard/levels' },
     { icon: Heart, label: 'Favorites', href: '/dashboard/favorites' },
-    { icon: User, label: 'Profile', href: '/profile-settings' },
+    { icon: Plus, label: 'Add Restaurant', href: '/add-restaurant' },
+    { icon: User, label: 'Profile Settings', href: '/profile-settings' },
   ];
 
   const navItems = userType === 'restaurant' ? restaurantNavItems : reviewerNavItems;
@@ -56,20 +56,18 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
     if (exact) {
       return location.pathname === href;
     }
-    // Check if current path matches the href or fallback
     return location.pathname === href || (fallback && location.pathname === fallback) || location.pathname.startsWith(href);
   };
 
-  // If we're on restaurant dashboard but no ID in URL, show overview navigation
   const showOverviewNav = userType === 'restaurant' && location.pathname === '/restaurant-dashboard';
 
   if (showOverviewNav) {
     return (
       <div className={cn(
-        "bg-white border-r border-gray-200 h-full transition-all duration-300",
+        "bg-white border-r border-gray-200 h-screen sticky top-0 transition-all duration-300 flex flex-col",
         collapsed ? "w-16" : "w-64"
       )}>
-        <div className="p-4">
+        <div className="p-4 border-b">
           <h2 className={cn(
             "font-bold text-lg text-gray-900 transition-opacity",
             collapsed ? "opacity-0" : "opacity-100"
@@ -77,7 +75,7 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
             Dashboard
           </h2>
         </div>
-        <div className="p-4 text-center text-gray-600">
+        <div className="flex-1 flex items-center justify-center text-center text-gray-600 p-4">
           {!collapsed && <p>Select a restaurant to manage</p>}
         </div>
       </div>
@@ -86,10 +84,10 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
 
   return (
     <div className={cn(
-      "bg-white border-r border-gray-200 h-full transition-all duration-300",
+      "bg-white border-r border-gray-200 h-screen sticky top-0 transition-all duration-300 flex flex-col",
       collapsed ? "w-16" : "w-64"
     )}>
-      <div className="p-4">
+      <div className="p-4 border-b">
         <h2 className={cn(
           "font-bold text-lg text-gray-900 transition-opacity",
           collapsed ? "opacity-0" : "opacity-100"
@@ -98,7 +96,7 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
         </h2>
       </div>
 
-      <nav className="space-y-1 px-2">
+      <nav className="flex-1 space-y-1 p-2 overflow-y-auto">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href, item.fallback, item.exact);
@@ -108,14 +106,26 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
               key={item.href}
               to={item.href}
               className={cn(
-                "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                "flex items-center px-3 py-3 rounded-lg text-sm font-medium transition-all duration-200 group relative",
                 active 
-                  ? "bg-green-100 text-green-700" 
+                  ? "bg-green-100 text-green-700 shadow-sm" 
                   : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
               )}
+              title={collapsed ? item.label : undefined}
             >
-              <Icon className={cn("h-5 w-5", collapsed ? "" : "mr-3")} />
-              {!collapsed && <span>{item.label}</span>}
+              <Icon className={cn(
+                "h-5 w-5 flex-shrink-0", 
+                collapsed ? "" : "mr-3",
+                active ? "text-green-600" : ""
+              )} />
+              {!collapsed && <span className="truncate">{item.label}</span>}
+              
+              {/* Tooltip for collapsed state */}
+              {collapsed && (
+                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50">
+                  {item.label}
+                </div>
+              )}
             </Link>
           );
         })}
