@@ -10,6 +10,9 @@ import AddRestaurant from './pages/AddRestaurant';
 import ClaimRestaurant from './pages/ClaimRestaurant';
 import ClaimRestaurantSearch from './pages/ClaimRestaurantSearch';
 import Dashboard from './pages/Dashboard';
+import MyReviews from './pages/MyReviews';
+import FoodieLevels from './pages/FoodieLevels';
+import Favorites from './pages/Favorites';
 import ProfileSettings from './pages/ProfileSettings';
 import AdminDashboard from './pages/AdminDashboard';
 import Auth from './pages/Auth';
@@ -34,6 +37,9 @@ function App() {
             <Route path="/claim-restaurant/:id" element={<ClaimRestaurant />} />
             <Route path="/claim-restaurant-search" element={<ClaimRestaurantSearch />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/my-reviews" element={<MyReviews />} />
+            <Route path="/foodie-levels" element={<FoodieLevels />} />
+            <Route path="/favorites" element={<Favorites />} />
             <Route path="/profile-settings" element={<ProfileSettings />} />
             <Route path="/admin-dashboard" element={<AdminDashboard />} />
             <Route path="/auth" element={<Auth />} />

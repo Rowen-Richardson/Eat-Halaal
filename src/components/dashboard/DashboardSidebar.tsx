@@ -43,9 +43,9 @@ const DashboardSidebar = ({ userType, collapsed = false }: DashboardSidebarProps
 
   const reviewerNavItems = [
     { icon: Home, label: 'Home', href: '/dashboard', exact: true },
-    { icon: MessageSquare, label: 'Reviews', href: '/dashboard/reviews' },
-    { icon: Star, label: 'Foodie Levels', href: '/dashboard/levels' },
-    { icon: Heart, label: 'Favorites', href: '/dashboard/favorites' },
+    { icon: MessageSquare, label: 'My Reviews', href: '/my-reviews' },
+    { icon: Star, label: 'Foodie Levels', href: '/foodie-levels' },
+    { icon: Heart, label: 'Favorites', href: '/favorites' },
     { icon: Plus, label: 'Add Restaurant', href: '/add-restaurant' },
     { icon: User, label: 'Profile Settings', href: '/profile-settings' },
   ];
