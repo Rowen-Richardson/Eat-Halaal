@@ -14,6 +14,7 @@ const HeroSection = () => {
   const [showFallbackPrompt, setShowFallbackPrompt] = useState(false);
   const [nearbyRestaurants, setNearbyRestaurants] = useState([]);
   const [showNearbyResults, setShowNearbyResults] = useState(false);
+  const [autoCompleteLoaded, setAutoCompleteLoaded] = useState(false);
   const [stats, setStats] = useState({
     totalRestaurants: 0,
     halalCertified: 0,
@@ -48,17 +49,27 @@ const HeroSection = () => {
     if (!searchInputRef.current) return;
 
     try {
+      console.log('Initializing autocomplete...');
       autocompleteRef.current = await googlePlacesService.createAutocomplete(
         searchInputRef.current,
         (place) => {
+          console.log('Place selected:', place);
           setSearchTerm(place.name);
           setShowFallbackPrompt(false);
           // Navigate to restaurant details if we can find it in our database
           navigate(`/restaurants?search=${encodeURIComponent(place.name)}`);
         }
       );
+      
+      if (autocompleteRef.current) {
+        setAutoCompleteLoaded(true);
+        console.log('Autocomplete initialized successfully');
+      } else {
+        console.log('Autocomplete not available, using fallback');
+      }
     } catch (error) {
       console.error('Failed to initialize autocomplete:', error);
+      console.log('Using manual input fallback');
     }
   };
 
@@ -102,8 +113,8 @@ const HeroSection = () => {
     e.preventDefault();
     
     if (searchTerm.trim()) {
-      // Check if this might be a restaurant not in our database
-      if (autocompleteRef.current && !showFallbackPrompt) {
+      // If Google Places is not available and user typed something that looks like a restaurant name
+      if (!autoCompleteLoaded && !showFallbackPrompt) {
         setShowFallbackPrompt(true);
         return;
       }
@@ -166,7 +177,10 @@ const HeroSection = () => {
               {showFallbackPrompt && (
                 <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
                   <p className="text-sm text-amber-800">
-                    Can't find "{searchTerm}" in our directory? 
+                    {!autoCompleteLoaded ? 
+                      "Search suggestions are temporarily unavailable. " : 
+                      `Can't find "${searchTerm}" in our directory? `
+                    }
                     <button
                       type="button"
                       onClick={() => navigate('/add-restaurant')}

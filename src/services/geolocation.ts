@@ -1,42 +1,43 @@
 
-interface UserLocation {
-  latitude: number;
-  longitude: number;
+interface GeolocationPosition {
+  coords: {
+    latitude: number;
+    longitude: number;
+  };
 }
 
 class GeolocationService {
-  private userLocation: UserLocation | null = null;
-  private locationRequested = false;
+  private userLocation: { lat: number; lng: number } | null = null;
+  private locationPromise: Promise<{ lat: number; lng: number }> | null = null;
 
-  async requestLocation(): Promise<UserLocation | null> {
+  async getCurrentLocation(): Promise<{ lat: number; lng: number }> {
     if (this.userLocation) {
       return this.userLocation;
     }
 
-    if (this.locationRequested) {
-      return null;
+    if (this.locationPromise) {
+      return this.locationPromise;
     }
 
-    this.locationRequested = true;
+    this.locationPromise = new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Geolocation is not supported by this browser.'));
+        return;
+      }
 
-    if (!navigator.geolocation) {
-      console.warn('Geolocation is not supported by this browser');
-      return null;
-    }
-
-    return new Promise((resolve) => {
       navigator.geolocation.getCurrentPosition(
-        (position) => {
-          this.userLocation = {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude
+        (position: GeolocationPosition) => {
+          const location = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
           };
-          localStorage.setItem('userLocation', JSON.stringify(this.userLocation));
-          resolve(this.userLocation);
+          this.userLocation = location;
+          localStorage.setItem('userLocation', JSON.stringify(location));
+          resolve(location);
         },
         (error) => {
-          console.warn('Geolocation permission denied or failed:', error);
-          resolve(null);
+          console.error('Error getting location:', error);
+          reject(error);
         },
         {
           enableHighAccuracy: true,
@@ -45,36 +46,41 @@ class GeolocationService {
         }
       );
     });
-  }
 
-  getUserLocation(): UserLocation | null {
-    if (this.userLocation) {
-      return this.userLocation;
-    }
-
-    // Try to load from localStorage
-    const stored = localStorage.getItem('userLocation');
-    if (stored) {
-      try {
-        this.userLocation = JSON.parse(stored);
-        return this.userLocation;
-      } catch (e) {
-        localStorage.removeItem('userLocation');
-      }
-    }
-
-    return null;
+    return this.locationPromise;
   }
 
   getBias(): google.maps.LatLng | null {
-    const location = this.getUserLocation();
-    return location ? new window.google.maps.LatLng(location.latitude, location.longitude) : null;
+    try {
+      const stored = localStorage.getItem('userLocation');
+      if (stored && window.google?.maps) {
+        const location = JSON.parse(stored);
+        return new window.google.maps.LatLng(location.lat, location.lng);
+      }
+    } catch (error) {
+      console.error('Error getting location bias:', error);
+    }
+    return null;
+  }
+
+  async getLocationForRadius(): Promise<{ lat: number; lng: number }> {
+    try {
+      const stored = localStorage.getItem('userLocation');
+      if (stored) {
+        return JSON.parse(stored);
+      }
+      return await this.getCurrentLocation();
+    } catch (error) {
+      console.error('Error getting location for radius:', error);
+      throw error;
+    }
+  }
+
+  clearLocation(): void {
+    this.userLocation = null;
+    this.locationPromise = null;
+    localStorage.removeItem('userLocation');
   }
 }
 
 export const geolocationService = new GeolocationService();
-
-// Request location on app load
-if (typeof window !== 'undefined') {
-  geolocationService.requestLocation().catch(console.error);
-}

@@ -60,6 +60,7 @@ const AddRestaurant = () => {
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [bypassDuplicateCheck, setBypassDuplicateCheck] = useState(false);
   const [showCommunityVerifiedDialog, setShowCommunityVerifiedDialog] = useState(false);
+  const [autoCompleteLoaded, setAutoCompleteLoaded] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
 
@@ -100,13 +101,15 @@ const AddRestaurant = () => {
     if (!nameInputRef.current) return;
 
     try {
+      console.log('Initializing autocomplete for Add Restaurant form...');
       autocompleteRef.current = await googlePlacesService.createAutocomplete(
         nameInputRef.current,
         (place) => {
+          console.log('Place selected in Add Restaurant:', place);
           setFormData(prev => ({
             ...prev,
             name: place.name,
-            // Use formatted_address for full address
+            // Use formatted_address for complete address
             address: place.address || '',
             city: place.city,
             province: place.province,
@@ -116,8 +119,15 @@ const AddRestaurant = () => {
           }));
         }
       );
+      
+      if (autocompleteRef.current) {
+        setAutoCompleteLoaded(true);
+        console.log('Add Restaurant autocomplete initialized successfully');
+      } else {
+        console.log('Add Restaurant autocomplete not available, using fallback');
+      }
     } catch (error) {
-      console.error('Failed to initialize autocomplete:', error);
+      console.error('Failed to initialize Add Restaurant autocomplete:', error);
     }
   };
 
@@ -338,7 +348,10 @@ const AddRestaurant = () => {
                     className="google-places-input"
                   />
                   <p className="text-xs text-gray-500 mt-1">
-                    Start typing to see suggestions from Google Places
+                    {autoCompleteLoaded ? 
+                      "Start typing to see suggestions from Google Places" :
+                      "Google Places suggestions temporarily unavailable"
+                    }
                   </p>
                 </div>
                 

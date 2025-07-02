@@ -16,54 +16,89 @@ interface ParsedPlace {
 class GooglePlacesService {
   private isLoaded = false;
   private loadingPromise: Promise<void> | null = null;
+  private retryCount = 0;
+  private maxRetries = 3;
 
   async loadGoogleMaps(): Promise<void> {
     if (this.isLoaded) return;
     if (this.loadingPromise) return this.loadingPromise;
 
-    this.loadingPromise = new Promise((resolve, reject) => {
-      if (window.google && window.google.maps) {
+    this.loadingPromise = this.attemptLoad();
+    return this.loadingPromise;
+  }
+
+  private async attemptLoad(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (window.google && window.google.maps && window.google.maps.places) {
         this.isLoaded = true;
         resolve();
         return;
       }
 
       const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_API_KEY}&libraries=places`;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_API_KEY}&libraries=places&callback=initGoogleMaps`;
       script.async = true;
       script.defer = true;
-      
-      script.onload = () => {
+
+      // Global callback for Google Maps
+      (window as any).initGoogleMaps = () => {
         this.isLoaded = true;
         resolve();
       };
       
+      script.onload = () => {
+        // Fallback if callback doesn't fire
+        setTimeout(() => {
+          if (window.google && window.google.maps) {
+            this.isLoaded = true;
+            resolve();
+          }
+        }, 1000);
+      };
+      
       script.onerror = () => {
-        reject(new Error('Failed to load Google Maps API'));
+        console.error(`Failed to load Google Maps API (attempt ${this.retryCount + 1})`);
+        
+        if (this.retryCount < this.maxRetries) {
+          this.retryCount++;
+          this.loadingPromise = null;
+          
+          // Retry after delay
+          setTimeout(() => {
+            this.attemptLoad().then(resolve).catch(reject);
+          }, 2000 * this.retryCount);
+        } else {
+          reject(new Error('Failed to load Google Maps API after multiple attempts'));
+        }
       };
 
       document.head.appendChild(script);
     });
-
-    return this.loadingPromise;
   }
 
   async createAutocomplete(input: HTMLInputElement, onPlaceSelected?: (place: ParsedPlace) => void): Promise<google.maps.places.Autocomplete | null> {
     try {
       await this.loadGoogleMaps();
       
+      if (!window.google?.maps?.places) {
+        console.warn('Google Places not available, falling back to manual input');
+        return null;
+      }
+      
       const autocomplete = new window.google.maps.places.Autocomplete(input, {
         types: ['establishment'],
-        fields: ['name', 'formatted_address', 'address_components', 'formatted_phone_number', 'website', 'geometry']
+        fields: ['name', 'formatted_address', 'address_components', 'formatted_phone_number', 'website', 'geometry'],
+        componentRestrictions: { country: 'za' } // Restrict to South Africa
       });
 
       // Bias to user location if available
       const bias = geolocationService.getBias();
       if (bias) {
-        autocomplete.setBounds(new window.google.maps.LatLngBounds(
+        const bounds = new window.google.maps.LatLngBounds(
           new window.google.maps.LatLng(bias.lat() - 0.01, bias.lng() - 0.01),
           new window.google.maps.LatLng(bias.lat() + 0.01, bias.lng() + 0.01)
-        ));
+        );
+        autocomplete.setBounds(bounds);
       }
 
       if (onPlaceSelected) {
@@ -79,6 +114,7 @@ class GooglePlacesService {
       return autocomplete;
     } catch (error) {
       console.error('Failed to create autocomplete:', error);
+      console.warn('Autocomplete unavailable, using manual input fallback');
       return null;
     }
   }
@@ -108,17 +144,22 @@ class GooglePlacesService {
       }
     });
 
-    const address = [streetNumber, route].filter(Boolean).join(' ');
+    // Use formatted_address for complete address, fallback to components
+    const address = place.formatted_address || [streetNumber, route].filter(Boolean).join(' ');
 
     return {
       name: place.name || '',
-      address: address || place.formatted_address || '',
+      address: address,
       city,
       province,
       postalCode,
       phone: place.formatted_phone_number || '',
       website: place.website || ''
     };
+  }
+
+  isGoogleMapsLoaded(): boolean {
+    return this.isLoaded && Boolean(window.google?.maps?.places);
   }
 }
 
