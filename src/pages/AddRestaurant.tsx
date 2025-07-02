@@ -61,6 +61,7 @@ const AddRestaurant = () => {
   const [bypassDuplicateCheck, setBypassDuplicateCheck] = useState(false);
   const [showCommunityVerifiedDialog, setShowCommunityVerifiedDialog] = useState(false);
   const [autoCompleteLoaded, setAutoCompleteLoaded] = useState(false);
+  const [placesLoadingError, setPlacesLoadingError] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
 
@@ -101,33 +102,41 @@ const AddRestaurant = () => {
     if (!nameInputRef.current) return;
 
     try {
-      console.log('Initializing autocomplete for Add Restaurant form...');
+      console.log('Initializing Google Places autocomplete...');
+      setPlacesLoadingError(false);
+      
       autocompleteRef.current = await googlePlacesService.createAutocomplete(
         nameInputRef.current,
         (place) => {
-          console.log('Place selected in Add Restaurant:', place);
+          console.log('Place selected, auto-populating form:', place);
+          
+          // Auto-populate the entire form with Google Places data
           setFormData(prev => ({
             ...prev,
             name: place.name,
-            // Use formatted_address for complete address
-            address: place.address || '',
+            address: place.address,
             city: place.city,
             province: place.province,
             postal_code: place.postalCode,
             phone: place.phone,
             website: place.website
           }));
+          
+          toast.success('Restaurant details auto-populated from Google Places!');
         }
       );
       
       if (autocompleteRef.current) {
         setAutoCompleteLoaded(true);
-        console.log('Add Restaurant autocomplete initialized successfully');
+        console.log('Google Places autocomplete initialized successfully');
       } else {
-        console.log('Add Restaurant autocomplete not available, using fallback');
+        console.log('Google Places not available, using manual input');
+        setPlacesLoadingError(true);
       }
     } catch (error) {
-      console.error('Failed to initialize Add Restaurant autocomplete:', error);
+      console.error('Failed to initialize Google Places:', error);
+      setPlacesLoadingError(true);
+      toast.error('Google Places search unavailable. Please enter details manually.');
     }
   };
 
@@ -349,8 +358,10 @@ const AddRestaurant = () => {
                   />
                   <p className="text-xs text-gray-500 mt-1">
                     {autoCompleteLoaded ? 
-                      "Start typing to see suggestions from Google Places" :
-                      "Google Places suggestions temporarily unavailable"
+                      "✅ Google Places active - start typing to see suggestions and auto-populate form" :
+                      placesLoadingError ?
+                      "⚠️ Google Places unavailable - please enter details manually" :
+                      "🔄 Loading Google Places..."
                     }
                   </p>
                 </div>
@@ -425,6 +436,11 @@ const AddRestaurant = () => {
               <CardTitle className="flex items-center gap-2">
                 <Phone className="h-5 w-5 text-green-600" />
                 Location & Contact
+                {autoCompleteLoaded && (
+                  <span className="text-sm text-green-600 font-normal ml-2">
+                    (Auto-populated from Google Places)
+                  </span>
+                )}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">

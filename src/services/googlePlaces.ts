@@ -11,6 +11,8 @@ interface ParsedPlace {
   postalCode: string;
   phone: string;
   website: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 class GooglePlacesService {
@@ -104,8 +106,11 @@ class GooglePlacesService {
       if (onPlaceSelected) {
         autocomplete.addListener('place_changed', () => {
           const place = autocomplete.getPlace();
+          console.log('Place selected:', place);
+          
           if (place && place.address_components) {
             const parsed = this.parsePlace(place);
+            console.log('Parsed place data:', parsed);
             onPlaceSelected(parsed);
           }
         });
@@ -147,6 +152,10 @@ class GooglePlacesService {
     // Use formatted_address for complete address, fallback to components
     const address = place.formatted_address || [streetNumber, route].filter(Boolean).join(' ');
 
+    // Get coordinates if available
+    const latitude = place.geometry?.location?.lat();
+    const longitude = place.geometry?.location?.lng();
+
     return {
       name: place.name || '',
       address: address,
@@ -154,7 +163,9 @@ class GooglePlacesService {
       province,
       postalCode,
       phone: place.formatted_phone_number || '',
-      website: place.website || ''
+      website: place.website || '',
+      latitude,
+      longitude
     };
   }
 
