@@ -52,7 +52,7 @@ class GooglePlacesService {
     try {
       await this.loadGoogleMaps();
       
-      const autocomplete = new google.maps.places.Autocomplete(input, {
+      const autocomplete = new window.google.maps.places.Autocomplete(input, {
         types: ['establishment'],
         fields: ['name', 'formatted_address', 'address_components', 'formatted_phone_number', 'website', 'geometry']
       });
@@ -60,9 +60,9 @@ class GooglePlacesService {
       // Bias to user location if available
       const bias = geolocationService.getBias();
       if (bias) {
-        autocomplete.setBounds(new google.maps.LatLngBounds(
-          new google.maps.LatLng(bias.lat() - 0.01, bias.lng() - 0.01),
-          new google.maps.LatLng(bias.lat() + 0.01, bias.lng() + 0.01)
+        autocomplete.setBounds(new window.google.maps.LatLngBounds(
+          new window.google.maps.LatLng(bias.lat() - 0.01, bias.lng() - 0.01),
+          new window.google.maps.LatLng(bias.lat() + 0.01, bias.lng() + 0.01)
         ));
       }
 

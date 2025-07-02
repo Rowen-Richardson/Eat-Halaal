@@ -68,7 +68,7 @@ class GeolocationService {
 
   getBias(): google.maps.LatLng | null {
     const location = this.getUserLocation();
-    return location ? new google.maps.LatLng(location.latitude, location.longitude) : null;
+    return location ? new window.google.maps.LatLng(location.latitude, location.longitude) : null;
   }
 }
 
