@@ -30,8 +30,8 @@ const NearMeButton = ({ onRestaurantsFound, className }: NearMeButtonProps) => {
     setLoading(true);
     
     try {
-      // Get user location
-      const location = await geolocationService.requestLocation();
+      // Get user location using the correct method
+      const location = await geolocationService.getCurrentLocation();
       
       if (!location) {
         toast.error('Location access is required to find nearby restaurants');
@@ -49,10 +49,10 @@ const NearMeButton = ({ onRestaurantsFound, className }: NearMeButtonProps) => {
         .from('restaurants')
         .select('*')
         .eq('is_active', true)
-        .gte('latitude', location.latitude - radius)
-        .lte('latitude', location.latitude + radius)
-        .gte('longitude', location.longitude - radius)
-        .lte('longitude', location.longitude + radius)
+        .gte('latitude', location.lat - radius)
+        .lte('latitude', location.lat + radius)
+        .gte('longitude', location.lng - radius)
+        .lte('longitude', location.lng + radius)
         .limit(20);
 
       if (error) {
