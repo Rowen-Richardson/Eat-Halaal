@@ -224,7 +224,7 @@ const AddRestaurant = () => {
         facebook: formData.facebook || null,
         tiktok: formData.tiktok || null,
         restaurant_type: formData.restaurant_type,
-        cuisine_type: formData.cuisine_type || null,
+        cuisine_type: formData.cuisine_type.length > 0 ? JSON.stringify(formData.cuisine_type) : null,
         price_range: formData.price_range || null,
         is_halaal_certified: formData.claimAsOwner && !!formData.halaalCertificateFile,
         halaal_certificate_url: halaalCertificateUrl || null,
