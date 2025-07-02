@@ -1,0 +1,63 @@
+
+/* Google Places Autocomplete Styling */
+.pac-container {
+  background-color: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  font-family: inherit;
+  font-size: 14px;
+  z-index: 1000;
+  margin-top: 4px;
+}
+
+.pac-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f3f4f6;
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.pac-item:last-child {
+  border-bottom: none;
+}
+
+.pac-item:hover {
+  background-color: #f9fafb;
+}
+
+.pac-item-selected {
+  background-color: #f0fdf4;
+}
+
+.pac-item-query {
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.pac-matched {
+  font-weight: 700;
+  color: #059669;
+}
+
+.pac-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 12px;
+  background-size: contain;
+}
+
+.pac-logo {
+  display: none;
+}
+
+/* Hide Google branding */
+.pac-container::after {
+  display: none;
+}
+
+/* Style the input when autocomplete is active */
+.google-places-input:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+}

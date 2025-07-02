@@ -15,6 +15,8 @@ import { MapPin, Phone, Calendar } from 'lucide-react';
 import DuplicateRestaurantDialog from '@/components/DuplicateRestaurantDialog';
 import FileUpload from '@/components/ui/file-upload';
 import { googlePlacesService } from '@/services/googlePlaces';
+import CuisineMultiSelect from '@/components/CuisineMultiSelect';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 interface Restaurant {
   id: string;
@@ -57,7 +59,9 @@ const AddRestaurant = () => {
   const [duplicateRestaurant, setDuplicateRestaurant] = useState<DuplicateCandidate | null>(null);
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [bypassDuplicateCheck, setBypassDuplicateCheck] = useState(false);
+  const [showCommunityVerifiedDialog, setShowCommunityVerifiedDialog] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -73,7 +77,7 @@ const AddRestaurant = () => {
     facebook: '',
     tiktok: '',
     restaurant_type: '' as 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck' | '',
-    cuisine_type: '',
+    cuisine_type: [] as string[],
     price_range: '',
     claimAsOwner: false,
     // Owner claim fields
@@ -96,13 +100,14 @@ const AddRestaurant = () => {
     if (!nameInputRef.current) return;
 
     try {
-      await googlePlacesService.createAutocomplete(
+      autocompleteRef.current = await googlePlacesService.createAutocomplete(
         nameInputRef.current,
         (place) => {
           setFormData(prev => ({
             ...prev,
             name: place.name,
-            address: place.address,
+            // Use formatted_address for full address
+            address: place.address || '',
             city: place.city,
             province: place.province,
             postal_code: place.postalCode,
@@ -161,7 +166,7 @@ const AddRestaurant = () => {
 
     // Validate owner claim fields if claiming ownership
     if (formData.claimAsOwner) {
-      if (!formData.ownerFullName || !formData.ownerPhoneNumber || !formData.halaalCertificateFile || !formData.certificateExpiryDate) {
+      if (!formData.ownerFullName || !formData.ownerPhoneNumber || (!formData.halaalCertificateFile && formData.certificationBody !== 'Community Verified') || !formData.certificateExpiryDate) {
         toast.error('Please fill in all required fields for ownership claim');
         return;
       }
@@ -183,7 +188,7 @@ const AddRestaurant = () => {
       let halaalCertificateUrl = '';
       
       // Upload halaal certificate if provided
-      if (formData.halaalCertificateFile) {
+      if (formData.halaalCertificateFile && formData.certificationBody !== 'Community Verified') {
         const fileExt = formData.halaalCertificateFile.name.split('.').pop();
         const fileName = `${Date.now()}.${fileExt}`;
         
@@ -292,6 +297,14 @@ const AddRestaurant = () => {
     }));
   };
 
+  const handleCertificationBodyChange = (value: string) => {
+    setFormData(prev => ({ ...prev, certificationBody: value }));
+    
+    if (value === 'Community Verified') {
+      setShowCommunityVerifiedDialog(true);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50">
       <Header />
@@ -322,6 +335,7 @@ const AddRestaurant = () => {
                     onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                     placeholder="Start typing restaurant name..."
                     required
+                    className="google-places-input"
                   />
                   <p className="text-xs text-gray-500 mt-1">
                     Start typing to see suggestions from Google Places
@@ -363,12 +377,11 @@ const AddRestaurant = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <Label htmlFor="cuisine_type">Cuisine Type</Label>
-                  <Input
-                    id="cuisine_type"
+                  <Label htmlFor="cuisine_type">Cuisine Types</Label>
+                  <CuisineMultiSelect
                     value={formData.cuisine_type}
-                    onChange={(e) => setFormData(prev => ({ ...prev, cuisine_type: e.target.value }))}
-                    placeholder="e.g., Indian, Italian, Turkish"
+                    onChange={(value) => setFormData(prev => ({ ...prev, cuisine_type: value }))}
+                    placeholder="Select cuisine types..."
                   />
                 </div>
                 
@@ -382,10 +395,10 @@ const AddRestaurant = () => {
                       <SelectValue placeholder="Select price range" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="budget">Budget (R0 - R50)</SelectItem>
-                      <SelectItem value="mid_range">Mid-range (R50 - R150)</SelectItem>
-                      <SelectItem value="upscale">Upscale (R150 - R300)</SelectItem>
-                      <SelectItem value="fine_dining">Fine Dining (R300+)</SelectItem>
+                      <SelectItem value="budget">Budget (R)</SelectItem>
+                      <SelectItem value="mid_range">Mid-Range (RR)</SelectItem>
+                      <SelectItem value="upscale">Upscale (RRR)</SelectItem>
+                      <SelectItem value="fine_dining">Fine Dining (RRR+)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -534,7 +547,7 @@ const AddRestaurant = () => {
             </CardContent>
           </Card>
 
-          {/* Ownership Claim */}
+          {/* Ownership Claim - Updated with Community Verified logic */}
           <Card>
             <CardHeader>
               <CardTitle>Ownership</CardTitle>
@@ -584,7 +597,7 @@ const AddRestaurant = () => {
                       <Label htmlFor="certificationBody">Certification Body *</Label>
                       <Select
                         value={formData.certificationBody}
-                        onValueChange={(value) => setFormData(prev => ({ ...prev, certificationBody: value }))}
+                        onValueChange={handleCertificationBodyChange}
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Select certification body" />
@@ -593,31 +606,36 @@ const AddRestaurant = () => {
                           <SelectItem value="SANHA">SANHA</SelectItem>
                           <SelectItem value="NIHT">NIHT</SelectItem>
                           <SelectItem value="MJC">MJC</SelectItem>
+                          <SelectItem value="Community Verified">Community Verified</SelectItem>
                           <SelectItem value="Other">Other</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     
-                    <div>
-                      <Label htmlFor="certificateExpiryDate">Certificate Expiry Date *</Label>
-                      <Input
-                        id="certificateExpiryDate"
-                        type="date"
-                        value={formData.certificateExpiryDate}
-                        onChange={(e) => setFormData(prev => ({ ...prev, certificateExpiryDate: e.target.value }))}
-                        required={formData.claimAsOwner}
-                      />
-                    </div>
+                    {formData.certificationBody !== 'Community Verified' && (
+                      <div>
+                        <Label htmlFor="certificateExpiryDate">Certificate Expiry Date *</Label>
+                        <Input
+                          id="certificateExpiryDate"
+                          type="date"
+                          value={formData.certificateExpiryDate}
+                          onChange={(e) => setFormData(prev => ({ ...prev, certificateExpiryDate: e.target.value }))}
+                          required={formData.claimAsOwner && formData.certificationBody !== 'Community Verified'}
+                        />
+                      </div>
+                    )}
                   </div>
 
-                  <FileUpload
-                    id="halaalCertificate"
-                    label="Halaal Certificate *"
-                    description="Upload a clear image of your halaal certificate"
-                    accept="image/*"
-                    onChange={handleFileUpload}
-                    required={formData.claimAsOwner}
-                  />
+                  {formData.certificationBody !== 'Community Verified' && (
+                    <FileUpload
+                      id="halaalCertificate"
+                      label="Halaal Certificate *"
+                      description="Upload a clear image of your halaal certificate"
+                      accept="image/*"
+                      onChange={handleFileUpload}
+                      required={formData.claimAsOwner && formData.certificationBody !== 'Community Verified'}
+                    />
+                  )}
                 </div>
               )}
               
@@ -638,6 +656,31 @@ const AddRestaurant = () => {
             </Button>
           </div>
         </form>
+
+        {/* Community Verified Dialog */}
+        <Dialog open={showCommunityVerifiedDialog} onOpenChange={setShowCommunityVerifiedDialog}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-green-700">Community Verified Restaurant</DialogTitle>
+              <DialogDescription className="text-gray-600 space-y-3">
+                <p>
+                  You've selected "Community Verified" certification. This means:
+                </p>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  <li>Your restaurant will be marked as community-verified</li>
+                  <li>No halaal certificate upload is required</li>
+                  <li>The community will help verify the halaal status</li>
+                  <li>You can always update to formal certification later</li>
+                </ul>
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex justify-end">
+              <Button onClick={() => setShowCommunityVerifiedDialog(false)}>
+                Got it
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         <DuplicateRestaurantDialog
           isOpen={showDuplicateDialog}

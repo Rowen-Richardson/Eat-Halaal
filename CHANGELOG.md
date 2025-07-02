@@ -1,8 +1,52 @@
+
 # Changelog
 
 All notable changes to this project will be documented in this file.
 
 ## [Current Version] - 2025-01-15
+
+### 🌍 **Near Me & Enhanced Location Features** - 2025-01-15
+
+#### ✅ **"Near Me" 10KM Restaurant Discovery**
+- **Near Me Button**: Implemented location-based restaurant discovery within 10km radius
+- **Auto-Discovery**: Automatically suggests nearby restaurants on dashboard load for returning users
+- **Permission Handling**: Graceful geolocation permission requests with fallback messaging
+- **Results Display**: Dynamic restaurant cards showing nearby venues with ratings and details
+- **Location Persistence**: Smart caching of location permissions for enhanced user experience
+
+#### 🏪 **Enhanced "Add Restaurant" Form Features**
+- **Community Verified Option**: Added "Community Verified" certification body with conditional logic
+- **Smart Form Validation**: Certificate fields become optional when Community Verified is selected
+- **Educational Pop-ups**: Informative dialogs explaining Community Verified certification process
+- **Full Address Integration**: Google Places now populates complete formatted addresses
+- **Multi-Select Cuisine Types**: Replaced single cuisine input with multi-checkbox dropdown
+- **South African Cuisine Focus**: Added Cape Malay, Portuguese, and other local cuisine options
+
+#### 💰 **Price Range Label Enhancement**
+- **Visual Price Indicators**: Replaced numeric ranges with R, RR, RRR, RRR+ visual labels
+- **Consistent Display**: Price range styling standardized across all form components
+- **South African Context**: All price references use Rand (R) currency symbols
+- **Clear Value Mapping**: Budget (R), Mid-Range (RR), Upscale (RRR), Fine Dining (RRR+)
+
+#### 🎨 **Google Places Autocomplete Styling**
+- **Custom Dropdown Styling**: Overrode default Google Places UI with app-consistent design
+- **Brand Color Integration**: Green accent colors and hover states matching app theme
+- **Typography Consistency**: Font families and sizing aligned with app design system
+- **Shadow and Border Styling**: Custom shadows and borders for professional appearance
+- **Mobile Responsive**: Autocomplete dropdown optimized for all screen sizes
+
+#### 🗺️ **Location Services Enhancement**
+- **Improved Geolocation Service**: Enhanced location detection with better error handling
+- **Radius-Based Queries**: Implemented Haversine formula approximation for 10km searches
+- **Location Bias**: All Google Places requests biased toward user's current location
+- **Fallback Strategies**: Graceful degradation when location services are unavailable
+
+#### 🔧 **Technical Improvements**
+- **Component Architecture**: Created focused, reusable components (NearMeButton, CuisineMultiSelect)
+- **State Management**: Improved form state handling for complex multi-select interactions
+- **CSS Integration**: Custom Google Places styling loaded globally for consistent appearance
+- **Performance Optimization**: Efficient location caching and conditional API calls
+- **Error Handling**: Comprehensive error states and user feedback for all location features
 
 ### 🌍 **Google Places API Integration & Location Services** - 2025-01-15
 
@@ -370,5 +414,5 @@ unclaimed → pending (claim submitted) → verified (approved) → unclaimed (r
 ---
 
 **Last Updated:** 2025-01-15
-**Current Sprint:** Google Places Integration & Location Services
-**Next Milestone:** Payment Integration & Advanced Analytics
+**Current Sprint:** Near Me Features & Enhanced Form UX
+**Next Milestone:** Advanced Restaurant Discovery & Social Features

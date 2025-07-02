@@ -1,16 +1,19 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, MapPin, Star, Shield, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import RouletteGame from './RouletteGame';
+import NearMeButton from './NearMeButton';
+import RestaurantCard from './RestaurantCard';
 import { googlePlacesService } from '@/services/googlePlaces';
 
 const HeroSection = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [showRoulette, setShowRoulette] = useState(false);
   const [showFallbackPrompt, setShowFallbackPrompt] = useState(false);
+  const [nearbyRestaurants, setNearbyRestaurants] = useState([]);
+  const [showNearbyResults, setShowNearbyResults] = useState(false);
   const [stats, setStats] = useState({
     totalRestaurants: 0,
     halalCertified: 0,
@@ -23,7 +26,23 @@ const HeroSection = () => {
   useEffect(() => {
     fetchStats();
     initializeAutocomplete();
+    // Auto-run Near Me on load if location was previously granted
+    checkAutoNearMe();
   }, []);
+
+  const checkAutoNearMe = async () => {
+    // Check if user has previously granted location access
+    const existingLocation = localStorage.getItem('userLocation');
+    if (existingLocation) {
+      // Auto-trigger Near Me search on dashboard load
+      setTimeout(() => {
+        const button = document.querySelector('[data-near-me-auto]') as HTMLButtonElement;
+        if (button) {
+          button.click();
+        }
+      }, 1000);
+    }
+  };
 
   const initializeAutocomplete = async () => {
     if (!searchInputRef.current) return;
@@ -73,6 +92,12 @@ const HeroSection = () => {
     }
   };
 
+  const handleNearbyRestaurantsFound = (restaurants: any[]) => {
+    setNearbyRestaurants(restaurants);
+    setShowNearbyResults(true);
+    setShowRoulette(false);
+  };
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -115,7 +140,7 @@ const HeroSection = () => {
           From local gems to franchise favorites, find verified Halaal dining experiences across South Africa with confidence and community reviews.
         </p>
         
-        {!showRoulette ? (
+        {!showRoulette && !showNearbyResults ? (
           <>
             <form onSubmit={handleSearch} className="max-w-2xl mx-auto mb-8">
               <div className="relative flex items-center bg-white rounded-full shadow-lg border border-gray-200 overflow-hidden">
@@ -172,6 +197,11 @@ const HeroSection = () => {
                 <MapPin className="mr-2 h-5 w-5" />
                 Browse All Restaurants
               </Button>
+              <NearMeButton 
+                onRestaurantsFound={handleNearbyRestaurantsFound}
+                className="border-2 hover:bg-blue-50 transition-colors"
+                data-near-me-auto
+              />
               <Button 
                 variant="outline" 
                 size="lg" 
@@ -191,12 +221,28 @@ const HeroSection = () => {
               </Button>
             </div>
           </>
-        ) : (
+        ) : showRoulette ? (
           <div className="mb-8">
             <RouletteGame />
             <Button 
               variant="outline" 
               onClick={() => setShowRoulette(false)}
+              className="mt-4"
+            >
+              Back to Search
+            </Button>
+          </div>
+        ) : (
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">Restaurants Near You</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+              {nearbyRestaurants.map((restaurant: any) => (
+                <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+              ))}
+            </div>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowNearbyResults(false)}
               className="mt-4"
             >
               Back to Search
