@@ -1,63 +1,77 @@
 
-/* Google Places Autocomplete Styling */
+/* Google Places Autocomplete Styling - Fixed z-index and simplified */
 .pac-container {
-  background-color: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  font-family: inherit;
-  font-size: 14px;
-  z-index: 1000;
-  margin-top: 4px;
+  background-color: white !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.1) !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  z-index: 9999 !important;
+  margin-top: 4px !important;
+  position: absolute !important;
 }
 
 .pac-item {
-  padding: 12px 16px;
-  border-bottom: 1px solid #f3f4f6;
-  cursor: pointer;
-  line-height: 1.4;
+  padding: 12px 16px !important;
+  border-bottom: 1px solid #f3f4f6 !important;
+  cursor: pointer !important;
+  line-height: 1.4 !important;
+  background-color: white !important;
 }
 
 .pac-item:last-child {
-  border-bottom: none;
+  border-bottom: none !important;
 }
 
 .pac-item:hover {
-  background-color: #f9fafb;
+  background-color: #f9fafb !important;
 }
 
 .pac-item-selected {
-  background-color: #f0fdf4;
+  background-color: #f0fdf4 !important;
 }
 
 .pac-item-query {
-  font-weight: 600;
-  color: #1f2937;
+  font-weight: 600 !important;
+  color: #1f2937 !important;
 }
 
 .pac-matched {
-  font-weight: 700;
-  color: #059669;
+  font-weight: 700 !important;
+  color: #059669 !important;
 }
 
 .pac-icon {
-  width: 20px;
-  height: 20px;
-  margin-right: 12px;
-  background-size: contain;
-}
-
-.pac-logo {
-  display: none;
+  width: 20px !important;
+  height: 20px !important;
+  margin-right: 12px !important;
+  background-size: contain !important;
 }
 
 /* Hide Google branding */
-.pac-container::after {
-  display: none;
+.pac-logo {
+  display: none !important;
 }
 
-/* Style the input when autocomplete is active */
+.pac-container::after {
+  display: none !important;
+}
+
+/* Ensure the input container doesn't clip the dropdown */
+.google-places-input {
+  position: relative;
+}
+
 .google-places-input:focus {
-  border-color: #059669;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1) !important;
+  outline: none !important;
+}
+
+/* Make sure parent containers don't interfere */
+.pac-container {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
 }
