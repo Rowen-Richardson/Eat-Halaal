@@ -336,16 +336,16 @@ const AddRestaurant = () => {
 
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Basic Information */}
-          <Card className="card-with-autocomplete">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <MapPin className="h-5 w-5 text-green-600" />
                 Basic Information
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6 card-content-with-autocomplete">
+            <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="google-places-input-container">
+                <div>
                   <Label htmlFor="name">Restaurant Name *</Label>
                   <Input
                     ref={nameInputRef}
@@ -354,7 +354,6 @@ const AddRestaurant = () => {
                     onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                     placeholder="Start typing restaurant name..."
                     required
-                    className="google-places-input"
                   />
                   <p className="text-xs text-gray-500 mt-1">
                     {autoCompleteLoaded ? 

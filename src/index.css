@@ -3,9 +3,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Import Google Places CSS */
-@import './styles/google-places.css';
-
 /* Eat Halaal Design System - Warm, welcoming colors inspired by South African cuisine */
 
 @layer base {
