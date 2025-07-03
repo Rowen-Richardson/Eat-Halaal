@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Star, Image, Video, ExternalLink } from 'lucide-react';
+import { formatCuisineTypes, formatPriceRange, getHalaalStatus } from '@/utils/formatters';
 
 interface Review {
   id: string;
@@ -16,6 +17,11 @@ interface Review {
   restaurants: {
     id: string;
     name: string;
+    cuisine_type?: string;
+    price_range?: string;
+    is_halaal_certified?: boolean;
+    certification_body?: string;
+    halaal_certificate_url?: string;
   };
   likes_count: number;
 }
@@ -45,17 +51,27 @@ const ReviewCard = ({ review, restaurantImage }: ReviewCardProps) => {
     return `https://images.unsplash.com/${imageOptions[imageIndex]}?w=300&h=200&fit=crop`;
   };
 
+  const halaalStatus = getHalaalStatus(review.restaurants);
+
   return (
     <Card className="hover:shadow-lg transition-all duration-200 animate-fade-in">
       <CardContent className="p-0">
         <div className="flex gap-4 p-4">
           {/* Restaurant Cover Image */}
-          <div className="flex-shrink-0">
+          <div className="flex-shrink-0 relative">
             <img
               src={restaurantImage || getPlaceholderImage(review.restaurants.id)}
               alt={review.restaurants.name}
               className="w-24 h-16 md:w-32 md:h-20 object-cover rounded-lg"
             />
+            {/* Halaal Badge on Image */}
+            {halaalStatus.isHalaal && (
+              <div className="absolute -top-1 -right-1">
+                <Badge className={`${halaalStatus.badgeClass} border text-xs px-1 py-0`}>
+                  {halaalStatus.badgeText === 'Community Verified' ? 'CV' : 'H'}
+                </Badge>
+              </div>
+            )}
           </div>
 
           {/* Review Content */}
@@ -63,8 +79,8 @@ const ReviewCard = ({ review, restaurantImage }: ReviewCardProps) => {
             <div className="flex items-start justify-between mb-2">
               <div className="flex-1">
                 <Link 
-                  to={`/restaurants/${review.restaurants.id}`}
-                  className="font-semibold text-gray-900 hover:text-green-600 line-clamp-1 text-sm md:text-base"
+                  to={`/restaurant/${review.restaurants.id}`}
+                  className="font-semibold text-gradient hover:opacity-80 line-clamp-1 text-sm md:text-base"
                 >
                   {review.restaurants.name}
                 </Link>
@@ -87,7 +103,9 @@ const ReviewCard = ({ review, restaurantImage }: ReviewCardProps) => {
             </div>
 
             {review.title && (
-              <h4 className="font-medium mb-1 line-clamp-1 text-sm md:text-base">{review.title}</h4>
+              <h4 className="font-medium mb-1 line-clamp-1 text-sm md:text-base text-gradient">
+                {review.title}
+              </h4>
             )}
 
             {review.content && (
@@ -97,7 +115,7 @@ const ReviewCard = ({ review, restaurantImage }: ReviewCardProps) => {
             )}
 
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 {review.photos?.length > 0 && (
                   <Badge variant="outline" className="text-xs">
                     <Image className="h-3 w-3 mr-1" />
@@ -110,14 +128,24 @@ const ReviewCard = ({ review, restaurantImage }: ReviewCardProps) => {
                     TikTok
                   </Badge>
                 )}
-                <span className="flex items-center gap-1 text-xs text-gray-500">
+                {review.restaurants.cuisine_type && (
+                  <Badge variant="outline" className="text-xs">
+                    {formatCuisineTypes(review.restaurants.cuisine_type)}
+                  </Badge>
+                )}
+                {review.restaurants.price_range && (
+                  <Badge variant="outline" className="text-xs">
+                    {formatPriceRange(review.restaurants.price_range)}
+                  </Badge>
+                )}
+                <span className="flex items-center gap-1 text-xs text-gradient font-medium">
                   ❤️ {review.likes_count}
                 </span>
               </div>
-              <Link to={`/reviews/${review.id}`}>
+              <Link to={`/restaurant/${review.restaurants.id}`}>
                 <Badge className="text-xs bg-green-600 hover:bg-green-700 cursor-pointer">
                   <ExternalLink className="h-3 w-3 mr-1" />
-                  View Full
+                  View
                 </Badge>
               </Link>
             </div>
