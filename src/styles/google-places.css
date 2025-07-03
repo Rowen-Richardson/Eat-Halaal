@@ -1,5 +1,5 @@
 
-/* Google Places Autocomplete Styling - Fixed z-index and simplified */
+/* Google Places Autocomplete Styling - Fixed positioning and z-index */
 .pac-container {
   background-color: white !important;
   border: 1px solid #e5e7eb !important;
@@ -7,9 +7,12 @@
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.1) !important;
   font-family: inherit !important;
   font-size: 14px !important;
-  z-index: 9999 !important;
+  z-index: 99999 !important;
   margin-top: 4px !important;
   position: absolute !important;
+  pointer-events: auto !important;
+  display: block !important;
+  visibility: visible !important;
 }
 
 .pac-item {
@@ -18,6 +21,8 @@
   cursor: pointer !important;
   line-height: 1.4 !important;
   background-color: white !important;
+  display: block !important;
+  pointer-events: auto !important;
 }
 
 .pac-item:last-child {
@@ -35,6 +40,7 @@
 .pac-item-query {
   font-weight: 600 !important;
   color: #1f2937 !important;
+  pointer-events: auto !important;
 }
 
 .pac-matched {
@@ -58,9 +64,16 @@
   display: none !important;
 }
 
-/* Ensure the input container doesn't clip the dropdown */
+/* Ensure proper container positioning */
+.google-places-input-container {
+  position: relative !important;
+  overflow: visible !important;
+  z-index: 1 !important;
+}
+
 .google-places-input {
-  position: relative;
+  position: relative !important;
+  z-index: 1 !important;
 }
 
 .google-places-input:focus {
@@ -69,9 +82,17 @@
   outline: none !important;
 }
 
-/* Make sure parent containers don't interfere */
+/* Override any parent container styles that might interfere */
 .pac-container {
-  position: fixed !important;
-  top: auto !important;
-  left: auto !important;
+  transform: none !important;
+  will-change: auto !important;
+}
+
+/* Ensure cards and other containers don't clip the dropdown */
+.card-content-with-autocomplete {
+  overflow: visible !important;
+}
+
+.card-with-autocomplete {
+  overflow: visible !important;
 }
