@@ -19,7 +19,6 @@ import Favorites from "./pages/Favorites";
 import ProfileSettings from "./pages/ProfileSettings";
 import RestaurantClaimForm from "./components/RestaurantClaimForm";
 import AdminPanel from "./components/AdminPanel";
-import "./styles/google-places.css";
 
 const queryClient = new QueryClient();
 
