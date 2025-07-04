@@ -20,7 +20,10 @@ interface Restaurant {
   average_rating: number;
   total_reviews: number;
   phone: string;
+  email: string;
   website: string;
+  certification_body?: string;
+  halaal_certificate_url?: string;
 }
 
 const FeaturedSection = () => {

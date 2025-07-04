@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -27,6 +26,11 @@ interface Restaurant {
   is_verified: boolean;
   claim_status: string;
   owner_id?: string;
+  phone: string;
+  email: string;
+  website: string;
+  certification_body?: string;
+  halaal_certificate_url?: string;
 }
 
 interface SearchFilters {
