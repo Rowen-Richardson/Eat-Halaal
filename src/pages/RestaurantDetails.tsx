@@ -345,10 +345,24 @@ const RestaurantDetails = () => {
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Rating
                     </label>
-                    <StarRating
-                      rating={newReview.rating}
-                      onRatingChange={(rating) => setNewReview(prev => ({ ...prev, rating }))}
-                    />
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setNewReview(prev => ({ ...prev, rating: star }))}
+                          className="focus:outline-none"
+                        >
+                          <Star
+                            className={`h-6 w-6 ${
+                              star <= newReview.rating
+                                ? 'text-yellow-400 fill-current'
+                                : 'text-gray-300'
+                            }`}
+                          />
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div>
                     <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">
@@ -401,7 +415,45 @@ const RestaurantDetails = () => {
           ) : reviews.length > 0 ? (
             <div className="space-y-6">
               {reviews.map((review) => (
-                <ReviewCard key={review.id} review={review} />
+                <div key={review.id} className="border-b border-gray-200 pb-6 last:border-b-0">
+                  <div className="flex items-start space-x-4">
+                    <div className="flex-shrink-0">
+                      <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                        <span className="text-green-600 font-medium">
+                          {review.profiles?.full_name?.charAt(0) || 'U'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <h4 className="font-medium text-gray-900">
+                          {review.profiles?.full_name || 'Anonymous User'}
+                        </h4>
+                        <div className="flex items-center">
+                          {[...Array(5)].map((_, i) => (
+                            <Star
+                              key={i}
+                              className={`h-4 w-4 ${
+                                i < review.rating
+                                  ? 'text-yellow-400 fill-current'
+                                  : 'text-gray-300'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-sm text-gray-500">
+                          {new Date(review.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                      {review.title && (
+                        <h5 className="font-medium text-gray-800 mb-2">{review.title}</h5>
+                      )}
+                      {review.content && (
+                        <p className="text-gray-700">{review.content}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
           ) : (
