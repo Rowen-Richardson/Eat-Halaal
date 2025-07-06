@@ -109,6 +109,7 @@ const Header = () => {
   const navigationItems = [
     { to: "/restaurants", label: "Discover Restaurants" },
     { to: "/add-restaurant", label: "Add Restaurant" },
+    { to: "/pricing", label: "Pricing" },
     { to: "/about", label: "About" },
     { to: "/contact", label: "Contact" }
   ];
@@ -280,14 +281,9 @@ const Header = () => {
                       </DropdownMenuContent>
                     </DropdownMenu>
                   ) : (
-                    <div className="flex items-center space-x-2">
-                      <Link to="/auth">
-                        <Button variant="outline">Sign In</Button>
-                      </Link>
-                      <Link to="/auth">
-                        <Button>Sign Up</Button>
-                      </Link>
-                    </div>
+                    <Link to="/auth">
+                      <Button>Sign In</Button>
+                    </Link>
                   )}
                 </div>
               </>

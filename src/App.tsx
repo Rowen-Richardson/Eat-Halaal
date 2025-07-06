@@ -3,54 +3,80 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "@/contexts/AuthContext";
-import Index from "./pages/Index";
-import Auth from "./pages/Auth";
-import Restaurants from "./pages/Restaurants";
-import RestaurantDetails from "./pages/RestaurantDetails";
-import AddRestaurant from "./pages/AddRestaurant";
-import ClaimRestaurantSearch from "./pages/ClaimRestaurantSearch";
-import Dashboard from "./pages/Dashboard";
-import RestaurantDashboard from "./pages/RestaurantDashboard";
-import RestaurantManagementDashboard from "./pages/RestaurantManagementDashboard";
-import MyReviews from "./pages/MyReviews";
-import FoodieLevels from "./pages/FoodieLevels";
-import Favorites from "./pages/Favorites";
-import ProfileSettings from "./pages/ProfileSettings";
-import RestaurantClaimForm from "./components/RestaurantClaimForm";
-import AdminPanel from "./components/AdminPanel";
+import { AuthProvider } from '@/contexts/AuthContext';
+import Index from "@/pages/Index";
+import Restaurants from "@/pages/Restaurants";
+import RestaurantDetails from "@/pages/RestaurantDetails";
+import AddRestaurant from "@/pages/AddRestaurant";
+import EditRestaurant from "@/pages/EditRestaurant";
+import Auth from "@/pages/Auth";
+import Dashboard from "@/pages/Dashboard";
+import RestaurantDashboard from "@/pages/RestaurantDashboard";
+import RestaurantOwnerDashboard from "@/pages/RestaurantOwnerDashboard";
+import RestaurantManagementDashboard from "@/pages/RestaurantManagementDashboard";
+import MenuManagementDashboard from "@/pages/MenuManagementDashboard";
+import ReviewerDashboard from "@/pages/ReviewerDashboard";
+import AdminDashboard from "@/pages/AdminDashboard";
+import AdminSetup from "@/pages/AdminSetup";
+import About from "@/pages/About";
+import Contact from "@/pages/Contact";
+import ProfileSettings from "@/pages/ProfileSettings";
+import UserProfile from "@/pages/UserProfile";
+import MyReviews from "@/pages/MyReviews";
+import Favorites from "@/pages/Favorites";
+import ClaimRestaurant from "@/pages/ClaimRestaurant";
+import ClaimRestaurantSearch from "@/pages/ClaimRestaurantSearch";
+import RestaurantAnalytics from "@/pages/RestaurantAnalytics";
+import ReviewManagement from "@/pages/ReviewManagement";
+import MenuManagement from "@/pages/MenuManagement";
+import PromotionsManager from "@/pages/PromotionsManager";
+import FoodieLevels from "@/pages/FoodieLevels";
+import NotFound from "@/pages/NotFound";
+import Pricing from "@/pages/Pricing";
 
 const queryClient = new QueryClient();
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <AuthProvider>
+      <AuthProvider>
+        <TooltipProvider>
           <Toaster />
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<Index />} />
-              <Route path="/auth" element={<Auth />} />
               <Route path="/restaurants" element={<Restaurants />} />
               <Route path="/restaurant/:id" element={<RestaurantDetails />} />
               <Route path="/add-restaurant" element={<AddRestaurant />} />
-              <Route path="/claim-restaurant-search" element={<ClaimRestaurantSearch />} />
-              <Route path="/claim-restaurant/:id" element={<RestaurantClaimForm />} />
-              <Route path="/dashboard" element={<Dashboard />}>
-                <Route index element={<MyReviews />} />
-                <Route path="reviews" element={<MyReviews />} />
-                <Route path="foodie-levels" element={<FoodieLevels />} />
-                <Route path="favorites" element={<Favorites />} />
-                <Route path="profile-settings" element={<ProfileSettings />} />
-              </Route>
+              <Route path="/edit-restaurant/:id" element={<EditRestaurant />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
-              <Route path="/restaurant-management/:id" element={<RestaurantManagementDashboard />} />
-              <Route path="/admin" element={<AdminPanel />} />
+              <Route path="/restaurant-owner-dashboard" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-management-dashboard" element={<RestaurantManagementDashboard />} />
+              <Route path="/menu-management-dashboard" element={<MenuManagementDashboard />} />
+              <Route path="/reviewer-dashboard" element={<ReviewerDashboard />} />
+              <Route path="/admin-dashboard" element={<AdminDashboard />} />
+              <Route path="/admin-setup" element={<AdminSetup />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/profile-settings" element={<ProfileSettings />} />
+              <Route path="/user/:id" element={<UserProfile />} />
+              <Route path="/my-reviews" element={<MyReviews />} />
+              <Route path="/favorites" element={<Favorites />} />
+              <Route path="/claim-restaurant" element={<ClaimRestaurant />} />
+              <Route path="/claim-restaurant-search" element={<ClaimRestaurantSearch />} />
+              <Route path="/restaurant-analytics" element={<RestaurantAnalytics />} />
+              <Route path="/review-management" element={<ReviewManagement />} />
+              <Route path="/menu-management" element={<MenuManagement />} />
+              <Route path="/promotions-manager" element={<PromotionsManager />} />
+              <Route path="/foodie-levels" element={<FoodieLevels />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
-        </AuthProvider>
-      </TooltipProvider>
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

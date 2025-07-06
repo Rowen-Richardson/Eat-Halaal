@@ -37,7 +37,7 @@ const QuickFilters = () => {
               key={filter.label}
               variant="outline"
               onClick={() => handleFilterClick(filter.filter)}
-              className="flex items-center gap-2 px-6 py-3 rounded-full border-2 hover:bg-green-50 hover:border-green-300 transition-all"
+              className="flex items-center gap-2 px-6 py-3 rounded-full border-2 border-green-300 text-green-700 hover:bg-green-50 hover:text-green-800 hover:border-green-400 transition-all"
             >
               <filter.icon className="h-4 w-4" />
               {filter.label}

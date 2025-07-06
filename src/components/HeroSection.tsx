@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, MapPin, Star, Shield, Shuffle } from 'lucide-react';
@@ -200,12 +201,12 @@ const HeroSection = () => {
               )}
             </form>
 
-            {/* Action Buttons */}
+            {/* Action Buttons - Updated with better hover states */}
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8">
               <Button 
                 variant="outline" 
                 size="lg" 
-                className="border-2 hover:bg-green-50 transition-colors"
+                className="border-2 border-green-300 text-green-700 hover:bg-green-50 hover:text-green-800 hover:border-green-400 transition-all"
                 onClick={() => navigate('/restaurants')}
               >
                 <MapPin className="mr-2 h-5 w-5" />
@@ -213,13 +214,13 @@ const HeroSection = () => {
               </Button>
               <NearMeButton 
                 onRestaurantsFound={handleNearbyRestaurantsFound}
-                className="border-2 hover:bg-blue-50 transition-colors"
+                className="border-2 border-blue-300 text-blue-700 hover:bg-blue-50 hover:text-blue-800 hover:border-blue-400 transition-all"
                 data-near-me-auto
               />
               <Button 
                 variant="outline" 
                 size="lg" 
-                className="border-2 hover:bg-orange-50 transition-colors"
+                className="border-2 border-orange-300 text-orange-700 hover:bg-orange-50 hover:text-orange-800 hover:border-orange-400 transition-all"
                 onClick={() => setShowRoulette(true)}
               >
                 <Shuffle className="mr-2 h-5 w-5" />
@@ -228,7 +229,7 @@ const HeroSection = () => {
               <Button 
                 variant="outline" 
                 size="lg" 
-                className="border-2 hover:bg-amber-50 transition-colors"
+                className="border-2 border-amber-300 text-amber-700 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-400 transition-all"
                 onClick={() => navigate('/add-restaurant')}
               >
                 Add Your Restaurant

@@ -68,7 +68,7 @@ const PricingPreview = () => {
         </div>
         
         <div className="text-center">
-          <Link to="/restaurant-dashboard">
+          <Link to="/pricing">
             <Button variant="outline" size="lg" className="px-8 py-3">
               View Full Pricing →
             </Button>
