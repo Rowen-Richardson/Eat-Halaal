@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,8 +17,6 @@ interface Restaurant {
   average_rating: number;
   total_reviews: number;
   description: string;
-  certification_body?: string;
-  halaal_certificate_url?: string;
 }
 
 const RestaurantBadges = () => {
@@ -34,7 +31,7 @@ const RestaurantBadges = () => {
     try {
       const { data, error } = await supabase
         .from('restaurants')
-        .select('id, name, city, province, cuisine_type, is_halaal_certified, is_verified, average_rating, total_reviews, description, certification_body, halaal_certificate_url')
+        .select('id, name, city, province, cuisine_type, is_halaal_certified, is_verified, average_rating, total_reviews, description')
         .eq('is_active', true)
         .order('average_rating', { ascending: false })
         .limit(6);

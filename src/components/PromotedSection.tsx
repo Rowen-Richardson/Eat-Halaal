@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,8 +17,6 @@ interface PromotedRestaurant {
   total_reviews: number;
   description: string;
   claim_status: string;
-  certification_body?: string;
-  halaal_certificate_url?: string;
   is_halaal_certified?: boolean;
 }
 
@@ -47,7 +44,7 @@ const PromotedSection = () => {
         
         const { data, error } = await supabase
           .from('restaurants')
-          .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, claim_status, certification_body, halaal_certificate_url, is_halaal_certified')
+          .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, claim_status, is_halaal_certified')
           .eq('is_active', true)
           .in('id', restaurantIds)
           .limit(6);

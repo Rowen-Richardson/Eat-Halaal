@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,8 +19,6 @@ interface TrendingRestaurant {
   claim_status: string;
   is_halaal_certified: boolean;
   is_verified: boolean;
-  certification_body?: string;
-  halaal_certificate_url?: string;
 }
 
 const TrendingCarousel = () => {
@@ -36,7 +33,7 @@ const TrendingCarousel = () => {
     try {
       const { data, error } = await supabase
         .from('restaurants')
-        .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, claim_status, is_halaal_certified, is_verified, certification_body, halaal_certificate_url')
+        .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, claim_status, is_halaal_certified, is_verified')
         .eq('is_active', true)
         .order('average_rating', { ascending: false })
         .limit(8);
