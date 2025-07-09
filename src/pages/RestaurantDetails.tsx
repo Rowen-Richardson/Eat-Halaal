@@ -70,11 +70,13 @@ const RestaurantDetails = () => {
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [newReview, setNewReview] = useState({ rating: 0, title: '', content: '' });
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [hasMenuItems, setHasMenuItems] = useState(false);
 
   useEffect(() => {
     if (id) {
       fetchRestaurant();
       fetchReviews();
+      checkMenuItems();
     }
   }, [id]);
 
@@ -123,6 +125,23 @@ const RestaurantDetails = () => {
       console.error('Error fetching reviews:', error);
     } finally {
       setReviewsLoading(false);
+    }
+  };
+
+  const checkMenuItems = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('menu_items')
+        .select('id')
+        .eq('restaurant_id', id)
+        .eq('is_available', true)
+        .limit(1);
+
+      if (error) throw error;
+      setHasMenuItems(data && data.length > 0);
+    } catch (error) {
+      console.error('Error checking menu items:', error);
+      setHasMenuItems(false);
     }
   };
 
@@ -339,18 +358,20 @@ const RestaurantDetails = () => {
             
             <div className="mb-6">
               <div className="flex flex-wrap gap-3">
-                <Button 
-                  onClick={handleMenuView}
-                  className="bg-green-600 hover:bg-green-700 text-white"
-                >
-                  <Menu className="h-4 w-4 mr-2" />
-                  View Menu
-                </Button>
+                {hasMenuItems && (
+                  <Button 
+                    onClick={handleMenuView}
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-md hover:shadow-lg transition-all duration-200"
+                  >
+                    <Menu className="h-4 w-4 mr-2" />
+                    View Menu
+                  </Button>
+                )}
                 
                 <Button 
                   onClick={handleDirections}
                   variant="outline"
-                  className="border-green-600 text-green-600 hover:bg-green-50"
+                  className="border-primary text-primary hover:bg-primary hover:text-primary-foreground shadow-sm hover:shadow-md transition-all duration-200"
                 >
                   <Navigation className="h-4 w-4 mr-2" />
                   Get Directions
@@ -360,7 +381,7 @@ const RestaurantDetails = () => {
                   <Button 
                     onClick={handlePhoneCall}
                     variant="outline"
-                    className="border-green-600 text-green-600 hover:bg-green-50"
+                    className="border-primary text-primary hover:bg-primary hover:text-primary-foreground shadow-sm hover:shadow-md transition-all duration-200"
                   >
                     <PhoneCall className="h-4 w-4 mr-2" />
                     Call Now
@@ -371,7 +392,7 @@ const RestaurantDetails = () => {
                   <Button 
                     onClick={handleWebsiteClick}
                     variant="outline"
-                    className="border-green-600 text-green-600 hover:bg-green-50"
+                    className="border-primary text-primary hover:bg-primary hover:text-primary-foreground shadow-sm hover:shadow-md transition-all duration-200"
                   >
                     <Globe className="h-4 w-4 mr-2" />
                     Visit Website
@@ -420,19 +441,19 @@ const RestaurantDetails = () => {
           </div>
         </div>
 
-        {/* Menu Section Placeholder */}
-        <div id="menu-section" className="bg-white rounded-lg shadow-sm p-6 mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Menu</h2>
-          <div className="text-center py-8">
-            <Menu className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-500 mb-4">Menu items will be displayed here once the restaurant owner adds them.</p>
-            {restaurant.claim_status === 'verified' && restaurant.owner_id && (
+        {/* Menu Section - Only show if restaurant is claimed and has menu items */}
+        {restaurant.claim_status === 'verified' && restaurant.owner_id && hasMenuItems && (
+          <div id="menu-section" className="bg-white rounded-lg shadow-sm p-6 mb-8">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Menu</h2>
+            <div className="text-center py-8">
+              <Menu className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-500 mb-4">Menu items will be displayed here.</p>
               <p className="text-sm text-gray-400">
-                Restaurant owners can add menu items from their dashboard.
+                Full menu functionality coming soon!
               </p>
-            )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Reviews Section */}
         <div className="bg-white rounded-lg shadow-sm p-6">
