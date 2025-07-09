@@ -4,11 +4,9 @@ import { supabase } from '@/integrations/supabase/client';
 import Header from '@/components/Header';
 import RestaurantCard from '@/components/RestaurantCard';
 import AdvancedSearch from '@/components/AdvancedSearch';
-import RouletteGame from '@/components/RouletteGame';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Shuffle, Info } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Shuffle } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface Restaurant {
   id: string;
@@ -143,15 +141,23 @@ const Restaurants = () => {
     fetchRestaurants(newFilters);
   };
 
-  // Count unclaimed restaurants more accurately
-  const unclaimedCount = restaurants.filter(r => 
-    r.claim_status === 'unclaimed' || 
-    r.claim_status === 'rejected' ||
-    (!r.owner_id && !['verified', 'approved', 'pending'].includes(r.claim_status))
-  ).length;
-
-  console.log('Unclaimed count:', unclaimedCount);
-  console.log('All restaurants:', restaurants.map(r => ({ name: r.name, claim_status: r.claim_status, owner_id: r.owner_id })));
+  const handleRandomRestaurant = () => {
+    if (restaurants.length === 0) {
+      toast.error('No restaurants available for random selection');
+      return;
+    }
+    
+    const randomIndex = Math.floor(Math.random() * restaurants.length);
+    const randomRestaurant = restaurants[randomIndex];
+    
+    toast.success(`How about trying ${randomRestaurant.name}?`, {
+      description: `${randomRestaurant.address}, ${randomRestaurant.city}`,
+      action: {
+        label: 'View Details',
+        onClick: () => window.open(`/restaurant/${randomRestaurant.id}`, '_blank')
+      }
+    });
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50">
@@ -163,56 +169,15 @@ const Restaurants = () => {
           <div className="lg:w-1/3 space-y-6">
             <AdvancedSearch onSearch={handleSearch} initialFilters={filters} />
             
-            {/* Claim Info Card */}
-            <Card className="bg-gradient-to-br from-blue-50 to-green-50 border-blue-200">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-blue-900">
-                  <Info className="h-5 w-5" />
-                  Restaurant Claims
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <p className="text-sm text-blue-800">
-                    <span className="font-medium">{unclaimedCount}</span> restaurants available to claim
-                  </p>
-                  <p className="text-xs text-blue-700">
-                    Own a restaurant? Claim it to manage your listing and unlock premium features.
-                  </p>
-                  <Link to="/claim-restaurant-search">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="w-full mt-2 border-blue-300 text-blue-700 hover:bg-blue-100"
-                    >
-                      Search & Claim Restaurants
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
-            
-            {/* Roulette Game */}
-            <div className="lg:hidden">
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button variant="outline" className="w-full border-green-300 text-green-700 hover:bg-green-50">
-                    <Shuffle className="h-4 w-4 mr-2" />
-                    Feeling Lucky? Try Roulette!
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Restaurant Roulette</DialogTitle>
-                  </DialogHeader>
-                  <RouletteGame />
-                </DialogContent>
-              </Dialog>
-            </div>
-            
-            <div className="hidden lg:block">
-              <RouletteGame />
-            </div>
+            {/* Random Restaurant Button */}
+            <Button 
+              onClick={handleRandomRestaurant}
+              className="w-full bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 py-4"
+              size="lg"
+            >
+              <Shuffle className="h-5 w-5 mr-2" />
+              Surprise Me! Pick Random Restaurant
+            </Button>
           </div>
 
           {/* Restaurant Grid */}
@@ -224,11 +189,6 @@ const Restaurants = () => {
               <p className="text-gray-600">
                 Found {restaurants.length} restaurants
                 {filters.searchTerm && ` for "${filters.searchTerm}"`}
-                {filters.showClaimableOnly ? ' available to claim' : unclaimedCount > 0 && (
-                  <span className="text-blue-600 ml-2">
-                    • {unclaimedCount} available to claim
-                  </span>
-                )}
               </p>
             </div>
 

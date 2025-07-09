@@ -109,6 +109,7 @@ const Header = () => {
   const navigationItems = [
     { to: "/restaurants", label: "Discover Restaurants" },
     { to: "/add-restaurant", label: "Add Restaurant" },
+    { to: "/claim-restaurant-search", label: "Claim Restaurant" },
     { to: "/pricing", label: "Pricing" },
     { to: "/about", label: "About" },
     { to: "/contact", label: "Contact" }
