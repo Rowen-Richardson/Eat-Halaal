@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -17,7 +16,10 @@ import {
   CheckCircle,
   Share2,
   Heart,
-  MessageSquare
+  MessageSquare,
+  Menu,
+  Navigation,
+  PhoneCall
 } from 'lucide-react';
 import { toast } from 'sonner';
 import ReviewCard from '@/components/ReviewCard';
@@ -177,6 +179,60 @@ const RestaurantDetails = () => {
     return `https://images.unsplash.com/${imageOptions[imageIndex]}?w=800&h=400&fit=crop`;
   };
 
+  const handleDirections = () => {
+    if (restaurant?.address) {
+      const address = encodeURIComponent(`${restaurant.address}, ${restaurant.city}, ${restaurant.province}`);
+      window.open(`https://www.google.com/maps/search/?api=1&query=${address}`, '_blank');
+      
+      // Track analytics
+      supabase.rpc('track_restaurant_view', { 
+        restaurant_uuid: id,
+        activity_type: 'direction_clicks'
+      });
+    }
+  };
+
+  const handlePhoneCall = () => {
+    if (restaurant?.phone) {
+      window.location.href = `tel:${restaurant.phone}`;
+      
+      // Track analytics
+      supabase.rpc('track_restaurant_view', { 
+        restaurant_uuid: id,
+        activity_type: 'phone_clicks'
+      });
+    }
+  };
+
+  const handleWebsiteClick = () => {
+    if (restaurant?.website) {
+      window.open(restaurant.website, '_blank');
+      
+      // Track analytics
+      supabase.rpc('track_restaurant_view', { 
+        restaurant_uuid: id,
+        activity_type: 'website_clicks'
+      });
+    }
+  };
+
+  const handleMenuView = () => {
+    // Track analytics
+    supabase.rpc('track_restaurant_view', { 
+      restaurant_uuid: id,
+      activity_type: 'menu_views'
+    });
+    
+    // Scroll to menu section or navigate to menu page
+    const menuSection = document.getElementById('menu-section');
+    if (menuSection) {
+      menuSection.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      // If no menu section exists, show message
+      toast.info('Menu coming soon! Restaurant owner can add menu items from their dashboard.');
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -281,6 +337,49 @@ const RestaurantDetails = () => {
               <p className="text-gray-600 mb-6">{restaurant.description}</p>
             )}
             
+            <div className="mb-6">
+              <div className="flex flex-wrap gap-3">
+                <Button 
+                  onClick={handleMenuView}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <Menu className="h-4 w-4 mr-2" />
+                  View Menu
+                </Button>
+                
+                <Button 
+                  onClick={handleDirections}
+                  variant="outline"
+                  className="border-green-600 text-green-600 hover:bg-green-50"
+                >
+                  <Navigation className="h-4 w-4 mr-2" />
+                  Get Directions
+                </Button>
+                
+                {restaurant.phone && (
+                  <Button 
+                    onClick={handlePhoneCall}
+                    variant="outline"
+                    className="border-green-600 text-green-600 hover:bg-green-50"
+                  >
+                    <PhoneCall className="h-4 w-4 mr-2" />
+                    Call Now
+                  </Button>
+                )}
+                
+                {restaurant.website && (
+                  <Button 
+                    onClick={handleWebsiteClick}
+                    variant="outline"
+                    className="border-green-600 text-green-600 hover:bg-green-50"
+                  >
+                    <Globe className="h-4 w-4 mr-2" />
+                    Visit Website
+                  </Button>
+                )}
+              </div>
+            </div>
+            
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div className="space-y-4">
                 <h3 className="font-semibold text-gray-900">Contact Information</h3>
@@ -298,10 +397,9 @@ const RestaurantDetails = () => {
                   {restaurant.website && (
                     <div className="flex items-center gap-2">
                       <Globe className="h-4 w-4 text-gray-500" />
-                      <a href={restaurant.website} target="_blank" rel="noopener noreferrer" 
-                         className="text-green-600 hover:underline">
-                        Visit Website
-                      </a>
+                      <span className="text-green-600 break-all">
+                        {restaurant.website}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -319,6 +417,20 @@ const RestaurantDetails = () => {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Menu Section Placeholder */}
+        <div id="menu-section" className="bg-white rounded-lg shadow-sm p-6 mb-8">
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">Menu</h2>
+          <div className="text-center py-8">
+            <Menu className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+            <p className="text-gray-500 mb-4">Menu items will be displayed here once the restaurant owner adds them.</p>
+            {restaurant.claim_status === 'verified' && restaurant.owner_id && (
+              <p className="text-sm text-gray-400">
+                Restaurant owners can add menu items from their dashboard.
+              </p>
+            )}
           </div>
         </div>
 
