@@ -159,6 +159,10 @@ const ClaimRestaurantSearch = () => {
     }
   };
 
+  const handleClaimClick = (restaurantId: string) => {
+    navigate(`/claim-restaurant/${restaurantId}`);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50">
       <Header />
@@ -296,7 +300,12 @@ const ClaimRestaurantSearch = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {restaurants.map((restaurant) => (
-                  <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+                  <RestaurantCard 
+                    key={restaurant.id} 
+                    restaurant={restaurant} 
+                    showClaimButton={true}
+                    onClaimClick={handleClaimClick}
+                  />
                 ))}
               </div>
             )}

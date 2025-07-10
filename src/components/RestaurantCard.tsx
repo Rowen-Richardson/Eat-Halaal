@@ -3,6 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Star, MapPin, Shield, CheckCircle } from 'lucide-react';
 import { formatCuisineTypes, getHalaalStatus } from '@/utils/formatters';
 
@@ -31,9 +32,11 @@ interface RestaurantCardProps {
   restaurant: Restaurant;
   onFavoriteClick?: (restaurantId: string) => void;
   isFavorite?: boolean;
+  showClaimButton?: boolean;
+  onClaimClick?: (restaurantId: string) => void;
 }
 
-const RestaurantCard = ({ restaurant, onFavoriteClick, isFavorite }: RestaurantCardProps) => {
+const RestaurantCard = ({ restaurant, onFavoriteClick, isFavorite, showClaimButton, onClaimClick }: RestaurantCardProps) => {
   const getPlaceholderImage = (restaurantId: string) => {
     // Food and restaurant related placeholder images
     const imageOptions = [
@@ -58,9 +61,16 @@ const RestaurantCard = ({ restaurant, onFavoriteClick, isFavorite }: RestaurantC
 
   const halaalStatus = getHalaalStatus(restaurant);
 
-  return (
-    <Link to={`/restaurant/${restaurant.id}`}>
-      <Card className="hover:shadow-lg transition-shadow h-full border-green-100">
+  const handleClaimClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (onClaimClick) {
+      onClaimClick(restaurant.id);
+    }
+  };
+
+  const cardContent = (
+    <Card className="hover:shadow-lg transition-shadow h-full border-green-100">
         <div className="relative">
           <img 
             src={getPlaceholderImage(restaurant.id)}
@@ -106,12 +116,28 @@ const RestaurantCard = ({ restaurant, onFavoriteClick, isFavorite }: RestaurantC
             {restaurant.description}
           </p>
           
-          <div className="mt-3 text-xs text-gray-500">
-            {restaurant.total_reviews} reviews
+          <div className="mt-3 flex items-center justify-between">
+            <div className="text-xs text-gray-500">
+              {restaurant.total_reviews} reviews
+            </div>
+            {showClaimButton && (
+              <Button 
+                onClick={handleClaimClick}
+                size="sm"
+                className="bg-green-600 hover:bg-green-700 text-white"
+              >
+                Claim
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
-    </Link>
+  );
+
+  return showClaimButton ? (
+    <div>{cardContent}</div>
+  ) : (
+    <Link to={`/restaurant/${restaurant.id}`}>{cardContent}</Link>
   );
 };
 

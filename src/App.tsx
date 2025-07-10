@@ -51,8 +51,8 @@ function App() {
               <Route path="/edit-restaurant/:id" element={<EditRestaurant />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
-              <Route path="/restaurant-owner-dashboard" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant-dashboard" element={<RestaurantOwnerDashboard />} />
+              <Route path="/restaurant/:id/dashboard" element={<RestaurantManagementDashboard />} />
               <Route path="/restaurant-management-dashboard" element={<RestaurantManagementDashboard />} />
               <Route path="/menu-management-dashboard" element={<MenuManagementDashboard />} />
               <Route path="/reviewer-dashboard" element={<ReviewerDashboard />} />
@@ -65,7 +65,7 @@ function App() {
               <Route path="/user/:id" element={<UserProfile />} />
               <Route path="/my-reviews" element={<MyReviews />} />
               <Route path="/favorites" element={<Favorites />} />
-              <Route path="/claim-restaurant" element={<ClaimRestaurant />} />
+              <Route path="/claim-restaurant/:id" element={<ClaimRestaurant />} />
               <Route path="/claim-restaurant-search" element={<ClaimRestaurantSearch />} />
               <Route path="/restaurant-analytics" element={<RestaurantAnalytics />} />
               <Route path="/review-management" element={<ReviewManagement />} />
