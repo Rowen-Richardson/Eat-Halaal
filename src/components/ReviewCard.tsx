@@ -114,6 +114,23 @@ const ReviewCard = ({ review, restaurantImage }: ReviewCardProps) => {
               </p>
             )}
 
+            {/* Review Photos Preview */}
+            {review.photos && review.photos.length > 0 && (
+              <div className="grid grid-cols-2 gap-1 mb-2">
+                {review.photos.slice(0, 2).map((photo, index) => (
+                  <img
+                    key={index}
+                    src={photo}
+                    alt={`Review photo ${index + 1}`}
+                    className="w-full h-16 object-cover rounded-md"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 flex-wrap">
                 {review.photos?.length > 0 && (
@@ -139,7 +156,7 @@ const ReviewCard = ({ review, restaurantImage }: ReviewCardProps) => {
                   </Badge>
                 )}
                 <span className="flex items-center gap-1 text-xs text-gradient font-medium">
-                  ❤️ {review.likes_count}
+                  ❤️ {review.likes_count || 0}
                 </span>
               </div>
               <Link to={`/restaurant/${review.restaurants.id}`}>
