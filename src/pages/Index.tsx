@@ -8,7 +8,7 @@ import TrendingCarousel from '@/components/TrendingCarousel';
 import MissionSection from '@/components/MissionSection';
 import FeaturedReviewers from '@/components/FeaturedReviewers';
 import RestaurantCTABlock from '@/components/RestaurantCTABlock';
-import PricingPreview from '@/components/PricingPreview';
+
 import NewsletterSignup from '@/components/NewsletterSignup';
 import Footer from '@/components/Footer';
 import RestaurantBadges from '@/components/RestaurantBadges';
@@ -25,7 +25,7 @@ const Index = () => {
       <MissionSection />
       <FeaturedReviewers />
       <RestaurantCTABlock />
-      <PricingPreview />
+      
       <NewsletterSignup />
       <Footer />
     </div>
