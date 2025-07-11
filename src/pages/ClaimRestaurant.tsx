@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { Shield, CheckCircle, AlertCircle, Clock, CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { formatCuisineTypes, formatRestaurantType } from '@/utils/formatters';
 
 const ClaimRestaurant = () => {
   const { id } = useParams<{ id: string }>();
@@ -54,6 +55,7 @@ const ClaimRestaurant = () => {
     'NIHT',
     'ICSA',
     'NHIF',
+    'Community Certified',
     'Other'
   ];
 
@@ -162,12 +164,12 @@ const ClaimRestaurant = () => {
       return;
     }
 
-    if (!files.halaalCertificate && !claimData.halaal_certificate_url) {
+    if (claimData.certification_body !== 'Community Certified' && !files.halaalCertificate && !claimData.halaal_certificate_url) {
       toast.error('Please upload a Halaal certificate');
       return;
     }
 
-    if (!claimData.halaal_certificate_expiry_date) {
+    if (claimData.certification_body !== 'Community Certified' && !claimData.halaal_certificate_expiry_date) {
       toast.error('Please provide the Halaal certificate expiration date');
       return;
     }
@@ -369,17 +371,41 @@ const ClaimRestaurant = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
+                {/* Restaurant Image */}
+                <div className="w-full h-48 bg-gray-200 rounded-lg overflow-hidden">
+                  <img
+                    src={`https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=400&h=200&fit=crop&crop=center`}
+                    alt={restaurant?.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                
                 <div>
                   <h3 className="font-semibold text-lg">{restaurant?.name}</h3>
                   <p className="text-gray-600">{restaurant?.address}, {restaurant?.city}</p>
                 </div>
+                
+                {restaurant?.description && (
+                  <div>
+                    <p className="text-sm text-gray-500">About</p>
+                    <p className="font-medium">{restaurant.description}</p>
+                  </div>
+                )}
+                
+                {restaurant?.phone && (
+                  <div>
+                    <p className="text-sm text-gray-500">Phone</p>
+                    <p className="font-medium">{restaurant.phone}</p>
+                  </div>
+                )}
+                
                 <div>
                   <p className="text-sm text-gray-500">Cuisine Type</p>
-                  <p className="font-medium">{restaurant?.cuisine_type}</p>
+                  <p className="font-medium">{formatCuisineTypes(restaurant?.cuisine_type)}</p>
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">Restaurant Type</p>
-                  <p className="font-medium">{restaurant?.restaurant_type}</p>
+                  <p className="font-medium">{formatRestaurantType(restaurant?.restaurant_type)}</p>
                 </div>
               </div>
             </CardContent>
@@ -436,9 +462,9 @@ const ClaimRestaurant = () => {
               <FileUpload
                 id="halaal_certificate"
                 label="Halaal Certificate"
-                description="Required: Valid Halaal certification from a recognized body"
+                description={claimData.certification_body === 'Community Certified' ? 'Optional: Valid Halaal certification from a recognized body' : 'Required: Valid Halaal certification from a recognized body'}
                 accept="image/*"
-                required
+                required={claimData.certification_body !== 'Community Certified'}
                 value={previews.halaalCertificate}
                 onChange={(file, url) => {
                   setFiles(prev => ({ ...prev, halaalCertificate: file }));
@@ -470,37 +496,39 @@ const ClaimRestaurant = () => {
                 </Select>
               </div>
 
-              <div>
-                <Label>Certificate Expiry Date *</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !claimData.halaal_certificate_expiry_date && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {claimData.halaal_certificate_expiry_date ? (
-                        format(claimData.halaal_certificate_expiry_date, "PPP")
-                      ) : (
-                        <span>Pick expiration date</span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={claimData.halaal_certificate_expiry_date || undefined}
-                      onSelect={(date) => setClaimData(prev => ({ ...prev, halaal_certificate_expiry_date: date || null }))}
-                      disabled={(date) => date < new Date()}
-                      initialFocus
-                      className={cn("p-3 pointer-events-auto")}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
+              {claimData.certification_body !== 'Community Certified' && (
+                <div>
+                  <Label>Certificate Expiry Date *</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !claimData.halaal_certificate_expiry_date && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {claimData.halaal_certificate_expiry_date ? (
+                          format(claimData.halaal_certificate_expiry_date, "PPP")
+                        ) : (
+                          <span>Pick expiration date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={claimData.halaal_certificate_expiry_date || undefined}
+                        onSelect={(date) => setClaimData(prev => ({ ...prev, halaal_certificate_expiry_date: date || null }))}
+                        disabled={(date) => date < new Date()}
+                        initialFocus
+                        className={cn("p-3 pointer-events-auto")}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              )}
 
               <div>
                 <Label htmlFor="additional_notes">Additional Notes</Label>
@@ -515,7 +543,7 @@ const ClaimRestaurant = () => {
 
               <Button 
                 onClick={handleClaim}
-                disabled={claiming || uploadingFiles || !claimData.business_email || (!files.halaalCertificate && !claimData.halaal_certificate_url) || !claimData.halaal_certificate_expiry_date || !claimData.certification_body}
+                disabled={claiming || uploadingFiles || !claimData.business_email || (claimData.certification_body !== 'Community Certified' && (!files.halaalCertificate && !claimData.halaal_certificate_url)) || (claimData.certification_body !== 'Community Certified' && !claimData.halaal_certificate_expiry_date) || !claimData.certification_body}
                 className="w-full bg-green-600 hover:bg-green-700"
               >
                 {uploadingFiles ? 'Uploading Documents...' : claiming ? 'Submitting...' : existingClaim?.status === 'rejected' ? 'Resubmit Claim' : 'Submit Claim for Verification'}
