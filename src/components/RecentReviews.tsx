@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Star, Heart, MessageSquare, Image as ImageIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
+import { formatCuisineTypes } from '@/utils/formatters';
 
 interface Review {
   id: string;
@@ -50,7 +51,7 @@ const RecentReviews = () => {
           restaurant:restaurants(id, name, city, cuisine_type)
         `)
         .order('created_at', { ascending: false })
-        .limit(6);
+        .limit(3);
 
       if (error) throw error;
 
@@ -191,7 +192,7 @@ const RecentReviews = () => {
                   </div>
                   {review.restaurant.cuisine_type && (
                     <Badge variant="outline" className="text-xs">
-                      {review.restaurant.cuisine_type}
+                      {formatCuisineTypes(review.restaurant.cuisine_type)}
                     </Badge>
                   )}
                 </div>
