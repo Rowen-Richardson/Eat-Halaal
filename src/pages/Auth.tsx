@@ -12,6 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { Eye, EyeOff } from 'lucide-react';
 import PasswordReset from '@/components/PasswordReset';
+import PasswordUpdate from '@/components/PasswordUpdate';
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -20,6 +21,7 @@ const Auth = () => {
   
   const [showSignIn, setShowSignIn] = useState(true);
   const [showPasswordReset, setShowPasswordReset] = useState(false);
+  const [showPasswordUpdate, setShowPasswordUpdate] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -34,11 +36,12 @@ const Auth = () => {
     }
   }, [user, navigate]);
 
-  // Handle password recovery
+  // Handle password recovery flow
   useEffect(() => {
     const type = searchParams.get('type');
     if (type === 'recovery') {
-      toast.success('You can now reset your password');
+      setShowPasswordUpdate(true);
+      toast.success('Please set your new password below');
     }
   }, [searchParams]);
 
@@ -72,6 +75,23 @@ const Auth = () => {
       toast.error(error.message || 'Google sign in failed');
     }
   };
+
+  const handlePasswordUpdateSuccess = () => {
+    setShowPasswordUpdate(false);
+    setShowSignIn(true);
+    toast.success('Password updated! Please sign in with your new password.');
+  };
+
+  if (showPasswordUpdate) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="flex items-center justify-center min-h-[calc(100vh-4rem)] px-4">
+          <PasswordUpdate onSuccess={handlePasswordUpdateSuccess} />
+        </div>
+      </div>
+    );
+  }
 
   if (showPasswordReset) {
     return (
