@@ -49,7 +49,7 @@ serve(async (req) => {
     for (const place of places.slice(0, 5)) {
       try {
         const detailsResponse = await fetch(
-          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,formatted_phone_number,website,rating,opening_hours,address_components&key=${GOOGLE_PLACES_API_KEY}`
+          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,formatted_phone_number,website,rating,opening_hours,address_components,photos&key=${GOOGLE_PLACES_API_KEY}`
         )
 
         if (detailsResponse.ok) {
@@ -82,6 +82,13 @@ serve(async (req) => {
               })
             }
 
+            // Get first photo URL if available
+            let photoUrl = ''
+            if (details.photos && details.photos.length > 0) {
+              const photoReference = details.photos[0].photo_reference
+              photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photoReference}&key=${GOOGLE_PLACES_API_KEY}`
+            }
+
             const placeResult = {
               name: details.name || place.name,
               address: details.formatted_address || place.formatted_address || '',
@@ -92,7 +99,8 @@ serve(async (req) => {
               website: details.website,
               rating: details.rating,
               opening_hours: details.opening_hours?.weekday_text,
-              place_id: place.place_id
+              place_id: place.place_id,
+              photo_url: photoUrl
             }
 
             placeResults.push(placeResult)

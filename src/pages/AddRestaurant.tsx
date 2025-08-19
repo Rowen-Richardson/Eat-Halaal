@@ -81,6 +81,7 @@ const AddRestaurant = () => {
     restaurant_type: '' as 'casual_dining' | 'fast_food' | 'fine_dining' | 'takeaway' | 'cafe' | 'bakery' | 'food_truck' | '',
     cuisine_type: [] as string[],
     price_range: '',
+    imageUrl: '',
     claimAsOwner: false,
     // Owner claim fields
     ownerFullName: '',
@@ -119,7 +120,8 @@ const AddRestaurant = () => {
             province: place.province,
             postal_code: place.postalCode,
             phone: place.phone,
-            website: place.website
+            website: place.website,
+            imageUrl: place.photoUrl || ''
           }));
           
           toast.success('Restaurant details auto-populated from Google Places!');
@@ -397,6 +399,30 @@ const AddRestaurant = () => {
                   rows={3}
                 />
               </div>
+
+              {/* Restaurant Image Preview */}
+              {formData.imageUrl && (
+                <div>
+                  <Label>Restaurant Image</Label>
+                  <div className="mt-2 p-4 border-2 border-dashed border-green-200 rounded-lg bg-green-50">
+                    <div className="flex items-start gap-4">
+                      <img
+                        src={formData.imageUrl}
+                        alt={formData.name}
+                        className="w-32 h-24 object-cover rounded-lg border"
+                      />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-green-800">
+                          Preview image from Google Places
+                        </p>
+                        <p className="text-xs text-green-600 mt-1">
+                          This image will be used as the restaurant's preview photo
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>

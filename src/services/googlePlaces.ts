@@ -13,6 +13,7 @@ interface ParsedPlace {
   website: string;
   latitude?: number;
   longitude?: number;
+  photoUrl?: string;
 }
 
 class GooglePlacesService {
@@ -89,7 +90,7 @@ class GooglePlacesService {
       
       const autocomplete = new window.google.maps.places.Autocomplete(input, {
         types: ['establishment'],
-        fields: ['name', 'formatted_address', 'address_components', 'formatted_phone_number', 'website', 'geometry'],
+        fields: ['name', 'formatted_address', 'address_components', 'formatted_phone_number', 'website', 'geometry', 'photos'],
         componentRestrictions: { country: 'za' } // Restrict to South Africa
       });
 
@@ -156,6 +157,13 @@ class GooglePlacesService {
     const latitude = place.geometry?.location?.lat();
     const longitude = place.geometry?.location?.lng();
 
+    // Get first photo URL if available
+    let photoUrl = '';
+    if (place.photos && place.photos.length > 0) {
+      const photo = place.photos[0];
+      photoUrl = photo.getUrl({ maxWidth: 800 });
+    }
+
     return {
       name: place.name || '',
       address: address,
@@ -165,7 +173,8 @@ class GooglePlacesService {
       phone: place.formatted_phone_number || '',
       website: place.website || '',
       latitude,
-      longitude
+      longitude,
+      photoUrl
     };
   }
 

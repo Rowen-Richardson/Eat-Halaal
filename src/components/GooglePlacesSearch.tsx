@@ -17,6 +17,7 @@ interface PlaceResult {
   rating?: number;
   opening_hours?: string[];
   place_id?: string;
+  photo_url?: string;
 }
 
 interface GooglePlacesSearchProps {
@@ -143,45 +144,60 @@ const GooglePlacesSearch: React.FC<GooglePlacesSearchProps> = ({
             results.map((place, index) => (
               <Card key={index} className="cursor-pointer hover:bg-gray-50 transition-colors">
                 <CardContent className="p-4" onClick={() => handlePlaceSelect(place)}>
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-lg">{place.name}</h3>
-                      <div className="flex items-center gap-2 text-gray-600 mt-1">
-                        <MapPin className="h-4 w-4" />
-                        <span className="text-sm">{place.address}</span>
+                  <div className="flex items-start gap-4">
+                    {/* Restaurant Image */}
+                    {place.photo_url && (
+                      <div className="flex-shrink-0">
+                        <img
+                          src={place.photo_url}
+                          alt={place.name}
+                          className="w-20 h-16 object-cover rounded border"
+                        />
                       </div>
-                      
-                      <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-                        {place.phone && (
-                          <div className="flex items-center gap-1">
-                            <Phone className="h-3 w-3" />
-                            <span>{place.phone}</span>
-                          </div>
-                        )}
-                        {place.website && (
-                          <div className="flex items-center gap-1">
-                            <Globe className="h-3 w-3" />
-                            <span>Website</span>
-                          </div>
-                        )}
-                        {place.rating && (
-                          <div className="flex items-center gap-1">
-                            <span>⭐ {place.rating}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {place.opening_hours && place.opening_hours.length > 0 && (
-                        <div className="flex items-center gap-1 mt-1 text-xs text-gray-500">
-                          <Clock className="h-3 w-3" />
-                          <span>{place.opening_hours[0]}</span>
-                        </div>
-                      )}
-                    </div>
+                    )}
                     
-                    <Button variant="outline" size="sm">
-                      Select
-                    </Button>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-lg">{place.name}</h3>
+                          <div className="flex items-center gap-2 text-gray-600 mt-1">
+                            <MapPin className="h-4 w-4" />
+                            <span className="text-sm">{place.address}</span>
+                          </div>
+                          
+                          <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
+                            {place.phone && (
+                              <div className="flex items-center gap-1">
+                                <Phone className="h-3 w-3" />
+                                <span>{place.phone}</span>
+                              </div>
+                            )}
+                            {place.website && (
+                              <div className="flex items-center gap-1">
+                                <Globe className="h-3 w-3" />
+                                <span>Website</span>
+                              </div>
+                            )}
+                            {place.rating && (
+                              <div className="flex items-center gap-1">
+                                <span>⭐ {place.rating}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {place.opening_hours && place.opening_hours.length > 0 && (
+                            <div className="flex items-center gap-1 mt-1 text-xs text-gray-500">
+                              <Clock className="h-3 w-3" />
+                              <span>{place.opening_hours[0]}</span>
+                            </div>
+                          )}
+                        </div>
+                        
+                        <Button variant="outline" size="sm">
+                          Select
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
