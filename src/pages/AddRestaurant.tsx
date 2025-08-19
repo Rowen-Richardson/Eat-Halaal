@@ -109,20 +109,24 @@ const AddRestaurant = () => {
       autocompleteRef.current = await googlePlacesService.createAutocomplete(
         nameInputRef.current,
         (place) => {
-          console.log('Place selected, auto-populating form:', place);
+          console.log('Place selected callback triggered, auto-populating form:', place);
           
           // Auto-populate the entire form with Google Places data
-          setFormData(prev => ({
-            ...prev,
-            name: place.name,
-            address: place.address,
-            city: place.city,
-            province: place.province,
-            postal_code: place.postalCode,
-            phone: place.phone,
-            website: place.website,
-            imageUrl: place.photoUrl || ''
-          }));
+          setFormData(prev => {
+            const newData = {
+              ...prev,
+              name: place.name,
+              address: place.address,
+              city: place.city,
+              province: place.province,
+              postal_code: place.postalCode,
+              phone: place.phone,
+              website: place.website,
+              imageUrl: place.photoUrl || ''
+            };
+            console.log('Form data updated:', newData);
+            return newData;
+          });
           
           toast.success('Restaurant details auto-populated from Google Places!');
         }

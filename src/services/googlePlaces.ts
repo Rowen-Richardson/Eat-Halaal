@@ -107,12 +107,14 @@ class GooglePlacesService {
       if (onPlaceSelected) {
         autocomplete.addListener('place_changed', () => {
           const place = autocomplete.getPlace();
-          console.log('Place selected:', place);
+          console.log('Place changed event triggered:', place);
           
           if (place && place.address_components) {
             const parsed = this.parsePlace(place);
             console.log('Parsed place data:', parsed);
             onPlaceSelected(parsed);
+          } else {
+            console.log('Place data incomplete or missing address_components:', place);
           }
         });
       }
