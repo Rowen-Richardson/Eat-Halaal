@@ -382,9 +382,17 @@ const AddRestaurant = () => {
                     ref={nameInputRef}
                     id="name"
                     value={formData.name}
-                    onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                    onChange={(e) => {
+                      console.log('Name input changing:', e.target.value);
+                      setFormData(prev => ({ ...prev, name: e.target.value }));
+                    }}
+                    onKeyDown={(e) => {
+                      // Allow normal typing, don't prevent default
+                      console.log('Key pressed:', e.key);
+                    }}
                     placeholder="Start typing restaurant name..."
                     required
+                    autoComplete="off"
                   />
                   <p className="text-xs text-gray-500 mt-1">
                     {autoCompleteLoaded ? 
