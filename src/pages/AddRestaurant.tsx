@@ -179,8 +179,33 @@ const AddRestaurant = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    console.log('Form submission started');
+    console.log('User authenticated:', !!user);
+    console.log('Form data:', formData);
+    
     if (!user) {
       toast.error('Please sign in to add a restaurant');
+      return;
+    }
+
+    // Validate required basic fields
+    if (!formData.name.trim()) {
+      toast.error('Please enter a restaurant name');
+      return;
+    }
+
+    if (!formData.address.trim()) {
+      toast.error('Please enter a restaurant address');
+      return;
+    }
+
+    if (!formData.city.trim()) {
+      toast.error('Please enter a city');
+      return;
+    }
+
+    if (!formData.province) {
+      toast.error('Please select a province');
       return;
     }
 
