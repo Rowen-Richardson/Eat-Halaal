@@ -96,8 +96,7 @@ const AddRestaurant = () => {
     if (!user) {
       navigate('/auth');
     }
-    // Temporarily disable Google Places autocomplete to fix typing issues
-    // initializeAutocomplete();
+    initializeAutocomplete();
   }, [user, navigate]);
 
   const initializeAutocomplete = async () => {
@@ -382,19 +381,21 @@ const AddRestaurant = () => {
                   <Input
                     ref={nameInputRef}
                     id="name"
+                    type="text"
                     value={formData.name}
-                    onChange={(e) => {
-                      console.log('Name input changing:', e.target.value);
-                      setFormData(prev => ({ ...prev, name: e.target.value }));
-                    }}
-                    onKeyDown={(e) => {
-                      // Allow normal typing, don't prevent default
-                      console.log('Key pressed:', e.key);
-                    }}
-                    placeholder="Enter restaurant name"
+                    onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                    placeholder="Start typing restaurant name..."
                     required
                     autoComplete="off"
                   />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {autoCompleteLoaded ? 
+                      "✅ Google Places active - start typing to see suggestions and auto-populate form" :
+                      placesLoadingError ?
+                      "⚠️ Google Places unavailable - please enter details manually" :
+                      "🔄 Loading Google Places..."
+                    }
+                  </p>
                 </div>
                 
                 <div>
