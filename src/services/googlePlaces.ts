@@ -90,7 +90,7 @@ class GooglePlacesService {
       
       const autocomplete = new window.google.maps.places.Autocomplete(input, {
         types: ['establishment'],
-        fields: ['name', 'formatted_address', 'address_components', 'formatted_phone_number', 'website', 'geometry', 'photos'],
+        fields: ['place_id', 'name', 'formatted_address', 'address_components', 'formatted_phone_number', 'website', 'geometry', 'photos'],
         componentRestrictions: { country: 'za' } // Restrict to South Africa
       });
 
@@ -111,10 +111,32 @@ class GooglePlacesService {
           
           if (place && place.address_components) {
             const parsed = this.parsePlace(place);
-            console.log('Parsed place data:', parsed);
+            console.log('Parsed place data (direct):', parsed);
             onPlaceSelected(parsed);
+          } else if (place && (place as any).place_id) {
+            // Fallback: fetch full place details when address_components are missing
+            try {
+              const service = new window.google.maps.places.PlacesService(document.createElement('div'));
+              service.getDetails(
+                {
+                  placeId: (place as any).place_id,
+                  fields: ['name', 'formatted_address', 'address_components', 'formatted_phone_number', 'website', 'geometry', 'photos'],
+                },
+                (details, status) => {
+                  if (status === window.google.maps.places.PlacesServiceStatus.OK && details) {
+                    const parsed = this.parsePlace(details);
+                    console.log('Parsed place data (via getDetails):', parsed);
+                    onPlaceSelected(parsed);
+                  } else {
+                    console.warn('Failed to fetch place details:', status, details);
+                  }
+                }
+              );
+            } catch (err) {
+              console.error('Error fetching place details:', err);
+            }
           } else {
-            console.log('Place data incomplete or missing address_components:', place);
+            console.log('Place data incomplete or missing address_components and place_id:', place);
           }
         });
       }

@@ -384,6 +384,12 @@ const AddRestaurant = () => {
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        // Prevent form submit while selecting an autocomplete prediction
+                        e.preventDefault();
+                      }
+                    }}
                     placeholder="Start typing restaurant name..."
                     required
                     autoComplete="off"
