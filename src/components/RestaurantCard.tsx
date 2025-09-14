@@ -26,6 +26,7 @@ interface Restaurant {
   total_reviews: number;
   certification_body?: string;
   halaal_certificate_url?: string;
+  image_url?: string;
 }
 
 interface RestaurantCardProps {
@@ -73,7 +74,7 @@ const RestaurantCard = ({ restaurant, onFavoriteClick, isFavorite, showClaimButt
     <Card className="hover:shadow-lg transition-shadow h-full border-green-100">
         <div className="relative">
           <img 
-            src={getPlaceholderImage(restaurant.id)}
+            src={restaurant.image_url || getPlaceholderImage(restaurant.id)}
             alt={restaurant.name}
             className="aspect-video w-full object-cover rounded-t-lg"
           />

@@ -24,6 +24,7 @@ interface Restaurant {
   website: string;
   certification_body?: string;
   halaal_certificate_url?: string;
+  image_url?: string;
 }
 
 const FeaturedSection = () => {

@@ -7,10 +7,10 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "12.2.3 (519615d)"
+    PostgrestVersion: "13.0.4"
   }
   public: {
     Tables: {
@@ -584,6 +584,7 @@ export type Database = {
           halaal_certificate_image_url: string | null
           halaal_certificate_url: string | null
           id: string
+          image_url: string | null
           instagram: string | null
           is_active: boolean | null
           is_halaal_certified: boolean | null
@@ -623,6 +624,7 @@ export type Database = {
           halaal_certificate_image_url?: string | null
           halaal_certificate_url?: string | null
           id?: string
+          image_url?: string | null
           instagram?: string | null
           is_active?: boolean | null
           is_halaal_certified?: boolean | null
@@ -662,6 +664,7 @@ export type Database = {
           halaal_certificate_image_url?: string | null
           halaal_certificate_url?: string | null
           id?: string
+          image_url?: string | null
           instagram?: string | null
           is_active?: boolean | null
           is_halaal_certified?: boolean | null
@@ -1249,11 +1252,11 @@ export type Database = {
     }
     Functions: {
       approve_restaurant_claim: {
-        Args: { claim_id: string; admin_user_id: string }
+        Args: { admin_user_id: string; claim_id: string }
         Returns: boolean
       }
       can_access_restaurant_dashboard: {
-        Args: { _user_id: string; _restaurant_id: string }
+        Args: { _restaurant_id: string; _user_id: string }
         Returns: boolean
       }
       get_follower_count: {
@@ -1269,30 +1272,30 @@ export type Database = {
         Returns: number
       }
       has_restaurant_access: {
-        Args: { _user_id: string; _restaurant_id: string }
+        Args: { _restaurant_id: string; _user_id: string }
         Returns: boolean
       }
       has_role: {
         Args: {
-          _user_id: string
           _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
         }
         Returns: boolean
       }
       reject_restaurant_claim: {
         Args: {
-          claim_id: string
           admin_user_id: string
+          claim_id: string
           rejection_reason: string
         }
         Returns: boolean
       }
       revoke_restaurant_ownership: {
-        Args: { restaurant_id: string; admin_user_id: string }
+        Args: { admin_user_id: string; restaurant_id: string }
         Returns: boolean
       }
       track_restaurant_view: {
-        Args: { restaurant_uuid: string; activity_type?: string }
+        Args: { activity_type?: string; restaurant_uuid: string }
         Returns: undefined
       }
       user_follows_user: {

@@ -19,6 +19,7 @@ interface TrendingRestaurant {
   claim_status: string;
   is_halaal_certified: boolean;
   is_verified: boolean;
+  image_url?: string;
 }
 
 const TrendingCarousel = () => {
@@ -33,7 +34,7 @@ const TrendingCarousel = () => {
     try {
       const { data, error } = await supabase
         .from('restaurants')
-        .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, claim_status, is_halaal_certified, is_verified')
+        .select('id, name, city, province, cuisine_type, average_rating, total_reviews, description, claim_status, is_halaal_certified, is_verified, image_url')
         .eq('is_active', true)
         .order('average_rating', { ascending: false })
         .limit(8);
@@ -99,7 +100,7 @@ const TrendingCarousel = () => {
                     <Card className="hover:shadow-lg transition-shadow h-full border-green-100">
                       <div className="relative">
                         <img 
-                          src={getPlaceholderImage(restaurant.id)}
+                          src={restaurant.image_url || getPlaceholderImage(restaurant.id)}
                           alt={restaurant.name}
                           className="aspect-video w-full object-cover rounded-t-lg"
                         />

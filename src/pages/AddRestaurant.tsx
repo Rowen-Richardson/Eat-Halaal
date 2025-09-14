@@ -282,7 +282,8 @@ const AddRestaurant = () => {
         owner_id: formData.claimAsOwner ? user.id : null,
         is_verified: false,
         verification_status: 'pending',
-        subscription_tier: 'basic'
+        subscription_tier: 'basic',
+        image_url: formData.imageUrl || null
       };
 
       const { data: restaurant, error } = await supabase
