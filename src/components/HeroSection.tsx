@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, MapPin, Star, Shield, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,27 +7,21 @@ import { supabase } from '@/integrations/supabase/client';
 import RouletteGame from './RouletteGame';
 import NearMeButton from './NearMeButton';
 import RestaurantCard from './RestaurantCard';
-import { googlePlacesService } from '@/services/googlePlaces';
 
 const HeroSection = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [showRoulette, setShowRoulette] = useState(false);
-  const [showFallbackPrompt, setShowFallbackPrompt] = useState(false);
   const [nearbyRestaurants, setNearbyRestaurants] = useState([]);
   const [showNearbyResults, setShowNearbyResults] = useState(false);
-  const [autoCompleteLoaded, setAutoCompleteLoaded] = useState(false);
   const [stats, setStats] = useState({
     totalRestaurants: 0,
     halalCertified: 0,
     totalReviews: 0
   });
   const navigate = useNavigate();
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
 
   useEffect(() => {
     fetchStats();
-    initializeAutocomplete();
     // Auto-run Near Me on load if location was previously granted
     checkAutoNearMe();
   }, []);
@@ -46,33 +40,6 @@ const HeroSection = () => {
     }
   };
 
-  const initializeAutocomplete = async () => {
-    if (!searchInputRef.current) return;
-
-    try {
-      console.log('Initializing autocomplete...');
-      autocompleteRef.current = await googlePlacesService.createAutocomplete(
-        searchInputRef.current,
-        (place) => {
-          console.log('Place selected:', place);
-          setSearchTerm(place.name);
-          setShowFallbackPrompt(false);
-          // Navigate to restaurant details if we can find it in our database
-          navigate(`/restaurants?search=${encodeURIComponent(place.name)}`);
-        }
-      );
-      
-      if (autocompleteRef.current) {
-        setAutoCompleteLoaded(true);
-        console.log('Autocomplete initialized successfully');
-      } else {
-        console.log('Autocomplete not available, using fallback');
-      }
-    } catch (error) {
-      console.error('Failed to initialize autocomplete:', error);
-      console.log('Using manual input fallback');
-    }
-  };
 
   const fetchStats = async () => {
     try {
@@ -114,12 +81,6 @@ const HeroSection = () => {
     e.preventDefault();
     
     if (searchTerm.trim()) {
-      // If Google Places is not available and user typed something that looks like a restaurant name
-      if (!autoCompleteLoaded && !showFallbackPrompt) {
-        setShowFallbackPrompt(true);
-        return;
-      }
-      
       navigate(`/restaurants?search=${encodeURIComponent(searchTerm.trim())}`);
     } else {
       navigate('/restaurants');
@@ -128,7 +89,6 @@ const HeroSection = () => {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
-    setShowFallbackPrompt(false);
   };
 
   return (
@@ -159,7 +119,6 @@ const HeroSection = () => {
                 <div className="flex items-center px-6 py-4 flex-1">
                   <Search className="h-5 w-5 text-gray-400 mr-3" />
                   <input
-                    ref={searchInputRef}
                     type="text"
                     placeholder="Search restaurants, cuisine, or location..."
                     value={searchTerm}
@@ -174,31 +133,6 @@ const HeroSection = () => {
                   Search
                 </Button>
               </div>
-              
-              {showFallbackPrompt && (
-                <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                  <p className="text-sm text-amber-800">
-                    {!autoCompleteLoaded ? 
-                      "Search suggestions are temporarily unavailable. " : 
-                      `Can't find "${searchTerm}" in our directory? `
-                    }
-                    <button
-                      type="button"
-                      onClick={() => navigate('/add-restaurant')}
-                      className="ml-2 text-amber-900 underline hover:text-amber-700"
-                    >
-                      Add it here
-                    </button>
-                    {' '}or{' '}
-                    <button
-                      type="submit"
-                      className="text-amber-900 underline hover:text-amber-700"
-                    >
-                      search anyway
-                    </button>
-                  </p>
-                </div>
-              )}
             </form>
 
             {/* Action Buttons - Updated with better hover states */}
