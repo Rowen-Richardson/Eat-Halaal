@@ -33,6 +33,7 @@ import PromotionsManager from "@/pages/PromotionsManager";
 import FoodieLevels from "@/pages/FoodieLevels";
 import NotFound from "@/pages/NotFound";
 import Pricing from "@/pages/Pricing";
+import RecoveryRedirect from "@/components/RecoveryRedirect";
 
 const queryClient = new QueryClient();
 
@@ -43,6 +44,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <BrowserRouter>
+            <RecoveryRedirect />
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/restaurants" element={<Restaurants />} />
