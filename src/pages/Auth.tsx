@@ -17,7 +17,7 @@ import PasswordUpdate from '@/components/PasswordUpdate';
 const Auth = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, signIn, signUp, signInWithGoogle } = useAuth();
+  const { user, signIn, signUp, signInWithGoogle, signOut } = useAuth();
   
   const [showSignIn, setShowSignIn] = useState(true);
   const [showPasswordReset, setShowPasswordReset] = useState(false);
@@ -31,15 +31,22 @@ const Auth = () => {
   });
 
   useEffect(() => {
-    if (user) {
+    const hashParams = new URLSearchParams(window.location.hash.replace('#', '?'));
+    const typeFromHash = hashParams.get('type');
+    const typeFromSearch = searchParams.get('type');
+    const isRecovery = showPasswordUpdate || typeFromHash === 'recovery' || typeFromSearch === 'recovery';
+
+    if (user && !isRecovery) {
       navigate('/dashboard');
     }
-  }, [user, navigate]);
+  }, [user, navigate, searchParams, showPasswordUpdate]);
 
   // Handle password recovery flow
   useEffect(() => {
-    const type = searchParams.get('type');
-    if (type === 'recovery') {
+    const typeFromSearch = searchParams.get('type');
+    const hashParams = new URLSearchParams(window.location.hash.replace('#', '?'));
+    const typeFromHash = hashParams.get('type');
+    if (typeFromSearch === 'recovery' || typeFromHash === 'recovery') {
       setShowPasswordUpdate(true);
       toast.success('Please set your new password below');
     }
@@ -76,10 +83,14 @@ const Auth = () => {
     }
   };
 
-  const handlePasswordUpdateSuccess = () => {
+  const handlePasswordUpdateSuccess = async () => {
+    try { await signOut(); } catch {}
     setShowPasswordUpdate(false);
     setShowSignIn(true);
     toast.success('Password updated! Please sign in with your new password.');
+    if (window.location.hash) {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
   };
 
   if (showPasswordUpdate) {
