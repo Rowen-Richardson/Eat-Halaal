@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { MapPin, Phone, Calendar } from 'lucide-react';
 import DuplicateRestaurantDialog from '@/components/DuplicateRestaurantDialog';
 import FileUpload from '@/components/ui/file-upload';
-import { googlePlacesService } from '@/services/googlePlaces';
+import GooglePlacesSearch from '@/components/GooglePlacesSearch';
 import CuisineMultiSelect from '@/components/CuisineMultiSelect';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
@@ -60,10 +60,7 @@ const AddRestaurant = () => {
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [bypassDuplicateCheck, setBypassDuplicateCheck] = useState(false);
   const [showCommunityVerifiedDialog, setShowCommunityVerifiedDialog] = useState(false);
-  const [autoCompleteLoaded, setAutoCompleteLoaded] = useState(false);
-  const [placesLoadingError, setPlacesLoadingError] = useState(false);
-  const nameInputRef = useRef<HTMLInputElement>(null);
-  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+  const [showManualEntry, setShowManualEntry] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -96,54 +93,22 @@ const AddRestaurant = () => {
     if (!user) {
       navigate('/auth');
     }
-    initializeAutocomplete();
   }, [user, navigate]);
 
-  const initializeAutocomplete = async () => {
-    if (!nameInputRef.current) return;
-
-    try {
-      console.log('Initializing Google Places autocomplete...');
-      setPlacesLoadingError(false);
-      
-      autocompleteRef.current = await googlePlacesService.createAutocomplete(
-        nameInputRef.current,
-        (place) => {
-          console.log('Place selected callback triggered, auto-populating form:', place);
-          
-          // Auto-populate the entire form with Google Places data
-          setFormData(prev => {
-            const newData = {
-              ...prev,
-              name: place.name,
-              address: place.address,
-              city: place.city,
-              province: place.province,
-              postal_code: place.postalCode,
-              phone: place.phone,
-              website: place.website,
-              imageUrl: place.photoUrl || ''
-            };
-            console.log('Form data updated:', newData);
-            return newData;
-          });
-          
-          toast.success('Restaurant details auto-populated from Google Places!');
-        }
-      );
-      
-      if (autocompleteRef.current) {
-        setAutoCompleteLoaded(true);
-        console.log('Google Places autocomplete initialized successfully');
-      } else {
-        console.log('Google Places not available, using manual input');
-        setPlacesLoadingError(true);
-      }
-    } catch (error) {
-      console.error('Failed to initialize Google Places:', error);
-      setPlacesLoadingError(true);
-      toast.error('Google Places search unavailable. Please enter details manually.');
-    }
+  const handlePlaceSelect = (place: any) => {
+    console.log('Place selected:', place);
+    setFormData(prev => ({
+      ...prev,
+      name: place.name || '',
+      address: place.address || '',
+      city: place.city || '',
+      province: place.province || '',
+      postal_code: place.postal_code || '',
+      phone: place.phone || '',
+      website: place.website || '',
+      imageUrl: place.photo_url || ''
+    }));
+    toast.success('Restaurant details auto-populated from Google Places!');
   };
 
   const checkForDuplicates = async (name: string, address: string) => {
@@ -376,34 +341,41 @@ const AddRestaurant = () => {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <Label htmlFor="name">Restaurant Name *</Label>
-                  <Input
-                    ref={nameInputRef}
-                    id="name"
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        // Prevent form submit while selecting an autocomplete prediction
-                        e.preventDefault();
-                      }
-                    }}
-                    placeholder="Start typing restaurant name..."
-                    required
-                    autoComplete="off"
+              {!showManualEntry ? (
+                <div className="space-y-4">
+                  <Label>Search for Restaurant</Label>
+                  <GooglePlacesSearch
+                    onPlaceSelect={handlePlaceSelect}
+                    onManualEntry={() => setShowManualEntry(true)}
                   />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {autoCompleteLoaded ? 
-                      "✅ Google Places active - start typing to see suggestions and auto-populate form" :
-                      placesLoadingError ?
-                      "⚠️ Google Places unavailable - please enter details manually" :
-                      "🔄 Loading Google Places..."
-                    }
-                  </p>
                 </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <Label htmlFor="name">Restaurant Name *</Label>
+                    <Input
+                      id="name"
+                      type="text"
+                      value={formData.name}
+                      onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                      placeholder="Enter restaurant name..."
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Button
+                      type="button"
+                      variant="link"
+                      onClick={() => setShowManualEntry(false)}
+                      className="mt-6"
+                    >
+                      ← Back to search
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 
                 <div>
                   <Label htmlFor="restaurant_type">Restaurant Type *</Label>
@@ -499,7 +471,7 @@ const AddRestaurant = () => {
               <CardTitle className="flex items-center gap-2">
                 <Phone className="h-5 w-5 text-green-600" />
                 Location & Contact
-                {autoCompleteLoaded && (
+                {formData.imageUrl && (
                   <span className="text-sm text-green-600 font-normal ml-2">
                     (Auto-populated from Google Places)
                   </span>
