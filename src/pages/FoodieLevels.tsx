@@ -81,7 +81,8 @@ const FoodieLevels = () => {
 
   const getCurrentLevelIndex = () => {
     if (!profile) return 0;
-    return levels.findIndex(level => level.name === profile.current_level);
+    const idx = levels.findIndex(level => level.name === profile.current_level);
+    return idx === -1 ? 0 : idx;
   };
 
   const getNextLevel = () => {
